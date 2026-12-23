@@ -14,16 +14,16 @@ export function authCallbackUrl() {
   return links.authCallback;
 }
 
+/** The website itself always uses its own address. */
+function publicUrl(path: string) {
+  return `${Platform.OS === 'web' ? window.location.origin : links.publicBaseUrl}${path}`;
+}
+
 export function friendInviteUrl(handle: string) {
-  return `${links.publicBaseUrl}/add/${encodeURIComponent(handle)}`;
+  return publicUrl(`/add/${encodeURIComponent(handle)}`);
 }
 
-export function friendAppUrl(handle: string) {
-  return `${links.scheme}://add/${encodeURIComponent(handle)}`;
-}
-
-/** The page where friends without the app answer. The website itself always uses its own address. */
+/** The page where friends without the app answer. */
 export function roomLinkUrl(token: string) {
-  const base = Platform.OS === 'web' ? window.location.origin : links.publicBaseUrl;
-  return `${base}/r/${token}`;
+  return publicUrl(`/r/${token}`);
 }

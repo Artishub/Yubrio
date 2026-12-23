@@ -26,8 +26,8 @@ export const rooms: Room[] = [
 ];
 
 export const availability: Availability[] = [
-  { id: 'sarah-free', personId: 'sarah', expiresIn: '2h left', expiresAt: Date.now() + 2 * 60 * 60 * 1000, note: 'Up for anything.', canMessage: true },
-  { id: 'alex-free', personId: 'alex', expiresIn: 'until tonight', expiresAt: Date.now() + 7 * 60 * 60 * 1000, note: 'Maybe coffee or gaming.', canMessage: true },
+  { id: 'sarah-free', personId: 'sarah', expiresIn: '2h left', expiresAt: Date.now() + 2 * 60 * 60 * 1000, note: 'Up for anything.' },
+  { id: 'alex-free', personId: 'alex', expiresIn: 'until tonight', expiresAt: Date.now() + 7 * 60 * 60 * 1000, note: 'Maybe coffee or gaming.' },
 ];
 
 export const roomMessages: Record<string, { author: string; body: string }[]> = {

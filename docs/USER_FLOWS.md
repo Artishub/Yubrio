@@ -18,11 +18,15 @@ Rooms → room card → room detail → Yeb! or Yeb, but later → participant l
 
 ## Availability
 
-Rooms → I’m free → duration → audience → optional note → publish → availability card. Friend card → contextual Message → temporary conversation → suggest activity / Open in the tab bar.
+Rooms → I’m free → duration → audience → optional note → publish → availability card. Tap a free friend → new room with that friend chosen.
+
+## First sign-in and account
+
+Email link → “What do your friends call you?” → Home, or the friend link that was opened before. The name never comes from the email address. You → Delete account → confirm → everything is deleted and the person is signed out.
 
 ## Friends and circles
 
-Friends → Add friend → QR/share/search → reciprocal acceptance. Friends → Circles → Create circle → select friends → save. Circle audiences can target rooms and availability.
+Friends → Add friend → QR/share → reciprocal acceptance. Tap a friend → suggest, remove, block, report. Friends → Circles → New circle or tap one → name and friends → save or delete. Circle audiences can target rooms and availability.
 
 ## Navigation
 

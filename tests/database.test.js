@@ -96,10 +96,86 @@ test('nobody can write into an ended room', async () => {
   await assert.rejects(as(cem, `insert into room_suggestions (room_id, author_id, activity, title) values ($1, $2, 'food', 'x')`, [room, cem]), /row-level security/);
 });
 
-test('a blocked person cannot remove the block', async () => {
-  await asServer(`insert into friendships (requester_id, addressee_id, status) values ($1, $2, 'blocked')`, [anna, cem]);
-  await as(anna, `delete from friendships where status = 'blocked'`).catch(() => {});
-  assert.equal((await asServer(`select 1 from friendships where status = 'blocked'`)).length, 1);
+test('a block closes everything between two people and only the blocker can lift it', async () => {
+  const [ella, finn] = ['e', 'f'].map(id);
+  for (const [person, name] of [[ella, 'Ella'], [finn, 'Finn']]) {
+    await db.query('insert into auth.users values ($1, $2)', [person, `${name}@example.com`]);
+    await db.query('insert into profiles (id, display_name, initials) values ($1, $2, $3)', [person, name, name[0]]);
+  }
+  await asServer(`insert into friendships (requester_id, addressee_id, status) values ($1, $2, 'accepted'), ($1, $3, 'accepted'), ($2, $3, 'accepted')`, [ella, finn, ben]);
+  const ellasRoom = await openRoom(ella, 'Bei Ella');
+  const bensRoom = await openRoom(ben, 'Bei Ben');
+  for (const person of [ella, finn]) await as(person, 'insert into room_members (room_id, profile_id) values ($1, $2)', [bensRoom, person]);
+  await as(finn, 'insert into room_members (room_id, profile_id) values ($1, $2)', [ellasRoom, finn]);
+  await as(finn, 'insert into room_messages (room_id, author_id, body) values ($1, $2, $3)', [bensRoom, finn, 'fies']);
+  await as(finn, `select id from publish_availability_atomic(now() + interval '3 hours')`);
+  assert.equal((await as(ella, 'select 1 from availability where profile_id = $1', [finn])).length, 1);
+
+  await as(ella, 'select block_person($1)', [finn]);
+  assert.deepEqual(await as(finn, 'select id from rooms where id = $1', [ellasRoom]), []);
+  assert.deepEqual(await as(ella, 'select id from availability where profile_id = $1', [finn]), []);
+  assert.deepEqual(await as(ella, 'select body from room_messages where room_id = $1', [bensRoom]), []);
+  assert.equal((await as(ben, 'select body from room_messages where room_id = $1', [bensRoom])).length, 1);
+  await as(ben, 'insert into room_invites (room_id, inviter_id, invitee_id) values ($1, $2, $3)', [bensRoom, ben, finn]);
+  await as(ben, 'insert into room_members (room_id, profile_id) values ($1, $2)', [ellasRoom, ben]);
+  await as(ben, 'insert into room_invites (room_id, inviter_id, invitee_id) values ($1, $2, $3)', [ellasRoom, ben, finn]);
+  assert.deepEqual(await as(finn, 'select id from rooms where id = $1', [ellasRoom]), []);
+
+  const [{ token }] = await as(ella, 'select get_or_create_friend_link() as token');
+  await assert.rejects(as(finn, 'select request_friend_by_link($1)', [token]), /unavailable/);
+  assert.deepEqual(await as(finn, 'select * from blocks'), []);
+  await as(finn, 'delete from blocks');
+  assert.deepEqual(await as(ella, 'select display_name from blocked_people()'), [{ display_name: 'Finn' }]);
+
+  await as(ella, 'delete from blocks where blocked_id = $1', [finn]);
+  assert.deepEqual(await as(finn, 'select request_friend_by_link($1) as status', [token]), [{ status: 'pending' }]);
+  const [{ id: request }] = await as(ella, `select id from friendships where status = 'pending'`);
+  await as(ella, `select respond_to_friend_request($1, 'declined')`, [request]);
+  assert.deepEqual(await as(finn, 'select request_friend_by_link($1) as status', [token]), [{ status: 'pending' }]);
+});
+
+test('a removed friend no longer sees new rooms and leaves the circles', async () => {
+  const [gina, hugo] = ['1', '2'].map(id);
+  for (const [person, name] of [[gina, 'Gina'], [hugo, 'Hugo']]) {
+    await db.query('insert into auth.users values ($1, $2)', [person, `${name}@example.com`]);
+    await db.query('insert into profiles (id, display_name, initials) values ($1, $2, $3)', [person, name, name[0]]);
+  }
+  await asServer(`insert into friendships (requester_id, addressee_id, status) values ($1, $2, 'accepted')`, [gina, hugo]);
+  const [{ id: circle }] = await as(gina, `select id from create_circle_atomic('Sport', $1)`, [[hugo]]);
+  await as(gina, `select update_circle_atomic($1, 'Laufen', '{}')`, [circle]);
+  assert.equal((await as(gina, 'select 1 from circle_members')).length, 0);
+  await as(gina, `select update_circle_atomic($1, 'Laufen', $2)`, [circle, [hugo, anna]]);
+  assert.deepEqual(await as(gina, 'select name, profile_id from circles join circle_members on circle_id = circles.id'), [{ name: 'Laufen', profile_id: hugo }]);
+  await assert.rejects(as(hugo, `select update_circle_atomic($1, 'Meins', '{}')`, [circle]), /Circle not found/);
+  const room = await openRoom(gina, 'Laufen');
+  assert.equal((await as(hugo, 'select 1 from rooms where id = $1', [room])).length, 1);
+  await as(gina, 'select remove_friend($1)', [hugo]);
+  assert.equal((await as(hugo, 'select 1 from rooms where id = $1', [room])).length, 0);
+  assert.equal((await as(hugo, 'select 1 from profiles where id = $1', [gina])).length, 0);
+  assert.equal((await asServer('select 1 from circle_members where profile_id = $1', [hugo])).length, 0);
+  assert.equal((await as(hugo, 'select 1 from blocked_people()')).length, 0);
+});
+
+test('people in the same room see each other’s names, strangers do not', async () => {
+  const room = await openRoom(ben, 'Alle zusammen');
+  const [ella] = ['e'].map(id);
+  for (const person of [anna, ella]) await as(person, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, person]);
+  assert.deepEqual(await as(anna, 'select display_name from profiles where id = $1', [ella]), [{ display_name: 'Ella' }]);
+  assert.deepEqual(await as(cem, 'select display_name from profiles where id = $1', [ella]), []);
+});
+
+test('a report keeps the message, and nobody can read reports through the app', async () => {
+  const room = await openRoom(cem, 'Streit', [dana]);
+  await as(dana, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, dana]);
+  const [{ id: message }] = await as(dana, 'insert into room_messages (room_id, author_id, body) values ($1, $2, $3) returning id', [room, dana, 'gemein']);
+  await assert.rejects(as(anna, `select report_person($1, 'threat', $2)`, [dana, message]), /Message not found/);
+  await as(cem, `select report_person($1, 'threat', $2)`, [dana, message]);
+  await asServer('delete from rooms where id = $1', [room]);
+  assert.deepEqual(await asServer('select reason, message from reports'), [{ reason: 'threat', message: 'gemein' }]);
+  await assert.rejects(as(cem, 'select * from reports'), /permission denied/);
+  await asServer(`update reports set created_at = now() - interval '91 days'`);
+  await db.exec((await asServer('select command from cron.job'))[0].command);
+  assert.equal((await asServer('select 1 from reports')).length, 0);
 });
 
 test('changing free time keeps the conversation and replaces the audience', async () => {
@@ -204,6 +280,25 @@ test('a link takes 50 answers and rejects bad ones without losing the name', asy
   for (let count = 1; count < 50; count += 1) assert.equal((await reply(token, `Gast ${count}`, 'in')).status, 303);
   assert.match((await reply(token, 'Zu spät', 'in')).html, /schon 50 Leute/);
   assert.equal((await reply(token, 'Erste', 'later', cookie)).status, 303);
+});
+
+test('after deleting the account no row of that person is left', async () => {
+  const room = await openRoom(dana, 'Letzter Raum');
+  await as(cem, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, cem]);
+  await makeLink(dana, room);
+  await as(dana, 'insert into room_messages (room_id, author_id, body) values ($1, $2, $3)', [room, dana, 'tschüss']);
+  await as(dana, `select report_person($1, 'other')`, [cem]);
+  await as(dana, `select id from publish_availability_atomic(now() + interval '3 hours')`);
+  await as(dana, 'select get_or_create_friend_link()');
+  await assert.rejects(as(null, 'select delete_account()'), /permission denied/);
+  await as(dana, 'select delete_account()');
+
+  const columns = await asServer(`select table_name, column_name from information_schema.columns where table_schema = 'public' and data_type = 'uuid'`);
+  for (const { table_name: table, column_name: column } of columns) {
+    assert.equal((await asServer(`select 1 from "${table}" where "${column}" = $1`, [dana])).length, 0, `${table}.${column}`);
+  }
+  assert.equal((await asServer('select 1 from auth.users where id = $1', [dana])).length, 0);
+  assert.equal((await asServer('select 1 from profiles where id = $1', [cem])).length, 1);
 });
 
 test('every table has row-level security and no rule compares a column with itself', async () => {

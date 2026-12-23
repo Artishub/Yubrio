@@ -1,12 +1,13 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {
+  arrivalTime,
   audienceIncludes,
   availabilityDurationMs,
   canInviteToRoom,
   filterInvitableFriendIds,
   formatRemainingDuration,
-  canMessageAvailability,
+  formatRoomTime,
   isValidClockTime,
   isRoomActive,
   isRoomInArchive,
@@ -44,12 +45,6 @@ test('audience visibility respects selected people and circle membership', () =>
   assert.equal(audienceIncludes({ audience: 'people', viewerId: 'other', selectedProfileIds: ['friend'] }), false);
   assert.equal(audienceIncludes({ audience: 'circle', viewerId: 'friend', circleMemberIds: ['friend'] }), true);
   assert.equal(audienceIncludes({ audience: 'circle', viewerId: 'other', circleMemberIds: ['friend'] }), false);
-});
-
-test('availability messages stay open through the two-hour grace period', () => {
-  assert.equal(canMessageAvailability({ expiresAt: 100, allowMessages: true, now: 100 + 2 * hour - 1 }), true);
-  assert.equal(canMessageAvailability({ expiresAt: 100, allowMessages: true, now: 100 + 2 * hour }), false);
-  assert.equal(canMessageAvailability({ expiresAt: 100, allowMessages: false, now: 100 }), false);
 });
 
 test('until tonight expires at the end of the current day', () => {
@@ -117,4 +112,20 @@ test('only real links count as links', () => {
   assert.equal(parseLink(' https://meet.example.com/a '), 'https://meet.example.com/a');
   assert.equal(parseLink('discord.gg/abc'), 'https://discord.gg/abc');
   for (const text of ['', 'Café Mitte', 'Hauptstr. 5', 'Tor 3/4', 'javascript:alert(1)', 'https://a b']) assert.equal(parseLink(text), null);
+});
+
+test('joining later at 22:30 means 22:30, not in 30 minutes', () => {
+  const now = new Date(2026, 7, 29, 18, 5);
+  assert.deepEqual(arrivalTime('around 22:30', now), new Date(2026, 7, 29, 22, 30));
+  assert.deepEqual(arrivalTime('in 30 minutes', now), new Date(2026, 7, 29, 18, 35));
+  assert.deepEqual(arrivalTime('in 1 hour', now), new Date(2026, 7, 29, 19, 5));
+  assert.deepEqual(arrivalTime('around 01:00', now), new Date(2026, 7, 30, 1, 0));
+});
+
+test('a room that is not today shows its day', () => {
+  const now = new Date(2026, 7, 29, 18, 5);
+  const at = (day, hours) => new Date(2026, 7, day, hours, 0);
+  assert.doesNotMatch(formatRoomTime(at(29, 19), at(29, 22), now), /Today|Tomorrow/);
+  assert.match(formatRoomTime(at(30, 19), at(30, 22), now), /^Tomorrow /);
+  assert.match(formatRoomTime(at(29, 23), at(30, 2), now), /^Today .*Tomorrow /);
 });

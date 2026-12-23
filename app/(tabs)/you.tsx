@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -8,9 +8,12 @@ import { colors, radius, spacing, type } from '@/design/tokens';
 import { useDemo } from '@/stores/demo-store';
 import { useAuth } from '@/stores/auth-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { copy } from '@/design/copy';
+import { queryClient } from '@/lib/query/client';
+import { supabase } from '@/lib/supabase/client';
 import { displayName } from '@/utils/display-name';
 import { getPushPermissionStatus, registerForPushNotificationsAsync } from '@/lib/notifications/register';
-import { persistPushToken } from '@/lib/supabase/repositories';
+import { deleteAccount, persistPushToken } from '@/lib/supabase/repositories';
 
 const notificationPreferencesKey = '@yubrio/notification-preferences';
 type NotificationPreferences = { availability: boolean; rooms: boolean; chat: boolean };
@@ -28,6 +31,9 @@ export default function YouScreen() {
   const [availabilityError, setAvailabilityError] = useState('');
   const [accountError, setAccountError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
+  const scroll = useRef<ScrollView>(null);
+  const [askingDelete, setAskingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [notificationPreferences, setNotificationPreferences] = useState(defaultNotificationPreferences);
   const [pushStatus, setPushStatus] = useState<PushPermissionStatus>('unknown');
   const [pushPending, setPushPending] = useState(false);
@@ -47,6 +53,20 @@ export default function YouScreen() {
     try { await updateProfile(profileName); setProfileOpen(false); }
     catch (error) { setProfileError(error instanceof Error ? error.message : 'Couldn’t update your profile. Try again.'); }
     finally { setProfilePending(false); }
+  };
+
+  const removeAccount = async () => {
+    setDeleting(true);
+    setAccountError('');
+    try {
+      await deleteAccount();
+      queryClient.clear();
+      // Only this device: the server no longer knows the session.
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      setAccountError(copy.account.removeError);
+      setDeleting(false);
+    }
   };
 
   useEffect(() => {
@@ -95,14 +115,14 @@ export default function YouScreen() {
     }
   };
 
-  return <View style={styles.root}><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingTop: Math.max(64, insets.top + 24), paddingBottom: insets.bottom + 110 }]}>
+  return <View style={styles.root}><ScrollView ref={scroll} showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingTop: Math.max(64, insets.top + 24), paddingBottom: insets.bottom + 110 }]}>
     <YText style={type.title}>You</YText>
     <View style={styles.profile}><Avatar person={currentUser} size={68} /><View style={styles.profileCopy}><YText style={styles.name}>{displayName(currentUser.name)}</YText><YText style={styles.handle}>@{handle}</YText></View><Pressable accessibilityRole="button" accessibilityLabel="Edit profile" onPress={openProfile} style={styles.editButton}><Ionicons name="create" size={21} color={colors.brand} /></Pressable></View>
     <View style={[styles.availability, { backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.glassBorder, paddingHorizontal: 0, paddingVertical: spacing.xl }]}>
       {currentAvailability ? <>
         <View style={styles.availabilityTop}><View style={styles.signal}><View style={styles.signalDot} /><YText style={styles.signalText}>You’re available</YText></View><YText style={styles.expires}>{currentAvailability.expiresIn}</YText></View>
         <YText style={styles.availabilityTitle}>{currentAvailability.note || 'Up for anything.'}</YText>
-        <YText style={styles.availabilityCopy}>Visible to {audienceLabel(currentAvailability.audience)} · {currentAvailability.canMessage ? 'Messages on' : 'Messages off'}</YText>
+        <YText style={styles.availabilityCopy}>Visible to {audienceLabel(currentAvailability.audience)}</YText>
         <View style={styles.availabilityActions}><ActionButton label="Change availability" icon="options-outline" variant="secondary" onPress={() => setFreeOpen(true)} style={styles.changeButton} /><Pressable accessibilityRole="button" disabled={availabilityPending} onPress={() => { setAvailabilityPending(true); setAvailabilityError(''); void clearAvailability(currentUser.id).catch(() => setAvailabilityError('Couldn’t end your availability. Try again.')).finally(() => setAvailabilityPending(false)); }} style={[styles.endButton, availabilityPending && styles.disabledAction]}><YText style={styles.endText}>{availabilityPending ? 'Ending…' : 'End'}</YText></Pressable></View>{availabilityError ? <YText accessibilityRole="alert" style={styles.error}>{availabilityError}</YText> : null}
       </> : <>
         <View style={styles.quietIcon}><Ionicons name="radio-button-on-outline" size={22} color={colors.brand} /></View>
@@ -115,9 +135,11 @@ export default function YouScreen() {
     <View style={styles.settings}>
       <Pressable accessibilityRole="button" accessibilityLabel="Notification preferences" onPress={() => setNotificationsOpen(true)} style={styles.settingRow}><View style={styles.settingIcon}><Ionicons name="notifications-outline" size={19} color={colors.ink} /></View><View style={styles.settingCopy}><YText style={styles.settingTitle}>Notifications</YText><YText style={styles.settingDescription}>Keep up with the good stuff</YText></View><Ionicons name="chevron-forward" size={18} color={colors.faint} /></Pressable>
       {session && <Pressable accessibilityRole="button" accessibilityLabel="Sign out" disabled={signingOut} onPress={() => { setSigningOut(true); setAccountError(''); void signOut().catch(() => setAccountError('Couldn’t sign out. Try again.')).finally(() => setSigningOut(false)); }} style={[styles.settingRow, signingOut && styles.disabledAction]}><View style={styles.settingIcon}><Ionicons name="log-out-outline" size={19} color={colors.muted} /></View><View style={styles.settingCopy}><YText style={styles.settingTitle}>{signingOut ? 'Signing out…' : 'Sign out'}</YText><YText style={styles.settingDescription}>You can come back anytime</YText></View></Pressable>}
+      {session && !askingDelete && <Pressable accessibilityRole="button" accessibilityLabel={copy.account.remove} onPress={() => setAskingDelete(true)} style={styles.settingRow}><View style={styles.settingIcon}><Ionicons name="trash-outline" size={19} color={colors.muted} /></View><View style={styles.settingCopy}><YText style={styles.settingTitle}>{copy.account.remove}</YText><YText style={styles.settingDescription}>{copy.account.removeHint}</YText></View></Pressable>}
+      {session && askingDelete && <View onLayout={() => scroll.current?.scrollToEnd()} style={styles.deleteBox}><YText style={styles.deleteQuestion}>{copy.account.removeQuestion}</YText><ActionButton label={copy.account.keep} disabled={deleting} onPress={() => setAskingDelete(false)} /><ActionButton label={deleting ? copy.account.removing : copy.account.removeConfirm} variant="secondary" disabled={deleting} onPress={() => void removeAccount()} /></View>}
     </View>
     {accountError ? <YText accessibilityRole="alert" style={styles.error}>{accountError}</YText> : null}
-  </ScrollView><AvailabilitySheet visible={freeOpen} onClose={() => setFreeOpen(false)} excludePersonId={currentUser.id} people={people} circles={circles} onPublish={(duration, note, audience, audienceIds, canMessage) => publishAvailability({ id: `free-${Date.now()}`, personId: currentUser.id, expiresIn: formatAvailabilityDuration(duration), note, canMessage, audience, audienceIds })} /><EditProfileModal visible={profileOpen} name={profileName} pending={profilePending} error={profileError} onChange={(name) => { setProfileName(name); setProfileError(''); }} onClose={() => { if (!profilePending) setProfileOpen(false); }} onSave={saveProfile} /><NotificationPreferencesModal visible={notificationsOpen} preferences={notificationPreferences} canEnablePush={Boolean(session)} pushStatus={pushStatus} pushPending={pushPending} pushError={pushError} onEnablePush={() => void enablePush()} onClose={() => setNotificationsOpen(false)} onChange={updateNotificationPreference} /></View>;
+  </ScrollView><AvailabilitySheet visible={freeOpen} onClose={() => setFreeOpen(false)} excludePersonId={currentUser.id} people={people} circles={circles} onPublish={(duration, note, audience, audienceIds) => publishAvailability({ id: `free-${Date.now()}`, personId: currentUser.id, expiresIn: formatAvailabilityDuration(duration), note, audience, audienceIds })} /><EditProfileModal visible={profileOpen} name={profileName} pending={profilePending} error={profileError} onChange={(name) => { setProfileName(name); setProfileError(''); }} onClose={() => { if (!profilePending) setProfileOpen(false); }} onSave={saveProfile} /><NotificationPreferencesModal visible={notificationsOpen} preferences={notificationPreferences} canEnablePush={Boolean(session)} pushStatus={pushStatus} pushPending={pushPending} pushError={pushError} onEnablePush={() => void enablePush()} onClose={() => setNotificationsOpen(false)} onChange={updateNotificationPreference} /></View>;
 }
 
 function formatAvailabilityDuration(duration: string) { return duration === 'Today' ? 'until tonight' : `${duration} left`; }
@@ -126,6 +148,7 @@ function audienceLabel(audience?: string) { if (audience === 'circle' || audienc
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas }, content: { paddingTop: 48, paddingHorizontal: spacing.xl, paddingBottom: 125 }, kicker: { ...type.label, color: colors.muted, marginBottom: 8 }, profile: { flexDirection: 'row', alignItems: 'center', gap: 15, marginTop: 22, marginBottom: 26 }, profileCopy: { flex: 1 }, name: { fontSize: 20, fontWeight: '800' }, handle: { color: colors.muted, fontSize: 14, fontWeight: '600', marginTop: 2 }, editButton: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.glassBorder, alignItems: 'center', justifyContent: 'center' }, disabledAction: { opacity: 0.5 },
   availability: { backgroundColor: colors.surface, borderRadius: radius.card, padding: spacing.xl, borderWidth: 1, borderColor: colors.glassBorder }, availabilityTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, signal: { flexDirection: 'row', alignItems: 'center', gap: 7 }, signalDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brand }, signalText: { color: colors.brand, fontSize: 13, fontWeight: '800' }, expires: { color: colors.muted, fontSize: 12, fontWeight: '700' }, availabilityTitle: { fontSize: 24, fontWeight: '800', color: colors.ink, marginTop: 22 }, availabilityCopy: { color: colors.muted, fontWeight: '600', fontSize: 13, lineHeight: 19, marginTop: 6 }, availabilityActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.lg }, changeButton: { flex: 1 }, endButton: { minHeight: 50, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center' }, endText: { color: colors.muted, fontSize: 13, fontWeight: '800' }, error: { color: colors.error, fontSize: 13, lineHeight: 18, fontWeight: '700', marginTop: spacing.md }, quietIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.glassHighlight, alignItems: 'center', justifyContent: 'center' }, sectionGap: { height: 28 }, settings: { backgroundColor: 'transparent', paddingHorizontal: 0, borderTopWidth: 1, borderTopColor: colors.line }, settingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.line }, settingIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }, settingCopy: { flex: 1 }, settingTitle: { fontSize: 14, fontWeight: '800' }, settingDescription: { fontSize: 12, color: colors.muted, fontWeight: '600', marginTop: 2 }, version: { textAlign: 'center', color: colors.faint, fontSize: 10, fontWeight: '800', letterSpacing: 1, marginTop: 28 },
+  deleteBox: { gap: spacing.md, paddingVertical: spacing.lg }, deleteQuestion: { fontSize: 15, lineHeight: 22, fontWeight: '700' },
   preferenceBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay }, preferenceSheet: { backgroundColor: colors.canvas, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: spacing.xxl, paddingBottom: 34 }, modalTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.lg }, modalClose: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }, preferenceIntro: { color: colors.muted, fontSize: 14, lineHeight: 20, fontWeight: '600', marginBottom: spacing.lg }, profileInput: { minHeight: 54, backgroundColor: colors.surface, borderRadius: radius.button, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 16, color: colors.ink, fontSize: 16 }, preferenceList: { backgroundColor: colors.surface, borderRadius: radius.card, paddingHorizontal: spacing.lg }, preferenceRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }, preferenceDone: { minHeight: 52, borderRadius: radius.button, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center', marginTop: spacing.lg }, preferenceDoneText: { color: colors.brandInk, fontSize: 16, fontWeight: '900' }, pushRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.glassBorder, marginBottom: spacing.lg }, pushIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' }, pushEnable: { minHeight: 38, paddingHorizontal: 13, borderRadius: 12, backgroundColor: colors.brand, borderBottomWidth: 3, borderBottomColor: colors.brandPressed, alignItems: 'center', justifyContent: 'center' }, pushEnablePressed: { transform: [{ translateY: 2 }], borderBottomWidth: 1 }, pushEnableText: { color: colors.brandInk, fontSize: 12, fontWeight: '900' }, pushEnabled: { width: 30, height: 30, borderRadius: 10, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
 });
 

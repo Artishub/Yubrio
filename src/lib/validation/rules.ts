@@ -5,13 +5,6 @@ export type AudienceRule = {
   selectedProfileIds?: string[];
 };
 
-export type AvailabilityMessageRule = {
-  expiresAt: number;
-  allowMessages: boolean;
-  now?: number;
-  gracePeriodHours?: number;
-};
-
 export function isWithinMaxDuration(startAt: number | Date, endAt: number | Date, maxHours = 24) {
   const start = toMilliseconds(startAt);
   const end = toMilliseconds(endAt);
@@ -31,10 +24,6 @@ export function audienceIncludes({ audience, viewerId, circleMemberIds = [], sel
   if (audience === 'everyone') return true;
   if (audience === 'circle') return circleMemberIds.includes(viewerId);
   return selectedProfileIds.includes(viewerId);
-}
-
-export function canMessageAvailability({ expiresAt, allowMessages, now = Date.now(), gracePeriodHours = 2 }: AvailabilityMessageRule) {
-  return allowMessages && expiresAt + gracePeriodHours * 60 * 60 * 1000 > now;
 }
 
 export function availabilityDurationMs(expiresIn: string, now = Date.now()) {
@@ -92,6 +81,28 @@ export function nextClockTime(value: string, now: Date) {
   time.setHours(hour, minute, 0, 0);
   if (time <= now) time.setDate(time.getDate() + 1);
   return time;
+}
+
+/** When someone joins later: "in 30 minutes", "in 1 hour" or "around 22:30". */
+export function arrivalTime(choice: string, now: Date) {
+  if (choice === 'in 30 minutes') return new Date(now.getTime() + 30 * 60 * 1000);
+  if (choice === 'in 1 hour') return new Date(now.getTime() + 60 * 60 * 1000);
+  const clock = choice.replace('around ', '');
+  return isValidClockTime(clock) ? nextClockTime(clock, now) : undefined;
+}
+
+/** "18:00–21:00" today, otherwise with the day in front. */
+export function formatRoomTime(start: Date, end: Date, now: Date) {
+  const clock = (date: Date) => date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const day = (date: Date) => {
+    const midnight = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+    const daysAway = Math.round((midnight(date) - midnight(now)) / 86400000);
+    if (daysAway === 0) return 'Today';
+    if (daysAway === 1) return 'Tomorrow';
+    return date.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  };
+  if (start.toDateString() !== end.toDateString()) return `${day(start)} ${clock(start)}–${day(end)} ${clock(end)}`;
+  return `${start.toDateString() === now.toDateString() ? '' : `${day(start)} `}${clock(start)}–${clock(end)}`;
 }
 
 /** "discord.gg/abc" and "https://…" become a link, a street or a bar name does not. */

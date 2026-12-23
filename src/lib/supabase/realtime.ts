@@ -37,10 +37,3 @@ export function subscribeToRoom(roomId: string, onChange: () => void): () => voi
     .subscribe();
   return () => { void supabase.removeChannel(channel); };
 }
-
-export function subscribeToAvailabilityConversation(conversationId: string, onChange: () => void): () => void {
-  const channel: RealtimeChannel = supabase.channel(`availability-conversation:${conversationId}`)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'availability_messages', filter: `conversation_id=eq.${conversationId}` }, onChange)
-    .subscribe();
-  return () => { void supabase.removeChannel(channel); };
-}

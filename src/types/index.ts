@@ -8,7 +8,8 @@ export type Room = {
 };
 /** Someone who answered through the room link, without the app. */
 export type Guest = { id: string; name: string; answer: 'in' | 'later' | 'no' };
-export type Availability = { id: string; personId: string; expiresIn: string; expiresAt?: number; note: string; canMessage: boolean; audience?: string; audienceIds?: string[] };
+export type Availability = { id: string; personId: string; expiresIn: string; expiresAt?: number; note: string; audience?: string; audienceIds?: string[] };
 export type Circle = { id: string; name: string; memberIds: string[] };
 export type RoomSuggestion = { id: string; roomId: string; activity: ActivityType; title: string; authorId: string; authorName?: string };
+export type ReportReason = 'harassment' | 'threat' | 'spam' | 'other';
 export type FriendRequest = { id: string; direction: 'incoming' | 'outgoing'; person: Person };

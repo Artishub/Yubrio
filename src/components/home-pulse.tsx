@@ -9,16 +9,16 @@ import { copy } from '@/design/copy';
 import { Person } from '@/types';
 import { displayName } from '@/utils/display-name';
 
-type PulseFriend = { person: Person; expiresIn: string; note: string; canMessage: boolean; availabilityId: string };
+type PulseFriend = { person: Person; expiresIn: string; note: string; availabilityId: string };
 
 type HomePulseProps = {
   isFree?: boolean;
   friends: PulseFriend[];
   onFree: () => void;
-  onMessage: (friend: PulseFriend) => void;
+  onSuggest: (friend: PulseFriend) => void;
 };
 
-export function HomePulse({ isFree = false, friends, onFree, onMessage }: HomePulseProps) {
+export function HomePulse({ isFree = false, friends, onFree, onSuggest }: HomePulseProps) {
   const reducedMotion = useReducedMotion();
   const { width } = useWindowDimensions();
   const compact = width < 350;
@@ -32,7 +32,6 @@ export function HomePulse({ isFree = false, friends, onFree, onMessage }: HomePu
     onlinePulse.value = withRepeat(withTiming(1.7, { duration: 1150 }), -1, true);
   }, [isFree, onlinePulse, reducedMotion]);
   const onlinePulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: onlinePulse.value }], opacity: 1.55 - onlinePulse.value * 0.55 }));
-  const visibleFriends = friends.slice(0, 4);
   const pressLight = () => { if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); };
 
   return <View style={[styles.shell, compact && styles.shellCompact]}>
@@ -42,7 +41,7 @@ export function HomePulse({ isFree = false, friends, onFree, onMessage }: HomePu
       <Pressable accessibilityRole="button" accessibilityLabel={copy.home.freeState.changeAction} onPress={() => { pressLight(); onFree(); }} style={({ pressed }) => [styles.changeAction, pressed && styles.changeActionPressed]}><YText style={styles.changeActionText}>{copy.home.freeState.changeAction}</YText><Ionicons name="options-outline" size={15} color={colors.muted} /></Pressable>
     </View>}
 
-    {visibleFriends.length ? <View style={styles.peopleSection}><View style={styles.peopleHeader}><YText style={styles.peopleTitle}>{copy.home.friendsAvailable}</YText><YText style={styles.peopleCount}>{visibleFriends.length}</YText></View><View style={styles.friendList}>{visibleFriends.map((friend, index) => <PulseFriendBubble key={friend.availabilityId} friend={friend} index={index} reducedMotion={reducedMotion} onPress={() => onMessage(friend)} />)}</View></View> : !isFree ? <View style={styles.peopleSection}><View style={styles.emptySignal}><YText style={styles.emptySignalText}>{copy.home.friendsEmpty}</YText></View></View> : null}
+    {friends.length ? <View style={styles.peopleSection}><View style={styles.peopleHeader}><YText style={styles.peopleTitle}>{copy.home.friendsAvailable}</YText><YText style={styles.peopleCount}>{friends.length}</YText></View><View style={styles.friendList}>{friends.map((friend, index) => <PulseFriendBubble key={friend.availabilityId} friend={friend} index={index} reducedMotion={reducedMotion} onPress={() => onSuggest(friend)} />)}</View></View> : !isFree ? <View style={styles.peopleSection}><View style={styles.emptySignal}><YText style={styles.emptySignalText}>{copy.home.friendsEmpty}</YText></View></View> : null}
 
     {!isFree && <Pressable accessibilityRole="button" accessibilityLabel={copy.home.freeAction} onPress={() => { pressLight(); onFree(); }} style={({ pressed }) => [styles.freeAction, pressed && styles.freeActionPressed]}>
       <ActivityIcon activity="availability" size={25} /><YText style={styles.freeActionText}>{copy.home.freeAction}</YText><Ionicons name="arrow-forward" size={17} color={colors.ink} />
@@ -53,12 +52,11 @@ export function HomePulse({ isFree = false, friends, onFree, onMessage }: HomePu
 
 function PulseFriendBubble({ friend, index, reducedMotion, onPress }: { friend: PulseFriend; index: number; reducedMotion: boolean | undefined; onPress: () => void }) {
   const pressFriend = () => { if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); };
-  const canMessage = friend.canMessage;
   return <Animated.View entering={reducedMotion ? undefined : FadeInDown.delay(90 + index * 70).springify()} style={styles.friendSignal}>
-    <Pressable disabled={!canMessage} accessibilityRole={canMessage ? 'button' : undefined} accessibilityState={{ disabled: !canMessage }} accessibilityLabel={`${displayName(friend.person.name)}, ${friend.expiresIn}. ${canMessage ? `Message ${displayName(friend.person.name)}` : 'Messages are off'}`} onPress={() => { if (!canMessage) return; pressFriend(); onPress(); }} style={({ pressed }) => [styles.friendButton, pressed && styles.friendButtonPressed, !canMessage && styles.friendButtonUnavailable]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${displayName(friend.person.name)}, ${friend.expiresIn}. ${copy.person.suggest}`} onPress={() => { pressFriend(); onPress(); }} style={({ pressed }) => [styles.friendButton, pressed && styles.friendButtonPressed]}>
       <View style={[styles.friendAvatarWrap, { borderColor: friend.person.color }]}><Avatar person={friend.person} size={38} /><View style={styles.friendStatus} /></View>
       <View style={styles.friendCopy}><YText style={styles.friendName} numberOfLines={1}>{displayName(friend.person.name)}</YText><YText style={styles.friendTime} numberOfLines={1}>{friend.expiresIn}</YText>{index === 0 && friend.note ? <YText style={styles.friendNote} numberOfLines={1}>{friend.note}</YText> : null}</View>
-      <Ionicons name={canMessage ? 'arrow-up' : 'lock-closed-outline'} size={canMessage ? 15 : 13} color={canMessage ? colors.muted : colors.faint} style={canMessage ? styles.friendArrow : undefined} />
+      <Ionicons name="add" size={20} color={colors.muted} />
     </Pressable>
   </Animated.View>;
 }
@@ -83,14 +81,12 @@ const styles = StyleSheet.create({
   friendSignal: { width: '100%' },
   friendButton: { minHeight: 58, paddingVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: 1, borderBottomColor: colors.line },
   friendButtonPressed: { opacity: 0.72, transform: [{ translateY: 1 }] },
-  friendButtonUnavailable: { opacity: 0.68 },
   friendAvatarWrap: { position: 'relative', borderWidth: 2, borderRadius: 22, padding: 2 },
   friendStatus: { position: 'absolute', right: -1, bottom: 1, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.brand, borderWidth: 2, borderColor: colors.surface },
   friendCopy: { flex: 1, minWidth: 0 },
   friendName: { fontSize: 13, fontWeight: '900' },
   friendTime: { color: colors.muted, fontSize: 10, fontWeight: '700', marginTop: 2 },
   friendNote: { color: colors.ink, fontSize: 10, fontWeight: '600', marginTop: 2, opacity: 0.78 },
-  friendArrow: { transform: [{ rotate: '45deg' }] },
   emptySignal: { minHeight: 58, justifyContent: 'center' },
   emptySignalText: { color: colors.muted, fontSize: 12, fontWeight: '700' },
   freeAction: { minHeight: 50, marginTop: 14, paddingHorizontal: 13, borderRadius: 16, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.glassBorder, borderBottomWidth: 3, borderBottomColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 8 },

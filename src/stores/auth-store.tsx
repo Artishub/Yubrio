@@ -2,7 +2,6 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { Session } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase/client';
 import { authCallbackUrl } from '@/config/links';
-import { ensureProfile } from '@/lib/supabase/repositories';
 
 type AuthContextValue = { session: Session | null; loading: boolean; demoMode: boolean; signInWithEmail: (email: string) => Promise<void>; signOut: () => Promise<void> };
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -13,8 +12,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
-    void supabase.auth.getSession().then(({ data }) => { if (active) { setSession(data.session); setLoading(false); if (data.session) void ensureProfile(data.session.user).catch(() => undefined); } }).catch(() => { if (active) { setSession(null); setLoading(false); } });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => { setSession(nextSession); setLoading(false); if (nextSession) void ensureProfile(nextSession.user).catch(() => undefined); });
+    void supabase.auth.getSession().then(({ data }) => { if (active) { setSession(data.session); setLoading(false); } }).catch(() => { if (active) { setSession(null); setLoading(false); } });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => { setSession(nextSession); setLoading(false); });
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, []);
   const value = useMemo<AuthContextValue>(() => ({ session, loading, demoMode: !isSupabaseConfigured, signInWithEmail: async (email) => { const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: authCallbackUrl() } }); if (error) throw error; }, signOut: async () => { const { error } = await supabase.auth.signOut(); if (error) throw error; } }), [session, loading]);

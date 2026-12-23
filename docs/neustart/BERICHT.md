@@ -1,6 +1,6 @@
 # Yubrio: Was ist, was fehlt, wie weiter
 
-Stand 23.12.2026. Seit der ersten Fassung sind Paket 1 (Datenbank) und Paket 2 (Link und Antwort im Browser) fertig gebaut, und der Entwurf für den Startbildschirm ist überarbeitet.
+Stand 23.12.2026. Seit der ersten Fassung sind Paket 1 (Datenbank) und Paket 2 (Link und Antwort im Browser) fertig gebaut, der Entwurf für den Startbildschirm ist überarbeitet, und die Teile aus Paket 4 bis 7, die kein neues Aussehen brauchen, sind vorgezogen.
 
 **So lese ich Aussagen:** *gesehen* (in der laufenden App), *gemessen* (Test mit Ergebnis), *recherchiert* (mit Link), *vermutet* (meine Einschätzung). „Nur über Suche“ heißt: Die Quelle selbst war von hier nicht abrufbar, ich kenne nur die Suchzusammenfassung. Das gilt für alle Links zu supabase.com und expo.dev.
 
@@ -77,9 +77,21 @@ Notiert vor dem ersten Blick in den Code.
 
 Gemessen auf einem nachgestellten, gebremsten Android-Handy: Seite nach 0,2 Sekunden da, Zusage nach 1,7 Sekunden gespeichert, das Tippen des Namens eingerechnet. Das ist ein Skript, ein Mensch braucht länger.
 
+**Vorgezogen, weil unabhängig vom Aussehen:** K3, W3, W5, W6, W7, W8 und W10 sind repariert, K5 und W9 zum Teil (`supabase/migrations/0016_friend_safety_and_account.sql`).
+
+- Freund, Raumteilnehmer oder Chat-Nachricht antippen: vorschlagen, entfernen, blockieren, melden. Anfragen lassen sich ablehnen und zurückziehen, ohne zu blockieren.
+- Gruppen lassen sich ändern und löschen. Der QR-Code ist schwarz auf weiß und enthält die Web-Adresse.
+- Einen freien Freund antippen öffnet einen Vorschlag an ihn. Die Einzelnachrichten, die nie ankamen, sind weg.
+- Nach der ersten Anmeldung fragt die App nach dem Namen. Ein vorher geöffneter Freundeslink kommt danach wieder.
+- Konto löschen im Profil. Ein Test prüft jede Tabelle auf übrig gebliebene Zeilen.
+
+Es fehlen noch: Freundeslink öffnet die App (braucht die Domain), Datenschutzseite, Impressum, Daten herausgeben, Apple-Anmeldung, E-Mail-Code. **Meldungen landen nur in der Tabelle `reports`.** Jemand muss dort nachsehen, eine Benachrichtigung gibt es noch nicht.
+
+![Freunde und Konto](bilder/freunde-konto.jpg)
+
 Damit es bei echten Leuten läuft, fehlen noch:
 
-1. Migrationen `0014` und `0015` im Supabase-Projekt einspielen, bevor die neue App-Version läuft. Ohne `0015` lädt die Startseite im Online-Modus nicht.
+1. Migrationen `0014`, `0015` und `0016` im Supabase-Projekt einspielen, bevor die neue App-Version läuft. Ohne `0015` lädt die Startseite im Online-Modus nicht, ohne `0016` gehen Entfernen, Blockieren, Melden und Konto löschen nicht.
 2. Die Website auf Vercel veröffentlichen, mit den beiden Supabase-Variablen. Die Adresse als `EXPO_PUBLIC_PUBLIC_URL` in den App-Build geben. Eine eigene Domain ist für den Test nicht nötig, die kostenlose Vercel-Adresse reicht.
 3. Impressum und Datenschutzhinweis auf der Antwortseite, bevor Fremde sie öffnen. Dafür brauche ich deine Angaben.
 4. Ein Weg, wie die Testgruppen die App bekommen, und Anmelde-Mails, die bei ihnen ankommen (W15). Wer nur antwortet, braucht beides nicht.
@@ -470,10 +482,10 @@ Jedes einzeln testbar. Geschätzt brauche ich je Paket etwa 15 bis 40 Minuten Ar
 | 2 ✔ | **Link und Antwort im Browser**, dazu ein schlichtes Erstellen auf einer Seite (W4, W11, W12) | jemand mit Android ohne App in unter 15 Sekunden zusagt und die Zusage in der App steht |
 | – | **Prüfung mit 2 echten Gruppen, 2 Wochen** | wir wissen: Hat mindestens die Hälfte der Eingeladenen über den Link geantwortet? Hat jede Gruppe ohne Aufforderung ein zweites Treffen angelegt? Wenn nicht: stoppen oder Idee ändern. *(Schwellen von mir gesetzt)* |
 | 3 | **Neues Grundgerüst:** Farben, Schrift, drei Bereiche, Deutsch und Englisch, hell und dunkel, Demo-Daten passend zur Uhrzeit (W13) | alle Bildschirme in beiden Sprachen und Farben ohne abgeschnittenen Text laufen, auch bei größter Schrift |
-| 4 | **Heute und „Ich hab Zeit“** (W5, W6) | es mit 0, 1, 6, 14 und 46 Freunden stimmt und „Ich hab Zeit“ mit einmal Ziehen klappt, auch mit VoiceOver |
-| 5 | **Treffen und Chat** (W3, W8, W10) | drei Leute, davon zwei nicht befreundet, sich mit richtigem Namen sehen und jede Uhrzeit korrekt ankommt |
-| 6 | **Freunde, Gruppen, QR** (W9), entfernen, blockieren, melden | ein Blockierter nichts mehr sieht und nichts daran ändern kann, und eine Meldung bei dir ankommt |
-| 7 | **Erster Start und Konto** (W7, W15): Name, Apple-Anmeldung, E-Mail-Code, Konto löschen, Daten herausgeben | nach dem Löschen in keiner Tabelle mehr eine Zeile der Person steht |
+| 4 | **Heute und „Ich hab Zeit“** (W5 ✔, W6 ✔) | es mit 0, 1, 6, 14 und 46 Freunden stimmt und „Ich hab Zeit“ mit einmal Ziehen klappt, auch mit VoiceOver |
+| 5 | **Treffen und Chat** (W3 ✔, W8 ✔, W10 ✔) | drei Leute, davon zwei nicht befreundet, sich mit richtigem Namen sehen und jede Uhrzeit korrekt ankommt |
+| 6 | **Freunde, Gruppen, QR** (W9 zum Teil), entfernen ✔, blockieren ✔, melden ✔ | ein Blockierter nichts mehr sieht und nichts daran ändern kann, und eine Meldung bei dir ankommt |
+| 7 | **Erster Start und Konto** (W7 ✔, W15): Name ✔, Apple-Anmeldung, E-Mail-Code, Konto löschen ✔, Daten herausgeben | nach dem Löschen in keiner Tabelle mehr eine Zeile der Person steht |
 | 8 | **Mitteilungen mit Knöpfen** (K4) | auf einem gesperrten iPhone „Dabei“ getippt wird und es beim Gastgeber steht |
 | 9 | **Store-fertig** (W14): Icon, Startbild, Datenschutzseite, Bilder, Texte, Testzugang | eine TestFlight-Version auf deinem iPhone läuft und jede Zeile der Store-Liste unten abgehakt ist |
 

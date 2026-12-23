@@ -2,11 +2,21 @@
 
 ## Friendships
 
-Friendships are reciprocal and use `pending`, `accepted`, and `blocked` states. Never model friends as followers. The UI supports a scannable QR, share link, and deep-linked friend preview. In the remote path, the link carries an opaque capability token; it never grants direct profile-table access. A new link scan creates a pending request; scanning an existing pending request accepts it. The UI distinguishes “Friend request sent” from an accepted connection and gives the recipient inline accept/block actions.
+Friendships are reciprocal and use `pending` and `accepted` states. Never model friends as followers. The UI supports a scannable QR, share link, and deep-linked friend preview. In the remote path, the link carries an opaque capability token; it never grants direct profile-table access. A new link scan creates a pending request; scanning an existing pending request accepts it. The UI distinguishes “Friend request sent” from an accepted connection and gives the recipient Accept and Decline. Declining only deletes the request. A sent request can be withdrawn.
+
+The QR code is black on white and holds the web address, so any phone camera can read it. Someone who opens a friend link before signing in sees it again right after.
+
+## One person
+
+Tapping a friend, a requester, someone in a room or a chat message opens the same sheet: suggest something (friends only), remove, block, report. Neither removing nor blocking tells the other person.
+
+- Remove: ends the friendship, takes both out of each other’s circles, deletes open invites between them.
+- Block: the same, plus both leave each other’s rooms and cannot send requests. In a mutual friend’s room, the blocked person’s messages and suggestions are hidden from the blocker. Only the blocker can lift it, at the bottom of Friends.
+- Report: one of four reasons. A report from a chat message keeps a copy of the text, because rooms are deleted after a day. Reports land in the `reports` table, are read in the Supabase dashboard and are deleted after 90 days. Someone has to look there; nothing sends an alert yet.
 
 ## Circles
 
-Circles are private organizational lists such as Close Friends, Gaming, Work, Uni, or Gym. Friends do not know which circles contain them. A room or availability can target multiple circles or selected people.
+Circles are private organizational lists such as Close Friends, Gaming, Work, Uni, or Gym. Friends do not know which circles contain them. Tap a circle to rename it, change its people or delete it. A room or availability can target multiple circles or selected people.
 
 ## Invitations
 
@@ -14,4 +24,4 @@ The room creator controls “Participants can invite others”. When on, partici
 
 ## Privacy
 
-RLS must filter friend and circle membership data on the server. Blocked users cannot view one another’s availability, rooms, or contextual conversations.
+RLS must filter friend and circle membership data on the server. Blocked users cannot view one another’s availability or rooms.

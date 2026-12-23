@@ -2,8 +2,7 @@ import { roomDraftSchema } from '@/lib/validation/room';
 import { supabase } from '@/lib/supabase/client';
 import { roomCreationPolicy } from '@/config/policies';
 import { Platform } from 'react-native';
-import { User } from '@supabase/supabase-js';
-import { canMessageAvailability } from '@/lib/validation/rules';
+import { Circle, Person, ReportReason } from '@/types';
 import { profileNameSchema } from '@/lib/validation/profile';
 
 export type RoomDraft = {
@@ -20,15 +19,6 @@ export async function getSessionUser() {
   return data.user;
 }
 
-export async function ensureProfile(user: User) {
-  const { data: existing, error: existingError } = await supabase.from('profiles').select('id').eq('id', user.id).maybeSingle();
-  if (existingError) throw existingError;
-  if (existing) return;
-  const displayName = user.user_metadata?.display_name?.trim() || user.email?.split('@')[0] || 'Yubrio friend';
-  const { error } = await supabase.from('profiles').insert({ id: user.id, display_name: displayName, initials: displayName.slice(0, 1).toUpperCase(), avatar_color: '#D9F96B' });
-  if (error && error.code !== '23505') throw error;
-}
-
 export async function fetchOwnProfile() {
   const user = await getSessionUser();
   if (!user) return null;
@@ -37,11 +27,12 @@ export async function fetchOwnProfile() {
   return data;
 }
 
-export async function updateOwnProfile(name: string) {
+/** Creates the profile the first time, later changes the name. */
+export async function saveOwnProfile(name: string) {
   const user = await getSessionUser();
   if (!user) throw new Error('You need to sign in before editing your profile.');
   const displayName = profileNameSchema.parse(name);
-  const { data, error } = await supabase.from('profiles').update({ display_name: displayName, initials: displayName.slice(0, 1).toUpperCase() }).eq('id', user.id).select('id, display_name, initials, avatar_color').single();
+  const { data, error } = await supabase.from('profiles').upsert({ id: user.id, display_name: displayName, initials: [...displayName][0].toUpperCase() }).select('id, display_name, initials, avatar_color').single();
   if (error) throw error;
   return data;
 }
@@ -113,7 +104,6 @@ export async function fetchOwnedCircles() {
 export async function createCircle(name: string, memberIds: string[]) {
   const user = await getSessionUser();
   if (!user) throw new Error('You need to sign in before creating a circle.');
-  await ensureProfile(user);
   const { data, error } = await supabase.rpc('create_circle_atomic', { p_name: name.trim(), p_member_ids: [...new Set(memberIds)] });
   if (error) throw error;
   const circle = (Array.isArray(data) ? data[0] : data) as { id: string; name: string } | null;
@@ -121,11 +111,20 @@ export async function createCircle(name: string, memberIds: string[]) {
   return { id: circle.id, name: circle.name, memberIds };
 }
 
+export async function updateCircle(circle: Circle) {
+  const { error } = await supabase.rpc('update_circle_atomic', { p_circle_id: circle.id, p_name: circle.name, p_member_ids: circle.memberIds });
+  if (error) throw error;
+}
+
+export async function deleteCircle(circleId: string) {
+  const { error } = await supabase.from('circles').delete().eq('id', circleId);
+  if (error) throw error;
+}
+
 export async function createRoom(draft: RoomDraft) {
   const parsed = roomDraftSchema.parse({ ...draft, audience: draft.audience === 'everyone' ? 'friends' : draft.audience });
   const user = await getSessionUser();
   if (!user) throw new Error('You need to sign in before opening a room.');
-  await ensureProfile(user);
   const durationHours = (parsed.endsAt.getTime() - parsed.startsAt.getTime()) / (60 * 60 * 1000);
   if (durationHours > roomCreationPolicy.maxDurationHours) throw new Error('Rooms can last up to 24 hours.');
   const { data, error } = await supabase.rpc('create_room_atomic', {
@@ -194,7 +193,7 @@ export async function removeRoomGuest(guestId: string) {
   if (error) throw error;
 }
 
-export async function publishAvailability(input: { expiresAt: Date; audience: 'everyone' | 'circle' | 'people'; circleIds?: string[]; profileIds?: string[]; note?: string; allowMessages?: boolean }) {
+export async function publishAvailability(input: { expiresAt: Date; audience: 'everyone' | 'circle' | 'people'; circleIds?: string[]; profileIds?: string[]; note?: string }) {
   const user = await getSessionUser();
   if (!user) throw new Error('You need to sign in before sharing availability.');
   const durationHours = (input.expiresAt.getTime() - Date.now()) / (60 * 60 * 1000);
@@ -205,7 +204,6 @@ export async function publishAvailability(input: { expiresAt: Date; audience: 'e
     p_circle_ids: input.circleIds ?? [],
     p_profile_ids: input.profileIds ?? [],
     p_note: input.note ?? null,
-    p_allow_messages: input.allowMessages ?? true,
   });
   if (error) throw error;
   const availability = (Array.isArray(data) ? data[0] : data) as { id: string } | null;
@@ -248,52 +246,6 @@ export async function createRoomSuggestion(roomId: string, activity: string, tit
   return data;
 }
 
-export async function sendAvailabilityMessage(conversationId: string, body: string) {
-  const user = await getSessionUser();
-  if (!user) throw new Error('You need to sign in before sending a message.');
-  const { data: conversation, error: conversationError } = await supabase.from('availability_conversations').select('inactive_at, availability(expires_at, allow_messages)').eq('id', conversationId).single();
-  if (conversationError) throw conversationError;
-  const availability = conversation.availability as { expires_at?: string; allow_messages?: boolean } | null;
-  if (!availability?.expires_at || !canMessageAvailability({ expiresAt: new Date(availability.expires_at).getTime(), allowMessages: Boolean(availability.allow_messages), now: Date.now() }) || (conversation.inactive_at && new Date(conversation.inactive_at).getTime() <= Date.now())) throw new Error('This conversation has gone quiet.');
-  const { data, error } = await supabase.from('availability_messages').insert({ conversation_id: conversationId, author_id: user.id, body: body.trim() }).select().single();
-  if (error) throw error;
-  return data;
-}
-
-export async function getOrCreateAvailabilityConversation(availabilityId: string, friendId: string) {
-  const user = await getSessionUser();
-  if (!user) throw new Error('You need to sign in before messaging.');
-  const pair = `and(profile_a_id.eq.${user.id},profile_b_id.eq.${friendId}),and(profile_a_id.eq.${friendId},profile_b_id.eq.${user.id})`;
-  const { data: existing, error: existingError } = await supabase.from('availability_conversations').select('id').eq('availability_id', availabilityId).or(pair).maybeSingle();
-  if (existingError) throw existingError;
-  if (existing) return existing.id as string;
-  const { data, error } = await supabase.from('availability_conversations').insert({ availability_id: availabilityId, profile_a_id: user.id, profile_b_id: friendId }).select('id').single();
-  if (error) {
-    if (error.code === '23505') {
-      const { data: raced, error: racedError } = await supabase.from('availability_conversations').select('id').eq('availability_id', availabilityId).or(pair).maybeSingle();
-      if (racedError) throw racedError;
-      if (raced) return raced.id as string;
-    }
-    throw error;
-  }
-  return data.id as string;
-}
-
-export async function findAvailabilityConversation(availabilityId: string, friendId: string) {
-  const user = await getSessionUser();
-  if (!user) throw new Error('You need to sign in before messaging.');
-  const pair = `and(profile_a_id.eq.${user.id},profile_b_id.eq.${friendId}),and(profile_a_id.eq.${friendId},profile_b_id.eq.${user.id})`;
-  const { data, error } = await supabase.from('availability_conversations').select('id').eq('availability_id', availabilityId).or(pair).maybeSingle();
-  if (error) throw error;
-  return (data?.id as string | undefined) ?? null;
-}
-
-export async function fetchAvailabilityMessages(conversationId: string) {
-  const { data, error } = await supabase.from('availability_messages').select('id, conversation_id, author_id, body, created_at').eq('conversation_id', conversationId).order('created_at', { ascending: true }).limit(100);
-  if (error) throw error;
-  return data;
-}
-
 export async function persistPushToken(token: string) {
   const user = await getSessionUser();
   if (!user) return;
@@ -304,7 +256,6 @@ export async function persistPushToken(token: string) {
 export async function getOrCreateFriendLink() {
   const user = await getSessionUser();
   if (!user) throw new Error('You need to sign in before sharing a friend link.');
-  await ensureProfile(user);
   const { data, error } = await supabase.rpc('get_or_create_friend_link');
   if (error) throw error;
   if (typeof data !== 'string' || !data) throw new Error('Couldn’t create a friend link.');
@@ -324,8 +275,39 @@ export async function requestFriendByLink(token: string) {
   return typeof data === 'string' ? data : 'pending';
 }
 
-export async function respondToFriendRequest(friendshipId: string, action: 'accepted' | 'blocked') {
-  const { data, error } = await supabase.rpc('respond_to_friend_request', { p_friendship_id: friendshipId, p_action: action });
+export async function respondToFriendRequest(friendshipId: string, action: 'accepted' | 'declined') {
+  const { error } = await supabase.rpc('respond_to_friend_request', { p_friendship_id: friendshipId, p_action: action });
   if (error) throw error;
-  return typeof data === 'string' ? data : action;
+}
+
+/** Ends a friendship, or withdraws a request that is still open. */
+export async function removeFriend(personId: string) {
+  const { error } = await supabase.rpc('remove_friend', { p_person: personId });
+  if (error) throw error;
+}
+
+export async function blockPerson(personId: string) {
+  const { error } = await supabase.rpc('block_person', { p_person: personId });
+  if (error) throw error;
+}
+
+export async function fetchBlockedPeople(): Promise<Person[]> {
+  const { data, error } = await supabase.rpc('blocked_people');
+  if (error) throw error;
+  return (data ?? []).map((row: any) => ({ id: row.id, name: row.display_name, initials: row.initials, color: row.avatar_color }));
+}
+
+export async function unblockPerson(personId: string) {
+  const { error } = await supabase.from('blocks').delete().eq('blocked_id', personId);
+  if (error) throw error;
+}
+
+export async function reportPerson(personId: string, reason: ReportReason, messageId?: string) {
+  const { error } = await supabase.rpc('report_person', { p_person: personId, p_reason: reason, p_message_id: messageId ?? null });
+  if (error) throw error;
+}
+
+export async function deleteAccount() {
+  const { error } = await supabase.rpc('delete_account');
+  if (error) throw error;
 }
