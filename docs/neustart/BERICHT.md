@@ -69,6 +69,8 @@ Notiert vor dem ersten Blick in den Code.
 
 ## 2. Fehler und Technik
 
+**Stand nach Paket 1:** K1, K2, K6, W1 und W2 sind repariert (`supabase/migrations/0014_close_privacy_gaps.sql`). Die Tests dazu laufen mit `npm test`. Wirksam wird es erst, wenn die Migration in deinem Supabase-Projekt eingespielt ist.
+
 ### Kritisch
 
 Alle nachgestellt. Das Testskript liegt in [`tests/rechte-test.sql`](tests/rechte-test.sql).
