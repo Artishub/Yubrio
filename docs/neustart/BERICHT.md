@@ -1,6 +1,6 @@
 # Yubrio: Was ist, was fehlt, wie weiter
 
-Stand 23.12.2026. An der App wurde nichts geändert.
+Stand 23.12.2026. Seit der ersten Fassung ist Paket 1 (Datenbank) erledigt und der Startbildschirm überarbeitet.
 
 **So lese ich Aussagen:** *gesehen* (in der laufenden App), *gemessen* (Test mit Ergebnis), *recherchiert* (mit Link), *vermutet* (meine Einschätzung). „Nur über Suche“ heißt: Die Quelle selbst war von hier nicht abrufbar, ich kenne nur die Suchzusammenfassung. Das gilt für alle Links zu supabase.com und expo.dev.
 
@@ -31,7 +31,7 @@ Stand 23.12.2026. An der App wurde nichts geändert.
 1. Antworten per Link, ohne App und ohne Konto, nur mit Vornamen.
 2. „Wer hat gerade Zeit?“ als Bild, das man in einer Sekunde versteht.
 3. Mitteilungen mit Antwortknöpfen: „Dabei“ direkt vom Sperrbildschirm.
-4. Widget und Live-Aktivität: Licht an, ohne die App zu öffnen.
+4. Widget und Live-Aktivität: zeigen, dass man Zeit hat, ohne die App zu öffnen.
 5. Bewusst schlicht: keine KI, keine Werbung, kein Standortzwang, kein Freunde-Zwang. Genau darüber klagen Leute bei den Großen.
 
 ---
@@ -185,7 +185,7 @@ Bewertungen und Preise am 23.12.2026 direkt aus dem App Store abgerufen. Klagen 
 |---|---|---|
 | [Mitteilungen mit Knöpfen](https://developer.apple.com/documentation/usernotifications/declaring-your-actionable-notification-types) | „Dabei“ oder „Kann nicht“ ohne App zu öffnen. Größter Nutzen für wenig Aufwand. | 1.0 |
 | [Links, die direkt die App öffnen](https://docs.expo.dev/linking/ios-universal-links/) | Einladung: App da, dann App. Sonst Browser. | 1.0 |
-| [Widget mit Knopf](https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities) | Haus auf dem Home-Bildschirm: Wer hat Zeit? Licht an mit einem Tipp. | 1.1 |
+| [Widget mit Knopf](https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities) | Balken auf dem Home-Bildschirm: Wer hat Zeit? „Ich hab Zeit“ mit einem Tipp. | 1.1 |
 | [Live-Aktivität](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities) | „Feierabendbier in 40 Minuten, 3 dabei“ auf dem Sperrbildschirm | 1.1 |
 | [Kurzbefehle und Siri](https://developer.apple.com/documentation/appintents) | „Ich hab Zeit bis 20 Uhr“ per Sprache oder Aktionstaste | später |
 | [App Clip](https://developer.apple.com/documentation/appclip/choosing-the-right-functionality-for-your-app-clip) | Mini-App per QR. Größengrenze knapp für diese Technik, die Browserseite kann dasselbe. | erst mal nicht |
@@ -232,19 +232,20 @@ Yubrio verarbeitet keine Gesundheits- oder Pflegedaten. DSGVO Art. 9 und das Med
 | Was stört | Warum | Lösung |
 |---|---|---|
 | Überschrift „See who is available“ steht immer da | Sagt nichts Neues | „Sarah und Alex haben Zeit“, also die Antwort selbst |
-| Freie Freunde als kleine Liste, Restzeit in 11 Punkt | Wichtigstes ist am kleinsten | Fenster im Haus, hell heißt Zeit, darunter „bis 19 Uhr“ |
-| „I’m free“ ist ein grauer Balken | Hauptaktion wirkt wie ein Menüpunkt | Eigene Haustür mit großem Knopf „Ich hab Zeit“ |
+| Freie Freunde als kleine Liste, Restzeit in 11 Punkt | Wichtigstes ist am kleinsten | Jeder Freund ein gelber Balken, so lang, wie er Zeit hat. Name, Notiz und Uhrzeit groß daneben. |
+| „I’m free“ ist ein grauer Balken | Hauptaktion wirkt wie ein Menüpunkt | Eigener Balken: mit dem Finger nach rechts ziehen, bis die Uhrzeit stimmt |
 | Karten zum Wischen, „1 / 3“ | Man sieht immer nur ein Treffen | Einfache Liste nach Uhrzeit |
-| Leere Karte „Pretty quiet right now“, nicht antippbar | Sackgasse beim ersten Start | Geschlossene Fensterläden mit Plus: antippen heißt einladen |
-| Mehr als 6 Freunde | Haus hat 6 Fenster | Wer Zeit hat, kommt nach vorn. Ab 7 seitlich weiterwischen, „Alle 14 ansehen“. In Paket 4 mit 1, 6, 14 und 46 Freunden testen. |
+| Leere Karte „Pretty quiet right now“, nicht antippbar | Sackgasse beim ersten Start | Leere Balken „Freund einladen“. Der eigene Balken geht trotzdem, danach „Link verschicken“ in die Gruppe. |
+| Viele Freunde | Heute nur 4 sichtbar, Zähler falsch | Die 5 mit der meisten Zeit zuerst, dann „9 weitere ansehen“. In Paket 4 mit 1, 6, 14 und 46 Freunden testen. |
+| Man muss selbst ausrechnen, wann es passt | Genau das ist die eigentliche Frage | Die Überschrift rechnet: „Bis 19 Uhr habt ihr zu dritt Zeit“, darunter „Alex und Sarah fragen“ |
 
-### „Ich hab Zeit“ (Blatt)
+### „Ich hab Zeit“ (bisher ein Blatt)
 
 | Was stört | Warum | Lösung |
 |---|---|---|
-| Dauer in Stunden, Notiz, Zielgruppe, Schalter für Nachrichten: fünf Entscheidungen | Soll in 3 Sekunden gehen | Eine Frage: „Bis wann hast du Zeit?“ mit vier Uhrzeiten. Tippen, fertig. |
+| Dauer in Stunden, Notiz, Zielgruppe, Schalter für Nachrichten: fünf Entscheidungen | Soll in 3 Sekunden gehen | Eine Bewegung: Balken ziehen, halbe Stunden rasten ein. Wer lieber tippt, bekommt vier Uhrzeiten zur Auswahl. |
 | „6h“ muss man umrechnen | Menschen denken in Uhrzeiten | „20 Uhr“, „22 Uhr“, „Mitternacht“ |
-| „You’re online“ danach | Klingt nach Internet | „Dein Licht ist an, bis 20 Uhr“ |
+| „You’re online“ danach | Klingt nach Internet | „Du hast Zeit bis 20 Uhr“ |
 | Zielgruppe bei jedem Mal | Ändert sich selten | „Sehen können das: alle deine Freunde“. Antippen zum Ändern, die App merkt es sich. |
 
 ### Vorschlagen (bisher „Open a room“)
@@ -296,7 +297,7 @@ Wiederholt nur, was schon auf der Startseite steht. **Kommt weg.** Was wirklich 
 
 ### Nachricht an freie Freunde
 
-Kommt heute nie an (K3). **Kommt weg.** Antippen eines Fensters führt zu einem Vorschlag, und der hat einen Chat, den beide sehen.
+Kommt heute nie an (K3). **Kommt weg.** Antippen eines Freundes führt zu einem Vorschlag, und der hat einen Chat, den beide sehen.
 
 ### Profil (bisher „You“)
 
@@ -312,7 +313,7 @@ Kommt heute nie an (K3). **Kommt weg.** Antippen eines Fensters führt zu einem 
 |---|---|---|
 | Nur E-Mail-Link | Man verlässt die App, die Mail kommt vielleicht spät | „Mit Apple anmelden“ zuerst, E-Mail mit Zahlencode als zweiter Weg |
 | Name kommt aus der E-Mail | Fehler W7 | Eine Frage: „Wie nennen dich deine Freunde?“ |
-| Erklärung fehlt | Man weiß nicht, was das ist | Ein Satz über dem Haus: „Licht an heißt: Ich hab Zeit.“ |
+| Erklärung fehlt | Man weiß nicht, was das ist | Der eigene Balken wackelt zweimal: „Zieh, bis wann du Zeit hast“ |
 | Mitteilungen | Zu früh gefragt sagen viele Nein | Erst fragen, wenn der erste Vorschlag raus ist: „Sollen wir dir Bescheid geben, wenn Sarah antwortet?“ |
 
 ### Farben, Schrift, Abstände
@@ -326,28 +327,28 @@ Kommt heute nie an (K3). **Kommt weg.** Antippen eines Fensters führt zu einem 
 | Fehlerrot, Kontrast | 4,1 bis 4,6 | Fehlertext in Textfarbe mit Symbol, nicht nur rot |
 | Untere Leiste | 59 Punkt hoch, Beschriftung abgeschnitten | drei Wörter ohne Symbole, voll lesbar |
 | Tippflächen | nicht durchgehend gemessen | alle Knöpfe mindestens 44 Punkt |
-| Schrift | System, viele Großbuchstaben | Barlow für Titel und Uhrzeiten (erinnert an Hausnummern), sonst Systemschrift, mitwachsend |
+| Schrift | System, viele Großbuchstaben | Barlow für Titel und Uhrzeiten, sonst Systemschrift, mitwachsend |
 | Symbole | Blitz, Funken, Wellen | So wenig wie möglich, Wörter statt Symbole |
 
 ### Bewegung, Haptik, Laden, Fehler
 
 | Moment | Lösung |
 |---|---|
-| Licht an | Fenster wird in 0,25 Sekunden hell, mittlerer Tipper in der Hand. Bei „Bewegung reduzieren“ ohne Übergang. |
+| Balken ziehen | Leichter Tipper bei jeder halben Stunde, etwas stärker beim Loslassen. Die Überschrift ändert sich mit. |
 | Zusage | Erfolgs-Haptik, Reihe rutscht zu den Zusagen. Kein Konfetti. |
-| Laden | Haus steht sofort mit dem letzten Stand. Kein Ladekreis auf leerer Fläche. |
+| Laden | Balken stehen sofort mit dem letzten Stand. Kein Ladekreis auf leerer Fläche. |
 | Kein Internet | Zeile oben: „Kein Internet, Stand 16:40“. |
 | Senden scheitert | „Hat nicht geklappt. Nochmal?“ direkt am Element, Text bleibt stehen. |
-| VoiceOver | „Sarah, hat Zeit bis 19 Uhr, Taste“. Das Haus selbst wird nicht vorgelesen. |
-| Große Schrift | Ab der größten Stufe Liste statt Haus. |
+| VoiceOver | „Sarah hat Zeit bis 19 Uhr, Kaffee oder kurz raus“. Der eigene Balken ist ein Regler: hoch oder runter wischen ändert ihn um 30 Minuten. |
+| Große Schrift | Ab den größten Stufen steht der Text unter dem Balken statt darin. |
 
 ### Texte: alt und neu
 
 | Alt | Neu |
 |---|---|
 | See who is available | Sarah und Alex haben Zeit |
-| I’m free / You’re online / You’re available | Ich hab Zeit / Dein Licht ist an, bis 20 Uhr |
-| Change availability | Licht ausmachen |
+| I’m free / You’re online / You’re available | Ich hab Zeit / Du hast Zeit bis 20 Uhr |
+| Change availability | entfällt, man zieht am Balken. Zum Ausschalten: „Doch nicht“ |
 | Pretty quiet right now. You could change that. | Hier fehlen noch deine Leute |
 | Open a room | Vorschlagen |
 | What sounds good? | Worauf hast du Lust? |
@@ -375,29 +376,29 @@ Englisch bleibt als zweite Sprache, neu geschrieben statt übersetzt. Englische 
 
 | | A) Feinschliff | **B) Umbau** | C) Neustart |
 |---|---|---|---|
-| **Idee** | Gleiche App, ohne Fehler und auf Deutsch | Ein Haus, in dem Licht brennt, wenn Freunde Zeit haben. Antworten geht per Link. | Nur noch eine Webseite: Vorschlag schreiben, Link schicken, fertig |
+| **Idee** | Gleiche App, ohne Fehler und auf Deutsch | Man sieht, wie lange Freunde heute Zeit haben, und zieht den eigenen Balken dazu. Antworten geht per Link. | Nur noch eine Webseite: Vorschlag schreiben, Link schicken, fertig |
 | **Änderungen** | Fehler K1–K6 und W1–W15, Texte, Icon, Pflichtteile | Alles aus A, dazu neuer Aufbau (Heute, Vorschlagen, Freunde), neues Aussehen, Antwort im Browser, echte Mitteilungen | Neue Technik, keine Konten, keine App am Anfang |
 | **Aufwand** | 5 Pakete | 9 Pakete für 1.0 | 6 Pakete Web, später noch eine App |
-| **Risiko** | Hoch, dass niemand bleibt: Der Grund, warum sie leer ist, ist nicht behoben | Mittel: Das Haus muss auch mit 30 Freunden funktionieren, und die Gruppen müssen den Link nutzen | Hoch: genau das kann WhatsApp schon |
+| **Risiko** | Hoch, dass niemand bleibt: Der Grund, warum sie leer ist, ist nicht behoben | Mittel: Die Gruppen müssen den Link wirklich nutzen | Hoch: genau das kann WhatsApp schon |
 | **Was wir verlieren** | nichts | Neon-Look, „Yeb!“, Aktivität, Einzelnachrichten, Vorschlagsliste, iPad-Ansicht | fast alles, auch „Wer hat Zeit?“ |
 
 ### Warum B
 
-- Das Hauptproblem ist das leere Haus. A lässt es leer, C hat gar keins mehr.
+- Das Hauptproblem ist die leere App. A lässt sie leer, C kann „Wer hat Zeit?“ gar nicht mehr.
 - Datenbank, Rechteprüfung und Anmeldung sind größtenteils brauchbar. Neu wird vor allem, was man sieht.
-- Das Bild erklärt sich selbst: Licht an, jemand ist da. Es taugt als Icon, Widget und Store-Bild.
+- Die Balken erklären sich selbst und taugen auch als Icon, Widget und Store-Bild.
 - „Wer hat gerade Zeit?“ zeigt WhatsApp nicht auf einen Blick.
 
 **Was dagegen spricht:** 15 kleine Apps versuchen Ähnliches, bisher ohne Erfolg. Ein schöneres Aussehen allein ändert das nicht. Darum die Prüfung nach Paket 2.
 
 ### Vorschau
 
-[`vorschau.html`](vorschau.html) im Browser öffnen. Drei bedienbare Telefone neben den alten Bildschirmen, hell und dunkel nach Geräteeinstellung. Ausprobieren:
+[`vorschau.html`](vorschau.html) im Browser öffnen. Oben Haus gegen Balken, darunter die anderen Bildschirme alt gegen neu, hell und dunkel nach Geräteeinstellung. Ausprobieren:
 
-1. Sarahs Fenster antippen, „Kaffee um 17:00?“ wählen.
-2. „Ich hab Zeit“ antippen, Uhrzeit wählen.
-3. „Ohne Freunde ansehen“ unter dem ersten Telefon.
-4. Beim dritten Telefon „Link für Freunde ohne App“: So antwortet jemand im Browser.
+1. Eigenen Balken nach rechts ziehen und auf die Überschrift achten. Dann „Alex und Sarah fragen“.
+2. Auf Sarah tippen, „Kaffee um 17:00?“ wählen.
+3. „Keine Freunde“ und „14 Freunde“ unter dem Telefon.
+4. Beim letzten Telefon „Link für Freunde ohne App“: So antwortet jemand im Browser.
 
 „Freunde“, Profil und das echte Verschicken sind nur angedeutet.
 
@@ -405,17 +406,34 @@ Englisch bleibt als zweite Sprache, neu geschrieben statt übersetzt. Englische 
 
 ![Ablauf](bilder/neu-ablauf.jpg)
 
+### Warum nicht mehr das Haus
+
+Der erste Entwurf zeigte ein Haus mit beleuchteten Fenstern. Nach deinem Einwand habe ich ihn noch einmal geprüft:
+
+| | Haus | Balken |
+|---|---|---|
+| Platz | zwei Drittel des Bildschirms *(gesehen)* | die Hälfte, geplante Treffen sind sofort sichtbar |
+| Zeigt | wer Zeit hat, Uhrzeit nur als kleiner Text | wer, wie lange und wann es für alle passt |
+| Wer keine Zeit hat | steht als dunkles Fenster da | taucht nicht auf |
+| Viele Freunde | nach 6 ist Schluss | 14 getestet |
+| Eigene Zeit eintragen | Knopf, dann Blatt, dann Uhrzeit | einmal ziehen |
+| Notiz, Foto | kein Platz | passt |
+| Nach 30 Tagen | *vermutet:* Dekoration, an der man vorbeischaut | bleibt nützlich |
+| Dafür spricht | niedlicher, sofort eigenes Gesicht | nüchterner, lebt von Farbe und Bewegung |
+
+![Haus gegen Balken](bilder/haus-oder-balken.jpg)
+
 ### Funktionen, an die du vielleicht nicht gedacht hast
 
 | Idee | Warum | Wann |
 |---|---|---|
 | Antwort vom Sperrbildschirm | Ein Tipp statt App öffnen | 1.0 |
 | „Bin unterwegs“, „10 Minuten später“ | Die drei Sätze, die man sowieso schreibt | 1.0 |
-| Haus als Widget | Grund, täglich hinzuschauen, ohne Mitteilungen zu nerven | 1.1 |
+| Balken als Widget | Grund, täglich hinzuschauen, ohne Mitteilungen zu nerven | 1.1 |
 | „Nochmal?“ am Tag danach | Aus einem Treffen werden zwei, gleiche Leute, ein Tipp | 1.1 |
-| „Nur zeigen, wenn die anderen auch Zeit haben“ | Niemand sitzt sichtbar allein im Licht | 1.1, als Versuch |
+| „Nur zeigen, wenn die anderen auch Zeit haben“ | Niemand steht sichtbar allein da | 1.1, als Versuch |
 | „Lange nicht gesehen“ | Leiser Hinweis, wird nur auf dem Gerät berechnet | später |
-| Eigene Hausfarbe | Macht Spaß, möglicher Kauf | später |
+| Eigene Farben und App-Icons | Macht Spaß, möglicher Kauf | später |
 
 ---
 
@@ -425,7 +443,7 @@ Englisch bleibt als zweite Sprache, neu geschrieben statt übersetzt. Englische 
 
 | Version 1.0 | Später | Fliegt raus |
 |---|---|---|
-| Haus, „Ich hab Zeit“, Vorschlagen, Treffen mit Chat, Link mit Browser-Antwort, Mitteilungen mit Knöpfen, Freunde und Gruppen, Konto löschen, melden, blockieren, Deutsch und Englisch, hell und dunkel | Widget, Live-Aktivität, „Nochmal?“, Kalender-Eintrag aus der App, Siri, eigene Hausfarbe, Android-App | Aktivität, Einzelnachrichten, Vorschlagsliste im Raum, „Yeb“, Spieleprofile, iPad-Ansicht (läuft dort weiter als iPhone-App) |
+| Heute mit Balken, „Ich hab Zeit“, Vorschlagen, Treffen mit Chat, Link mit Browser-Antwort, Mitteilungen mit Knöpfen, Freunde und Gruppen, Konto löschen, melden, blockieren, Deutsch und Englisch, hell und dunkel | Widget, Live-Aktivität, „Nochmal?“, Kalender-Eintrag aus der App, Siri, eigene Farben, Android-App | Aktivität, Einzelnachrichten, Vorschlagsliste im Raum, „Yeb“, Spieleprofile, iPad-Ansicht (läuft dort weiter als iPhone-App) |
 
 `docs/MVP_SCOPE.md` und `docs/DESIGN_SYSTEM.md` müssten nach deinem Ja angepasst werden, sie beschreiben die alte Richtung.
 
@@ -439,7 +457,7 @@ Jedes einzeln testbar. Geschätzt brauche ich je Paket etwa 15 bis 40 Minuten Ar
 | 2 | **Link und Antwort im Browser**, dazu ein schlichtes Erstellen auf einer Seite (W4, W11, W12) | jemand mit Android ohne App in unter 15 Sekunden zusagt und die Zusage in der App steht |
 | – | **Prüfung mit 2 echten Gruppen, 2 Wochen** | wir wissen: Hat mindestens die Hälfte der Eingeladenen über den Link geantwortet? Hat jede Gruppe ohne Aufforderung ein zweites Treffen angelegt? Wenn nicht: stoppen oder Idee ändern. *(Schwellen von mir gesetzt)* |
 | 3 | **Neues Grundgerüst:** Farben, Schrift, drei Bereiche, Deutsch und Englisch, hell und dunkel, Demo-Daten passend zur Uhrzeit (W13) | alle Bildschirme in beiden Sprachen und Farben ohne abgeschnittenen Text laufen, auch bei größter Schrift |
-| 4 | **Heute und „Ich hab Zeit“** (W5, W6) | es mit 0, 1, 6, 14 und 46 Freunden stimmt und „Ich hab Zeit“ zwei Tipps braucht |
+| 4 | **Heute und „Ich hab Zeit“** (W5, W6) | es mit 0, 1, 6, 14 und 46 Freunden stimmt und „Ich hab Zeit“ mit einmal Ziehen klappt, auch mit VoiceOver |
 | 5 | **Treffen und Chat** (W3, W8, W10) | drei Leute, davon zwei nicht befreundet, sich mit richtigem Namen sehen und jede Uhrzeit korrekt ankommt |
 | 6 | **Freunde, Gruppen, QR** (W9), entfernen, blockieren, melden | ein Blockierter nichts mehr sieht und nichts daran ändern kann, und eine Meldung bei dir ankommt |
 | 7 | **Erster Start und Konto** (W7, W15): Name, Apple-Anmeldung, E-Mail-Code, Konto löschen, Daten herausgeben | nach dem Löschen in keiner Tabelle mehr eine Zeile der Person steht |
@@ -452,15 +470,15 @@ Jedes einzeln testbar. Geschätzt brauche ich je Paket etwa 15 bis 40 Minuten Ar
 **Untertitel:** „Freunde spontan treffen“ (23 von 30)
 **Suchwörter:** `verabreden,verabredung,planen,zusagen,einladung,gruppe,clique,feierabend,kaffee,zocken,absprechen` (97 von 100)
 
-**Zum Namen:** „Yubrio“ sagt nichts aus, ist aber frei (kein Treffer in der Store-Suche) und eindeutig zu finden. „Licht an“ geht zwischen Taschenlampen unter. „Komm rum“ und „Kommste“ sind vergeben, „Klingel“ ist zu nah am Händler Klingel. „Hoflicht“ hatte keinen Treffer und wäre meine Alternative. Markenregister nicht geprüft.
+**Zum Namen:** „Yubrio“ sagt nichts aus, ist aber frei (kein Treffer in der Store-Suche) und eindeutig zu finden. „Licht an“ geht zwischen Taschenlampen unter. „Komm rum“ und „Kommste“ sind vergeben, „Klingel“ ist zu nah am Händler Klingel. Ich würde bei Yubrio bleiben. Markenregister nicht geprüft.
 
 **Beschreibung (Entwurf):**
 
 > Donnerstag, 17 Uhr. Eigentlich hättest du Lust auf ein Bier. Aber wer hat jetzt Zeit?
 >
-> In Yubrio siehst du ein Haus. Brennt bei Sarah Licht, hat Sarah Zeit. Tipp drauf, schlag was vor, fertig. Kaffee, Spazieren, Zocken, egal.
+> Yubrio zeigt es dir. Alex kann bis elf, Sarah bis sieben. Tipp drauf, schlag was vor, fertig. Kaffee, Spazieren, Zocken, egal.
 >
-> Hast du selbst Zeit? Mach dein Licht an. Es geht von allein wieder aus.
+> Hast du selbst Zeit? Zieh deinen Balken, bis wann. Er verschwindet von allein.
 >
 > Deine Freunde brauchen die App nicht. Schick den Link in eure Gruppe, sie antworten im Browser, nur mit ihrem Vornamen.
 >
@@ -470,9 +488,9 @@ Jedes einzeln testbar. Geschätzt brauche ich je Paket etwa 15 bis 40 Minuten Ar
 >
 > Yubrio ist kostenlos.
 
-**Bilder-Ideen:** (1) Haus mit zwei hellen Fenstern, „Bei wem ist Licht an?“ (2) Sarahs Fenster offen, „Zwei Tipps bis zur Frage“ (3) Treffen mit Zusagen, „18:30, wer kommt?“ (4) Browser-Antwort auf einem Android-Handy, „Klappt auch ohne App“ (5) Haus bei Nacht, dein Licht geht aus, „Danach ist alles weg“. Nur erfundene Namen.
+**Bilder-Ideen:** (1) Balken von Alex und Sarah, „Wer hat heute Zeit?“ (2) Eigener Balken wird gezogen, „Bis 19 Uhr habt ihr zu dritt Zeit“ (3) Treffen mit Zusagen, „18:30, wer kommt?“ (4) Browser-Antwort auf einem Android-Handy, „Klappt auch ohne App“ (5) Leerer Abend, „Danach ist alles weg“. Nur erfundene Namen.
 
-**Preis:** Kostenlos, ohne Kauf in 1.0. Später höchstens ein Einmalkauf für Hausfarben, etwa 4,99 €. Was einmal gratis war, bleibt gratis: Bei Howbout ist das der häufigste Ärger in den US-Rezensionen.
+**Preis:** Kostenlos, ohne Kauf in 1.0. Später höchstens ein Einmalkauf für eigene Farben und Icons, etwa 4,99 €. Was einmal gratis war, bleibt gratis: Bei Howbout ist das der häufigste Ärger in den US-Rezensionen.
 
 Laufende Kosten: [Supabase Pro](https://github.com/supabase/supabase/blob/master/packages/shared-data/plans.ts) ab 25 $ im Monat, [Apple](https://developer.apple.com/programs/) 99 $ im Jahr, zusammen rund 33 $ im Monat, dazu Domain und Mailversand. [Mitteilungen über Expo](https://docs.expo.dev/push-notifications/faq/) sind gratis. Von 4,99 € bleiben nach Mehrwertsteuer und [15 % für Apple](https://developer.apple.com/app-store/small-business-program/) etwa 3,56 €. Rund 9 Käufe im Monat decken die 33 $ (gerechnet mit 0,90 € je Dollar).
 
@@ -496,7 +514,7 @@ Laufende Kosten: [Supabase Pro](https://github.com/supabase/supabase/blob/master
 | 5.1.1(v) | [Konto löschen](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion) fehlt | Paket 7 |
 | 5.1.1(i) | Datenschutzlink fehlt | Paket 9 |
 | 2.1 | Prüfer kommt nicht rein oder sieht eine leere App | Paket 9 |
-| 4.2 | Zu wenig Inhalt | Haus mit Beispielfreunden im Testkonto |
+| 4.2 | Zu wenig Inhalt | Testkonto mit Beispielfreunden, die gerade Zeit haben |
 | 2.3 | Store-Bilder zeigen Funktionen, die es nicht gibt | Bilder erst aus der fertigen App |
 
 Außerdem Pflicht: Bau mit [Xcode 26](https://developer.apple.com/news/upcoming-requirements/) und Angabe zum [Händlerstatus in der EU](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/). Wer als Händler gilt, dessen Adresse, Telefon und E-Mail stehen öffentlich im Store.
@@ -519,7 +537,7 @@ Außerdem Pflicht: Bau mit [Xcode 26](https://developer.apple.com/news/upcoming-
 | Woche | Was |
 |---|---|
 | 1 | Testgruppen laden je eine weitere Gruppe ein. Noch keine Werbung, nur zuhören und reparieren. Startangebot an Apple schicken („Für Redaktion vorschlagen“ in App Store Connect). |
-| 2 | Drei kurze Clips nur aus dem Bildschirm: Ein Haus am Abend, ein Fenster nach dem anderen geht an, dazu die Uhrzeit. Kein Sprecher nötig. TikTok, Instagram, YouTube Shorts. |
+| 2 | Drei kurze Clips nur aus dem Bildschirm: Ein Balken nach dem anderen erscheint, dann zieht ein Finger den eigenen, die Überschrift springt auf „zu dritt“. Kein Sprecher nötig. TikTok, Instagram, YouTube Shorts. |
 | 3 | Aushänge mit QR in einer Unistadt: Mensa, Wohnheime, Boulderhalle, Spielecafé. Der QR führt zu einem echten offenen Treffen, etwa einem Spieleabend des Cafés. Erst fragen. |
 | 4 | Kurze Mail an iPhone-Blogs wie iphone-ticker, ifun und stadt-bremerhaven: „App ohne KI, ohne Werbung, deine Freunde brauchen sie nicht.“ Auswerten und entscheiden, ob das Widget als Nächstes kommt. |
 
@@ -529,13 +547,13 @@ Außerdem Pflicht: Bau mit [Xcode 26](https://developer.apple.com/news/upcoming-
 
 ## Das musst du auf dem iPhone selbst prüfen
 
-1. Fühlt sich „Licht an“ gut an (Haptik), und ruckelt nichts beim Scrollen?
+1. Fühlt sich das Ziehen am Balken gut an (Haptik), und ruckelt nichts beim Scrollen?
 2. Kommen Mitteilungen an, auch bei gesperrtem iPhone, und wirken die Knöpfe?
 3. Liest die normale Kamera den QR-Code, und öffnet der Link die App?
 4. Verdeckt die Tastatur irgendwo das Eingabefeld?
 5. Größte Schrift und VoiceOver: Kommst du durch Vorschlagen und Zusagen?
 
-Für die Punkte 1, 4 und 5 reicht schon die heutige App als Vergleich. 2 und 3 gehen erst nach den Paketen 6 und 8.
+Für 4 und 5 reicht schon die heutige App als Vergleich. 1 geht nach Paket 4, 3 nach Paket 6, 2 nach Paket 8.
 
 ## Fragen, die nur du beantworten kannst
 
