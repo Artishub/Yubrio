@@ -1,0 +1,556 @@
+# Yubrio: Was ist, was fehlt, wie weiter
+
+Stand 23.12.2026. An der App wurde nichts geändert.
+
+**So lese ich Aussagen:** *gesehen* (in der laufenden App), *gemessen* (Test mit Ergebnis), *recherchiert* (mit Link), *vermutet* (meine Einschätzung). „Nur über Suche“ heißt: Die Quelle selbst war von hier nicht abrufbar, ich kenne nur die Suchzusammenfassung. Das gilt für alle Links zu supabase.com und expo.dev.
+
+**Wie getestet wurde:** App als Web-Version im Browser, in Handygrößen von iPhone SE bis Pro Max und iPad. Einmal im Demo-Modus und einmal gegen eine lokale Test-Datenbank mit allen 13 Migrationen und erfundenen Personen. Ein echtes iPhone oder ein Simulator war nicht erreichbar. Was deshalb offen ist, steht am Ende.
+
+**Vorschau:** [`vorschau.html`](vorschau.html), klickbar. Bilder: [alt gegen neu](bilder/alt-gegen-neu.jpg), [Ablauf neu](bilder/neu-ablauf.jpg), [dunkel](bilder/neu-dunkel.jpg), [Fehler](bilder/fehler.jpg).
+
+---
+
+## Urteil
+
+1. So, wie sie jetzt ist, hat die App keine Chance: Sie nützt erst etwas, wenn alle Freunde sie auch haben, und bis dahin ist sie leer.
+2. Die Idee dahinter ist gut. Neu ist sie aber nicht mehr: Im deutschen Store gibt es mindestens 15 fast gleiche kleine Apps, und bei WhatsApp Events kann man seit November 2026 auch ohne WhatsApp-Konto zusagen.
+3. Eine echte Chance gibt es, wenn ein Link in der WhatsApp-Gruppe reicht, um mitzumachen, und wenn die App auf einen Blick zeigt, was WhatsApp nicht zeigt: Wer hat gerade Zeit?
+
+**Empfehlung: Umbau (B).** Aber mit einer Prüfung nach dem zweiten Paket: Wenn zwei echte Freundesgruppen den Link nicht benutzen, hören wir auf oder ändern die Idee, bevor viel Arbeit in Design und Extras fließt.
+
+### Die 5 größten Probleme
+
+1. Ohne Freunde in der App ist sie leer und nutzlos.
+2. Fremde können Chats lesen, zu denen sie nicht gehören (Datenbankregel falsch).
+3. Nichts holt einen zurück: Mitteilungen gibt es nur als Schalter, verschickt wird nie etwas. Nachrichten an freie Freunde sieht der Empfänger nirgends.
+4. Für den App Store fehlen Pflichtteile: Konto löschen, melden, blockieren, Datenschutzseite, App-Icon.
+5. Dunkel, Neongrün, „Yeb!“, „Rooms“, nur Englisch: Das wirkt wie eine Gaming-App und nicht wie „kurz was mit Freunden machen“.
+
+### Die 5 größten Chancen
+
+1. Antworten per Link, ohne App und ohne Konto, nur mit Vornamen.
+2. „Wer hat gerade Zeit?“ als Bild, das man in einer Sekunde versteht.
+3. Mitteilungen mit Antwortknöpfen: „Dabei“ direkt vom Sperrbildschirm.
+4. Widget und Live-Aktivität: Licht an, ohne die App zu öffnen.
+5. Bewusst schlicht: keine KI, keine Werbung, kein Standortzwang, kein Freunde-Zwang. Genau darüber klagen Leute bei den Großen.
+
+---
+
+## 1. Benutzen, bevor ich lese
+
+Notiert vor dem ersten Blick in den Code.
+
+| Frage | Erster Eindruck |
+|---|---|
+| Was ist das? | „See who is available“. Verfügbar wofür? „Rooms“ klingt nach Videochat oder Discord. |
+| Für wen? | Wirkt wie für Gamer: schwarz, neongrün, „Yeb!“, League of Legends. |
+| Warum morgen wieder öffnen? | Kein Grund gefunden. Keine Mitteilung, kein Widget, nichts Offenes. |
+| Erster Start | Keine Erklärung, keine Frage nach dem Namen. In der Demo sieht man fremde Freunde, online eine leere Karte, die man nicht antippen kann. |
+| Erste 5 Minuten | Raum öffnen klappt, braucht aber 4 Schritte. Danach passiert nichts, weil niemand da ist. |
+| Zweiter Tag | Demo: alles weg, was man angelegt hat. Online: leere Startseite. |
+
+**Geräte und Einstellungen** *(gesehen, im Browser)*
+
+| Geprüft | Ergebnis |
+|---|---|
+| iPhone SE, mini, Standard, Pro Max | Bedienbar. Beschriftungen in der unteren Leiste sind überall unten abgeschnitten, „Open“ sieht man gar nicht. |
+| iPad hoch und quer | Nur gestreckt, keine eigene Anordnung. Trotzdem als iPad-App eingetragen. |
+| Hell | Gibt es nicht, die App ist immer dunkel. |
+| Größte Schrift (nachgestellt mit doppelter Schrift) | Leiste ohne Beschriftung, „Happening now“ läuft unter den Knopf, „Friends“ und „Add“ überlappen. |
+| Sprachen | Nur Englisch. Auf deutschen Geräten gemischt: „17:00“ neben „04:44 PM“. |
+| Kein Internet | Raum erstellen schlägt ohne Meldung fehl, die Eingaben sind weg. |
+| Sehr viele Einträge (46 Freunde) | Nur 6 beziehungsweise 8 Freunde auswählbar, Startseite zeigt höchstens 4 freie. |
+| Sehr lange Einträge | Raumtitel wird abgeschnitten. Über 80 Zeichen: Erstellen scheitert ohne Meldung. |
+| Falsche Eingaben | „1,5“ Stunden wird abgelehnt. Startzeit 99:99: Knopf gesperrt, ohne Hinweis am Feld. |
+| Falscher Link | Lädt endlos („Finding that room…“). |
+| Kamera und Mitteilungen verweigert | Nicht prüfbar ohne iPhone. |
+
+---
+
+## 2. Fehler und Technik
+
+### Kritisch
+
+Alle nachgestellt. Das Testskript liegt in [`tests/rechte-test.sql`](tests/rechte-test.sql).
+
+| Nr. | Fehler | Stelle | Beleg |
+|---|---|---|---|
+| K1 | **Fremde Chats lesbar.** Wer in irgendeinem Raum ist, liest die Nachrichten aller Räume. Es reicht, selbst einen zu öffnen. | `supabase/migrations/0002_visibility_policies.sql:186`: `rm.room_id = room_id` vergleicht die Spalte mit sich selbst | Testperson A, nicht befreundet, las „GEHEIM: Schluessel liegt unter der Matte“ |
+| K2 | **Fremde Vorschläge lesen, schreiben, löschen.** Gleicher Denkfehler. | `0001_yubrio.sql`, Regel „room suggestions participants“ | Lesen, Schreiben und Löschen gingen. Ändern wurde abgelehnt. |
+| K3 | **Nachrichten an freie Freunde kommen nie an.** | `app/(tabs)/index.tsx:34` blendet die eigene freie Zeit aus, einen Posteingang gibt es nicht | „Coffee?“ liegt in der Datenbank. B sieht auf vier Bildschirmen nichts. |
+| K4 | **Mitteilungen gibt es nicht.** Die Schalter unter „You“ ändern nur sich selbst, kein Server verschickt etwas, `projectId` fehlt. | `src/lib/notifications/register.ts:8`, `app.json` | Code gelesen, kein Versand vorhanden |
+| K5 | **Pflichtteile fehlen:** Konto löschen, Freund entfernen, Bestandsfreund blockieren, melden, Datenschutzseite, Impressum. | keine Stelle vorhanden | Alle Bildschirme und Datenbankfunktionen durchsucht |
+| K6 | **„Verschwindet nach 24 Stunden“ stimmt nicht.** Auf dem Server wird nie etwas gelöscht. | keine Löschroutine in `supabase/` | Nachricht nach 90 Tagen noch lesbar |
+
+K1 und K2 sind nur deshalb noch kein Schaden, weil die App nicht veröffentlicht ist. Falls schon Testpersonen im Online-Modus schreiben, gehört das zuerst repariert.
+
+![Fehler](bilder/fehler.jpg)
+
+### Wichtig
+
+| Nr. | Fehler | Stelle | Beleg |
+|---|---|---|---|
+| W1 | Wer blockiert wurde, kann die Blockade selbst löschen. | `0004_friendship_request_privacy.sql:3` nimmt nur Anlegen und Ändern weg, nicht Löschen | nachgestellt |
+| W2 | Freie Zeit verlängern löscht laufende Unterhaltungen. | `0009_atomic_mutation_authorization.sql:204` | vorher 1 Nachricht, danach 0 |
+| W3 | „Ich komme um 22:30“ wird zu „in 30 Minuten“, bei jeder Uhrzeit mit einer 30. | `src/stores/demo-store.tsx:79`, `value.includes('30')` | Datenbank: 18:20 statt 22:30 |
+| W4 | Raum erstellen scheitert stumm, alle Eingaben weg. | `app/(tabs)/create.tsx:21` | offline und mit langem Titel |
+| W5 | Nur die ersten 6 oder 8 Freunde auswählbar, Startseite zählt höchstens 4. | `src/components/sheets.tsx:176`, `app/(tabs)/friends.tsx:107`, `src/components/home-pulse.tsx:35` | 14 freie Freunde, Anzeige „4“ |
+| W6 | Raum von morgen zeigt nur „09:00–11:00“, ohne Tag. | `src/stores/demo-store.tsx:75`, `app/room/[id].tsx:215` | gesehen |
+| W7 | Der Teil der E-Mail vor dem @ wird zum sichtbaren Namen, auch auf der Einladungsseite ohne Anmeldung. | `src/lib/supabase/repositories.ts:27` | „Anna.beispiel1991“ |
+| W8 | Leute, mit denen ich nicht befreundet bin, fehlen in der Teilnehmerliste. Im Chat heißen sie „Friend“ und tragen mein Bild. | `app/room/[id].tsx:153` | 3 gezählt, 2 gezeigt |
+| W9 | Freundeslink öffnet die App nicht (`associatedDomains` fehlt). Der QR-Code nützt ohne App nichts und ist hell auf dunkel. | `app.json`, `src/config/links.ts` | Testprogramm liest den Code erst nach dem Umkehren der Farben |
+| W10 | Falscher Raum-Link lädt endlos (Demo-Modus). | `app/room/[id].tsx:43` | gesehen |
+| W11 | „All day“ um 23:50 heißt bis morgen 23:50. „Later today“ um 22:30 heißt morgen 00:30. | `src/components/sheets.tsx:12`, `:113`, `:200` | gesehen |
+| W12 | „1,5“ Stunden wird abgelehnt. | `src/components/sheets.tsx:200` | gesehen |
+| W13 | Demo vergisst alles beim Neustart. Um 9 Uhr steht dort „Happening now, 17:00–22:00“. | `src/data/demo.ts` | gesehen |
+| W14 | Kein App-Icon, kein Startbild. | `app.json` | Code gelesen |
+| W15 | Anmelde-Mails: Der eingebaute Versand von Supabase schickt nur wenige Mails pro Stunde und nur an Teammitglieder. | Supabase-Einstellung | recherchiert: [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp) |
+
+### Verdacht, nicht nachgestellt
+
+- Beim Kontowechsel auf demselben Gerät bleibt die Push-Adresse beim alten Konto.
+- `app/_layout.tsx:20` öffnet jede Adresse, die in einer Mitteilung steht, ungeprüft.
+- Live-Aktualisierung: Die Startseite lauscht auf ganze Tabellen (`src/lib/supabase/realtime.ts:7`). Mit vielen Nutzern vermutlich langsam und teuer. Lokal nicht testbar.
+- Tastatur verdeckt vermutlich Eingabefelder in Raum und Blättern.
+- Einladungsseite nutzt an einer Stelle Demo-Freunde auch online (`app/add/[handle].tsx`).
+
+### Klein
+
+- „Be the first in“, „1 person is in“ und „You’re in“ stehen gleichzeitig auf einer Karte.
+- „You’re in“ sieht aus wie der wichtigste Knopf, tut aber nichts.
+- Freunde und Kreise in der Liste kann man nicht antippen, Kreise nicht ändern oder löschen.
+- Unter dem QR-Code steht der rohe Code „A6CE1A4FC379…“.
+- Unbekannter Einladungslink: „Connection already exists“.
+- „Suggest an activity“ aus dem Chat mit Sarah vergisst Sarah.
+- Eigene Notiz („Up for anything“) wird einem selbst nirgends gezeigt.
+- Schalter mit türkisem Punkt, der sonst nirgends vorkommt.
+- Unbekannte Adresse zeigt die englische Fehlerseite von Expo.
+- „You can turn off emails anytime“: Es gibt nichts zum Ausschalten.
+- Dein Vorname ist als Demo-Nutzer fest eingebaut (`src/data/demo.ts`, `app/(tabs)/you.tsx:39`). Vor Store-Bildern ersetzen.
+
+### Technischer Zustand
+
+| Prüfung | Ergebnis *(gemessen)* |
+|---|---|
+| `npm run typecheck`, `npm run lint` | ohne Fehler |
+| `npm test` | 11 von 11 bestanden, prüfen aber nur Eingaberegeln in `rules.ts`. Rechte, Datenbank und Oberfläche haben keine Tests. |
+| Datenbank-Migrationen | alle 13 laufen fehlerfrei in Postgres 16 |
+| Web-Export | klappt, Hauptdatei 3,2 MB |
+| `npm audit` (ohne Entwicklerpakete) | 28 Meldungen, 2 davon kritisch. Soweit gesehen in Build-Werkzeugen. Ob etwas davon in der App landet: nicht geprüft. |
+| Expo | SDK 57 installiert, aktuell ist 58 |
+| Startzeit und Bildlauf | nicht gemessen, dafür braucht es ein iPhone |
+
+**Was gut ist und bleibt:** Änderungen laufen als Ganzes oder gar nicht und prüfen Rechte. Doppeltippen legt nichts doppelt an. Abgelaufenes verschwindet von der Startseite. Nicht angemeldete sehen keine Räume oder Profile. „Bewegung reduzieren“ wird beachtet. Das ist eine brauchbare Basis, deshalb kein Neustart.
+
+**Toter Code:** `RoomCard`, `AvailabilityCard`, `SmallPill`, `audienceIncludes`, `isRoomActive`, Paket `zustand` (keine Verwendung gefunden), Tabellen `games`, `user_game_profiles`, `notifications`.
+
+---
+
+## 3. Markt und Möglichkeiten
+
+### Die fünf stärksten Konkurrenten
+
+Bewertungen und Preise am 23.12.2026 direkt aus dem App Store abgerufen. Klagen aus den neuesten Rezensionen, Zahlen sind Stichwortzählungen.
+
+| App | Kann | Kostet | Worüber geklagt wird |
+|---|---|---|---|
+| [WhatsApp](https://apps.apple.com/de/app/id310633997) 4,6 (3,7 Mio.) | Treffen mit Zusage, Erinnerung, Link für Leute ohne WhatsApp. Kurzstatus, der verschwindet. | gratis | aufgedrängte KI (119 von 275 schlechten Rezensionen), überladen, Datenschutz |
+| [Howbout](https://apps.apple.com/de/app/id1477248221) 4,6 (2.315) | gemeinsamer Kalender: wann können alle? App nur auf Englisch. | 3,99–6,99 € im Monat | Freunde einladen als Pflicht vor der Anmeldung, früher Kostenloses jetzt im Abo, Telefonnummer Pflicht |
+| [Beer Buddy](https://apps.apple.com/de/app/id1487915470) 4,7 (9.378) | „Ich trinke gerade was“ an alle Freunde, Karte. Ab 18. | 3,99–59,99 € | ständige Abo-Werbung, neue KI-Funktionen, Standortzwang |
+| [Partiful](https://apps.apple.com/de/app/id1662982304) 4,8 (283, USA 310.822) | schöne Einladungsseiten für Partys, Antwort im Browser. Kein Deutsch. | gratis, Plus nur USA | Gästeliste neuerdings nur mit App, Einladungen kommen nicht an |
+| [Apple Einladungen](https://apps.apple.com/de/app/id6472498645) 4,4 (1.645) | Einladungskarten mit Fotos und Wetter | Erstellen nur mit iCloud+ | Leute ohne Apple-Gerät scheitern an der Zusage: „Von 45 Gästen haben es nur 14 geschafft“ |
+
+**WhatsApp ist der eigentliche Gegner.** Seit 5.11.2026 können Leute ohne WhatsApp im Browser zusagen ([Absolute Geeks](https://www.absolutegeeks.com/tech-news/whatsapp-now-lets-people-without-whatsapp-rsvp-to-your-events/), [WhatsApp-Blog](https://blog.whatsapp.com/whatsapp-events-brings-people-together-beyond-the-group-chat); nur über Suche). Laut [Hilfe](https://faq.whatsapp.com/975452738365174/?cms_platform=android) braucht es dafür Namen und bestätigte Telefonnummer. Folge: Ein Link ohne App ist für uns Pflicht, aber kein Alleinstellungsmerkmal.
+
+**Deutscher Store:** Unter „spontan treffen“ und „wer hat zeit“ stehen 15 Mini-Apps mit fast gleicher Idee (Spontio, Nudge, OutAndAbout, Lesgoo, swutsch, Popby, Kommste, whensday und andere). Alle gratis, alle von 2026, 11 davon erst seit November, keine hat mehr als 7 Bewertungen. Die großen Treffer sind Dating oder Fremde kennenlernen. *Vermutet:* Das ist keine freie Lücke. Es ist ein Verbreitungsproblem, das noch keiner gelöst hat.
+
+**Gescheiterte Vorgänger** *(nur über Suche)*
+
+- [Down To Lunch](https://techcrunch.com/2016/05/17/down-to-lunch-has-met-with-investors-about-raising-funding): wuchs über SMS-Einladungen, brach nach Gerüchten ein. Lehre: Einladungen verschickt immer der Mensch selbst, nie die App.
+- [IRL](https://fortune.com/2023/06/25/irl-shutting-down-startup-admits-95-percent-of-messaging-app-users-were-fake/): 95 % falsche Nutzer laut Untersuchung. Lehre: echte Treffen zählen, nicht Downloads.
+- [Zenly](https://techcrunch.com/2022/09/01/zenly-is-still-hugely-popular-so-whys-snap-shutting-it-down): 40 Mio. Nutzer, keine Einnahmen, geschlossen. Lehre: Kosten klein halten.
+
+### Was uns unterscheiden kann
+
+1. Man fragt nicht „Wann könnt ihr?“, man sieht, wer jetzt Zeit hat.
+2. In zwei Tipps gefragt, mit einem Tipp geantwortet.
+3. Danach ist alles wirklich weg.
+4. Kein Zwang: keine Telefonnummer, kein Standort, keine Mindestzahl Freunde.
+
+### iOS-Funktionen, die wirklich helfen
+
+| Funktion | Nutzen hier | Wann |
+|---|---|---|
+| [Mitteilungen mit Knöpfen](https://developer.apple.com/documentation/usernotifications/declaring-your-actionable-notification-types) | „Dabei“ oder „Kann nicht“ ohne App zu öffnen. Größter Nutzen für wenig Aufwand. | 1.0 |
+| [Links, die direkt die App öffnen](https://docs.expo.dev/linking/ios-universal-links/) | Einladung: App da, dann App. Sonst Browser. | 1.0 |
+| [Widget mit Knopf](https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities) | Haus auf dem Home-Bildschirm: Wer hat Zeit? Licht an mit einem Tipp. | 1.1 |
+| [Live-Aktivität](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities) | „Feierabendbier in 40 Minuten, 3 dabei“ auf dem Sperrbildschirm | 1.1 |
+| [Kurzbefehle und Siri](https://developer.apple.com/documentation/appintents) | „Ich hab Zeit bis 20 Uhr“ per Sprache oder Aktionstaste | später |
+| [App Clip](https://developer.apple.com/documentation/appclip/choosing-the-right-functionality-for-your-app-clip) | Mini-App per QR. Größengrenze knapp für diese Technik, die Browserseite kann dasselbe. | erst mal nicht |
+| Kontakte, Wetter, iMessage-Erweiterung | wenig Nutzen, mehr Datenschutzfragen | weglassen |
+
+Widget und Live-Aktivität gehen ohne eigenen Swift-Code über [`expo-widgets`](https://docs.expo.dev/versions/v57.0.0/sdk/widgets/) (nur über Suche, vor dem Bau an einem Mini-Beispiel prüfen).
+
+**Offline:** Letzten Stand zeigen, mit „Stand 16:40“. Eingaben behalten und „Nochmal senden“ anbieten. Mehr braucht es nicht.
+
+### KI: wo sie nützt und wo nicht
+
+| Idee | Nutzen | Kosten je Nutzer | Datenschutz | Wenn sie falschliegt | Auf dem Gerät? | Urteil |
+|---|---|---|---|---|---|---|
+| Satz verstehen: „morgen 18 Uhr Bouldern“ füllt die Felder | mittel, spart ein paar Tipps | 0 € | bleibt auf dem iPhone | Felder sind sichtbar und änderbar, nichts geht ungefragt raus | ja, [Apples Modell](https://developer.apple.com/documentation/foundationmodels) ab iPhone 15 Pro. Für alle anderen einfache Regeln. | später, zuerst nur einfache Regeln |
+| Foto eines Flyers wird zum Vorschlag | klein bis mittel | 0 € | bleibt auf dem iPhone | wie oben | ja | später ausprobieren |
+| Ideen „Was könnten wir machen?“ | klein | 0 € bis Centbeträge | Vorlieben würden ausgewertet | belanglose Tipps | möglich | nein, eine gute feste Liste reicht |
+| Chat zusammenfassen | keiner, die Chats sind kurz | – | private Nachrichten | falsche Uhrzeit, jemand steht allein da | – | nein |
+| Nachrichten automatisch prüfen (Schutz) | Apple verlangt einen Filter | Cloud: laufende Kosten | private Nachrichten gingen an Dritte | harmlose Texte gesperrt | Wortliste ja | keine KI: Wortliste, melden, blockieren |
+
+**Fazit:** Version 1.0 ohne KI, und das darf auch im Store stehen.
+
+### Recht: Was ich nicht entscheiden kann
+
+Yubrio verarbeitet keine Gesundheits- oder Pflegedaten. DSGVO Art. 9 und das Medizinprodukterecht spielen hier nach meiner Einschätzung keine Rolle, solange niemand solche Dinge in den Chat schreibt.
+
+**Ein Anwalt muss klären:**
+
+1. Mindestalter und Rechtsgrundlage. Mein Vorschlag ist ab 16, das ist der einfachste Weg *(vermutet)*.
+2. Gilt der Chat als Kommunikationsdienst mit eigenen Pflichten?
+3. Pflichten nach dem EU-Digitalgesetz (DSA): Meldeweg, Kontaktstelle, Händlerstatus.
+4. Impressum ohne Privatadresse. Ein Postfach reicht vermutlich nicht.
+5. Texte: Datenschutzerklärung, Nutzungsbedingungen, Datenweitergabe in die USA (Expo für Mitteilungen, Apple).
+
+**Technisch dafür nötig:** Server in [Frankfurt](https://supabase.com/docs/guides/platform/regions), [Vertrag zur Auftragsverarbeitung](https://supabase.com/docs/guides/security/gdpr-compliance) mit Supabase, echtes Löschen, Daten auf Anfrage herausgeben, kein Adressbuch-Upload.
+
+---
+
+## 4. Jeder Bildschirm einzeln
+
+### Heute (bisher „Rooms“)
+
+**Aufgabe:** In einer Sekunde zeigen, wer Zeit hat und was heute läuft.
+
+| Was stört | Warum | Lösung |
+|---|---|---|
+| Überschrift „See who is available“ steht immer da | Sagt nichts Neues | „Sarah und Alex haben Zeit“, also die Antwort selbst |
+| Freie Freunde als kleine Liste, Restzeit in 11 Punkt | Wichtigstes ist am kleinsten | Fenster im Haus, hell heißt Zeit, darunter „bis 19 Uhr“ |
+| „I’m free“ ist ein grauer Balken | Hauptaktion wirkt wie ein Menüpunkt | Eigene Haustür mit großem Knopf „Ich hab Zeit“ |
+| Karten zum Wischen, „1 / 3“ | Man sieht immer nur ein Treffen | Einfache Liste nach Uhrzeit |
+| Leere Karte „Pretty quiet right now“, nicht antippbar | Sackgasse beim ersten Start | Geschlossene Fensterläden mit Plus: antippen heißt einladen |
+| Mehr als 6 Freunde | Haus hat 6 Fenster | Wer Zeit hat, kommt nach vorn. Ab 7 seitlich weiterwischen, „Alle 14 ansehen“. In Paket 4 mit 1, 6, 14 und 46 Freunden testen. |
+
+### „Ich hab Zeit“ (Blatt)
+
+| Was stört | Warum | Lösung |
+|---|---|---|
+| Dauer in Stunden, Notiz, Zielgruppe, Schalter für Nachrichten: fünf Entscheidungen | Soll in 3 Sekunden gehen | Eine Frage: „Bis wann hast du Zeit?“ mit vier Uhrzeiten. Tippen, fertig. |
+| „6h“ muss man umrechnen | Menschen denken in Uhrzeiten | „20 Uhr“, „22 Uhr“, „Mitternacht“ |
+| „You’re online“ danach | Klingt nach Internet | „Dein Licht ist an, bis 20 Uhr“ |
+| Zielgruppe bei jedem Mal | Ändert sich selten | „Sehen können das: alle deine Freunde“. Antippen zum Ändern, die App merkt es sich. |
+
+### Vorschlagen (bisher „Open a room“)
+
+| Was stört | Warum | Lösung |
+|---|---|---|
+| 4 Schritte, dahinter schwarze Fläche | Für „Kaffee um 5“ zu viel | Eine Seite, alles vorausgefüllt |
+| „Decide together“ und „In person / Online“ | Verwaltungsfragen | Ein Feld: „Ort oder Link, geht auch später“ |
+| Fehler führt stumm zur Startseite | Datenverlust | Seite bleibt offen, Eingaben bleiben, Meldung am Knopf |
+| Nur 6 Freunde wählbar | Fehler W5 | Alle, freie zuerst und schon ausgewählt, mit Suche ab 12 |
+
+### Treffen (bisher „Room“)
+
+| Was stört | Warum | Lösung |
+|---|---|---|
+| Uhrzeit klein unter dem Titel, Tag fehlt manchmal | Das ist die wichtigste Information | Uhrzeit groß wie ein Hausnummernschild, daneben „Heute, in 50 Minuten“ |
+| „Yeb!“ und „Yeb, but later“ | Muss man erklären | „Dabei“, „Später“, „Kann nicht“ |
+| Absagen geht nicht | Der Gastgeber wartet | „Kann nicht“ als gleichwertiger Knopf |
+| „You’re in“ in Neon, ohne Funktion | Falscher Hauptknopf | Gewählte Antwort ist hinterlegt und änderbar |
+| Eigener Bereich „Suggestions“ | Doppelt zum Chat | Weg, „Wollen wir auch essen?“ passt in den Chat |
+| Chat ohne Melden und Blockieren | Pflicht im Store | Lange auf Nachricht drücken: melden, blockieren |
+| Kein Weg für Leute ohne App | Größtes Problem der App | „Link für Freunde ohne App“ |
+
+### Antwortseite im Browser (neu)
+
+**Aufgabe:** Wer den Link antippt, antwortet in 10 Sekunden. Name, drei Knöpfe, fertig. Keine Mail, kein Code, keine App-Werbung davor. Die Adresse erscheint erst nach der Zusage. Sie funktioniert auf Android genauso. Die eigene Antwort lässt sich im selben Browser später ändern.
+
+**Risiko:** Links werden weitergeleitet. Deshalb kann der Gastgeber den Link sperren und Gäste entfernen, und der Link endet mit dem Treffen.
+
+### Freunde
+
+| Was stört | Warum | Lösung |
+|---|---|---|
+| Zeilen nicht antippbar | Man erwartet dort etwas | Antippen öffnet: vorschlagen, entfernen, blockieren, melden |
+| „Circles“ und „The good kind of close circle“ | Unklar | „Gruppen“, zum Beispiel „Fußball“, änderbar und löschbar |
+| Anfragen: Annehmen oder gleich blockieren | Zu hart | „Annehmen“ und „Ablehnen“, blockieren extra |
+
+### Freund hinzufügen und QR-Code
+
+| Was stört | Warum | Lösung |
+|---|---|---|
+| QR hell auf dunkel, nur mit App nutzbar | Manche Kameras lesen ihn nicht, Neue landen im Nichts | Dunkel auf Weiß, mit Web-Adresse |
+| Roher Code als Text darunter | Sinnlos | Weg. Knopf „Link verschicken“. |
+| Unbekannter Link: „Connection already exists“ | Falsch | „Diesen Link gibt es nicht mehr. Lass dir einen neuen schicken.“ |
+
+### Aktivität
+
+Wiederholt nur, was schon auf der Startseite steht. **Kommt weg.** Was wirklich neu ist, kommt als Mitteilung.
+
+### Nachricht an freie Freunde
+
+Kommt heute nie an (K3). **Kommt weg.** Antippen eines Fensters führt zu einem Vorschlag, und der hat einen Chat, den beide sehen.
+
+### Profil (bisher „You“)
+
+| Was stört | Warum | Lösung |
+|---|---|---|
+| Eigener Reiter für etwas, das man selten braucht | Nimmt Platz weg | Über das eigene Bild oben rechts |
+| Mitteilungsschalter ohne Wirkung | Versprechen, das nicht gehalten wird | Drei Schalter, die wirken: „Jemand hat Zeit“, „Einladungen“, „Kurz vor einem Treffen“ |
+| Kein Konto löschen, kein Datenschutz | Pflicht | „Konto löschen“, „Meine Daten“, „Datenschutz“, „Hilfe und Kontakt“ |
+
+### Anmeldung und erster Start
+
+| Was stört | Warum | Lösung |
+|---|---|---|
+| Nur E-Mail-Link | Man verlässt die App, die Mail kommt vielleicht spät | „Mit Apple anmelden“ zuerst, E-Mail mit Zahlencode als zweiter Weg |
+| Name kommt aus der E-Mail | Fehler W7 | Eine Frage: „Wie nennen dich deine Freunde?“ |
+| Erklärung fehlt | Man weiß nicht, was das ist | Ein Satz über dem Haus: „Licht an heißt: Ich hab Zeit.“ |
+| Mitteilungen | Zu früh gefragt sagen viele Nein | Erst fragen, wenn der erste Vorschlag raus ist: „Sollen wir dir Bescheid geben, wenn Sarah antwortet?“ |
+
+### Farben, Schrift, Abstände
+
+| Bereich | Alt *(gemessen)* | Neu *(gemessen in der Vorschau)* |
+|---|---|---|
+| Grundton | Schwarz mit Neongrün, nur dunkel | Weiß mit Himbeerrot, hell und dunkel |
+| Gelb | – | Bedeutet nur „hat Zeit“ oder „ist dabei“, sonst nirgends |
+| Kleinster Text | 9 bis 11 Punkt | 13 Punkt |
+| Nebentext, Kontrast | 4,2 bis 4,7 (nötig 4,5) | 5,8 bis 8,5 |
+| Fehlerrot, Kontrast | 4,1 bis 4,6 | Fehlertext in Textfarbe mit Symbol, nicht nur rot |
+| Untere Leiste | 59 Punkt hoch, Beschriftung abgeschnitten | drei Wörter ohne Symbole, voll lesbar |
+| Tippflächen | nicht durchgehend gemessen | alle Knöpfe mindestens 44 Punkt |
+| Schrift | System, viele Großbuchstaben | Barlow für Titel und Uhrzeiten (erinnert an Hausnummern), sonst Systemschrift, mitwachsend |
+| Symbole | Blitz, Funken, Wellen | So wenig wie möglich, Wörter statt Symbole |
+
+### Bewegung, Haptik, Laden, Fehler
+
+| Moment | Lösung |
+|---|---|
+| Licht an | Fenster wird in 0,25 Sekunden hell, mittlerer Tipper in der Hand. Bei „Bewegung reduzieren“ ohne Übergang. |
+| Zusage | Erfolgs-Haptik, Reihe rutscht zu den Zusagen. Kein Konfetti. |
+| Laden | Haus steht sofort mit dem letzten Stand. Kein Ladekreis auf leerer Fläche. |
+| Kein Internet | Zeile oben: „Kein Internet, Stand 16:40“. |
+| Senden scheitert | „Hat nicht geklappt. Nochmal?“ direkt am Element, Text bleibt stehen. |
+| VoiceOver | „Sarah, hat Zeit bis 19 Uhr, Taste“. Das Haus selbst wird nicht vorgelesen. |
+| Große Schrift | Ab der größten Stufe Liste statt Haus. |
+
+### Texte: alt und neu
+
+| Alt | Neu |
+|---|---|
+| See who is available | Sarah und Alex haben Zeit |
+| I’m free / You’re online / You’re available | Ich hab Zeit / Dein Licht ist an, bis 20 Uhr |
+| Change availability | Licht ausmachen |
+| Pretty quiet right now. You could change that. | Hier fehlen noch deine Leute |
+| Open a room | Vorschlagen |
+| What sounds good? | Worauf hast du Lust? |
+| When works? | Wann? |
+| Where is it? / Decide together | Wo? / Ort klären wir noch |
+| Who should see it? | Wen fragen? |
+| Yeb! / Yeb, but later | Dabei / Später |
+| Leave room | Kann nicht |
+| Temporary Chat | Kurz abstimmen |
+| Rooms gently disappear after 24 hours. | Wird morgen Abend gelöscht, mit allen Nachrichten. |
+| Be the first in | Noch keine Zusage |
+| Share your link and make the first spark. | Schick deinen Link. Zum Antworten braucht niemand die App. |
+| Finding that room… (endlos) | Dieses Treffen gibt es nicht mehr. |
+| Couldn’t create that room. | Hat nicht geklappt. Deine Eingaben sind noch da. Nochmal? |
+| Use a number greater than 0 and no more than 24. | entfällt, man wählt Uhrzeiten |
+| Get a nudge when plans move | Sollen wir dir Bescheid geben, wenn Sarah antwortet? |
+| Couldn’t send the link. Try again in a moment. | Die Mail ging nicht raus. Versuch es in einer Minute nochmal. |
+| This room has gone quiet. | Schon vorbei. |
+
+Englisch bleibt als zweite Sprache, neu geschrieben statt übersetzt. Englische Namen: „Tonight“, „I’m free“, „I’m in“, „Later“, „Can’t make it“.
+
+---
+
+## 5. Drei Richtungen
+
+| | A) Feinschliff | **B) Umbau** | C) Neustart |
+|---|---|---|---|
+| **Idee** | Gleiche App, ohne Fehler und auf Deutsch | Ein Haus, in dem Licht brennt, wenn Freunde Zeit haben. Antworten geht per Link. | Nur noch eine Webseite: Vorschlag schreiben, Link schicken, fertig |
+| **Änderungen** | Fehler K1–K6 und W1–W15, Texte, Icon, Pflichtteile | Alles aus A, dazu neuer Aufbau (Heute, Vorschlagen, Freunde), neues Aussehen, Antwort im Browser, echte Mitteilungen | Neue Technik, keine Konten, keine App am Anfang |
+| **Aufwand** | 5 Pakete | 9 Pakete für 1.0 | 6 Pakete Web, später noch eine App |
+| **Risiko** | Hoch, dass niemand bleibt: Der Grund, warum sie leer ist, ist nicht behoben | Mittel: Das Haus muss auch mit 30 Freunden funktionieren, und die Gruppen müssen den Link nutzen | Hoch: genau das kann WhatsApp schon |
+| **Was wir verlieren** | nichts | Neon-Look, „Yeb!“, Aktivität, Einzelnachrichten, Vorschlagsliste, iPad-Ansicht | fast alles, auch „Wer hat Zeit?“ |
+
+### Warum B
+
+- Das Hauptproblem ist das leere Haus. A lässt es leer, C hat gar keins mehr.
+- Datenbank, Rechteprüfung und Anmeldung sind größtenteils brauchbar. Neu wird vor allem, was man sieht.
+- Das Bild erklärt sich selbst: Licht an, jemand ist da. Es taugt als Icon, Widget und Store-Bild.
+- „Wer hat gerade Zeit?“ zeigt WhatsApp nicht auf einen Blick.
+
+**Was dagegen spricht:** 15 kleine Apps versuchen Ähnliches, bisher ohne Erfolg. Ein schöneres Aussehen allein ändert das nicht. Darum die Prüfung nach Paket 2.
+
+### Vorschau
+
+[`vorschau.html`](vorschau.html) im Browser öffnen. Drei bedienbare Telefone neben den alten Bildschirmen, hell und dunkel nach Geräteeinstellung. Ausprobieren:
+
+1. Sarahs Fenster antippen, „Kaffee um 17:00?“ wählen.
+2. „Ich hab Zeit“ antippen, Uhrzeit wählen.
+3. „Ohne Freunde ansehen“ unter dem ersten Telefon.
+4. Beim dritten Telefon „Link für Freunde ohne App“: So antwortet jemand im Browser.
+
+„Freunde“, Profil und das echte Verschicken sind nur angedeutet.
+
+![Alt gegen neu](bilder/alt-gegen-neu.jpg)
+
+![Ablauf](bilder/neu-ablauf.jpg)
+
+### Funktionen, an die du vielleicht nicht gedacht hast
+
+| Idee | Warum | Wann |
+|---|---|---|
+| Antwort vom Sperrbildschirm | Ein Tipp statt App öffnen | 1.0 |
+| „Bin unterwegs“, „10 Minuten später“ | Die drei Sätze, die man sowieso schreibt | 1.0 |
+| Haus als Widget | Grund, täglich hinzuschauen, ohne Mitteilungen zu nerven | 1.1 |
+| „Nochmal?“ am Tag danach | Aus einem Treffen werden zwei, gleiche Leute, ein Tipp | 1.1 |
+| „Nur zeigen, wenn die anderen auch Zeit haben“ | Niemand sitzt sichtbar allein im Licht | 1.1, als Versuch |
+| „Lange nicht gesehen“ | Leiser Hinweis, wird nur auf dem Gerät berechnet | später |
+| Eigene Hausfarbe | Macht Spaß, möglicher Kauf | später |
+
+---
+
+## 6. Plan bis zum Release
+
+### Was wann
+
+| Version 1.0 | Später | Fliegt raus |
+|---|---|---|
+| Haus, „Ich hab Zeit“, Vorschlagen, Treffen mit Chat, Link mit Browser-Antwort, Mitteilungen mit Knöpfen, Freunde und Gruppen, Konto löschen, melden, blockieren, Deutsch und Englisch, hell und dunkel | Widget, Live-Aktivität, „Nochmal?“, Kalender-Eintrag aus der App, Siri, eigene Hausfarbe, Android-App | Aktivität, Einzelnachrichten, Vorschlagsliste im Raum, „Yeb“, Spieleprofile, iPad-Ansicht (läuft dort weiter als iPhone-App) |
+
+`docs/MVP_SCOPE.md` und `docs/DESIGN_SYSTEM.md` müssten nach deinem Ja angepasst werden, sie beschreiben die alte Richtung.
+
+### Arbeitspakete
+
+Jedes einzeln testbar. Geschätzt brauche ich je Paket etwa 15 bis 40 Minuten Arbeitszeit mit Tests, für alle neun zusammen also etwa 2 bis 6 Stunden. Den Kalender bestimmen andere: deine Tests am iPhone, zwei Wochen mit echten Gruppen, Anwalt und Apple.
+
+| Nr. | Paket | Fertig, wenn … |
+|---|---|---|
+| 1 | **Datenbank sicher machen:** K1, K2, K6, W1, W2 | das Rechte-Testskript keinen fremden Zugriff mehr schafft, Abgelaufenes nach 24 Stunden wirklich gelöscht ist und die Tests bei jedem Lauf mitlaufen |
+| 2 | **Link und Antwort im Browser**, dazu ein schlichtes Erstellen auf einer Seite (W4, W11, W12) | jemand mit Android ohne App in unter 15 Sekunden zusagt und die Zusage in der App steht |
+| – | **Prüfung mit 2 echten Gruppen, 2 Wochen** | wir wissen: Hat mindestens die Hälfte der Eingeladenen über den Link geantwortet? Hat jede Gruppe ohne Aufforderung ein zweites Treffen angelegt? Wenn nicht: stoppen oder Idee ändern. *(Schwellen von mir gesetzt)* |
+| 3 | **Neues Grundgerüst:** Farben, Schrift, drei Bereiche, Deutsch und Englisch, hell und dunkel, Demo-Daten passend zur Uhrzeit (W13) | alle Bildschirme in beiden Sprachen und Farben ohne abgeschnittenen Text laufen, auch bei größter Schrift |
+| 4 | **Heute und „Ich hab Zeit“** (W5, W6) | es mit 0, 1, 6, 14 und 46 Freunden stimmt und „Ich hab Zeit“ zwei Tipps braucht |
+| 5 | **Treffen und Chat** (W3, W8, W10) | drei Leute, davon zwei nicht befreundet, sich mit richtigem Namen sehen und jede Uhrzeit korrekt ankommt |
+| 6 | **Freunde, Gruppen, QR** (W9), entfernen, blockieren, melden | ein Blockierter nichts mehr sieht und nichts daran ändern kann, und eine Meldung bei dir ankommt |
+| 7 | **Erster Start und Konto** (W7, W15): Name, Apple-Anmeldung, E-Mail-Code, Konto löschen, Daten herausgeben | nach dem Löschen in keiner Tabelle mehr eine Zeile der Person steht |
+| 8 | **Mitteilungen mit Knöpfen** (K4) | auf einem gesperrten iPhone „Dabei“ getippt wird und es beim Gastgeber steht |
+| 9 | **Store-fertig** (W14): Icon, Startbild, Datenschutzseite, Bilder, Texte, Testzugang | eine TestFlight-Version auf deinem iPhone läuft und jede Zeile der Store-Liste unten abgehakt ist |
+
+### App Store
+
+**Name:** „Yubrio: Wer hat Zeit?“ (21 von 30 Zeichen)
+**Untertitel:** „Freunde spontan treffen“ (23 von 30)
+**Suchwörter:** `verabreden,verabredung,planen,zusagen,einladung,gruppe,clique,feierabend,kaffee,zocken,absprechen` (97 von 100)
+
+**Zum Namen:** „Yubrio“ sagt nichts aus, ist aber frei (kein Treffer in der Store-Suche) und eindeutig zu finden. „Licht an“ geht zwischen Taschenlampen unter. „Komm rum“ und „Kommste“ sind vergeben, „Klingel“ ist zu nah am Händler Klingel. „Hoflicht“ hatte keinen Treffer und wäre meine Alternative. Markenregister nicht geprüft.
+
+**Beschreibung (Entwurf):**
+
+> Donnerstag, 17 Uhr. Eigentlich hättest du Lust auf ein Bier. Aber wer hat jetzt Zeit?
+>
+> In Yubrio siehst du ein Haus. Brennt bei Sarah Licht, hat Sarah Zeit. Tipp drauf, schlag was vor, fertig. Kaffee, Spazieren, Zocken, egal.
+>
+> Hast du selbst Zeit? Mach dein Licht an. Es geht von allein wieder aus.
+>
+> Deine Freunde brauchen die App nicht. Schick den Link in eure Gruppe, sie antworten im Browser, nur mit ihrem Vornamen.
+>
+> • Deine Freunde sehen, was du freigibst, sonst niemand
+> • Keine Fremden, keine Karte, keine Werbung, keine KI
+> • Nach dem Treffen wird alles gelöscht, auch der Chat
+>
+> Yubrio ist kostenlos.
+
+**Bilder-Ideen:** (1) Haus mit zwei hellen Fenstern, „Bei wem ist Licht an?“ (2) Sarahs Fenster offen, „Zwei Tipps bis zur Frage“ (3) Treffen mit Zusagen, „18:30, wer kommt?“ (4) Browser-Antwort auf einem Android-Handy, „Klappt auch ohne App“ (5) Haus bei Nacht, dein Licht geht aus, „Danach ist alles weg“. Nur erfundene Namen.
+
+**Preis:** Kostenlos, ohne Kauf in 1.0. Später höchstens ein Einmalkauf für Hausfarben, etwa 4,99 €. Was einmal gratis war, bleibt gratis: Bei Howbout ist das der häufigste Ärger in den US-Rezensionen.
+
+Laufende Kosten: [Supabase Pro](https://github.com/supabase/supabase/blob/master/packages/shared-data/plans.ts) ab 25 $ im Monat, [Apple](https://developer.apple.com/programs/) 99 $ im Jahr, zusammen rund 33 $ im Monat, dazu Domain und Mailversand. [Mitteilungen über Expo](https://docs.expo.dev/push-notifications/faq/) sind gratis. Von 4,99 € bleiben nach Mehrwertsteuer und [15 % für Apple](https://developer.apple.com/app-store/small-business-program/) etwa 3,56 €. Rund 9 Käufe im Monat decken die 33 $ (gerechnet mit 0,90 € je Dollar).
+
+**Datenschutzangaben im Store:** Name, E-Mail (nur für die Anmeldung), Nutzerinhalte (Treffen, Chat), Nutzer-ID, Geräteadresse für Mitteilungen. Alles mit dem Konto verknüpft, nichts für Werbung oder Tracking. Kein Standort, keine Kontakte.
+
+**Datenschutzseite:** Muss im Store und in der App verlinkt sein. Inhalt: Wer bist du, was wird gespeichert, wie lange (24 Stunden nach dem Treffen), wo (Frankfurt), wer hilft (Supabase, Expo, Apple, Mailversand), wie löschen, Kontakt. Entwurf kann ich schreiben, freigeben muss ihn ein Anwalt.
+
+**Altersfreigabe:** „Messaging and Chat: ja“, „User-Generated Content: ja“. Nach [Apples Tabelle](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions) wäre sonst eine niedrige Stufe möglich. Wenn die Bedingungen ab 16 gelten, muss die [Freigabe angehoben](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating) werden. „Bier“ als Vorschlag kann die Einstufung beeinflussen, im Fragebogen ehrlich angeben.
+
+**Hinweise für die Prüfer (Entwurf):**
+
+> Yubrio shows which of your friends have time today. There is no contact with strangers. Test login: [E-Mail] with fixed code [Code], no inbox needed. The account has 5 sample friends, two of them free, and one meetup with chat. Report or block: long-press a message, or open a friend. Delete account: profile picture, then “Delete account”. Invite link that works without the app: [Link].
+
+**Testzugang:** Festes Konto mit festem Code, denn Prüfer können keine Mail empfangen. Beispielfreunde müssen am Prüftag wirklich „Zeit haben“, also automatisch erneuern.
+
+**Mögliche Ablehnungsgründe** ([Regeln von Apple](https://developer.apple.com/app-store/review/guidelines/))
+
+| Regel | Grund | Gelöst in |
+|---|---|---|
+| 1.2 | Chat ohne Filter, Melden, Blockieren, Kontakt | Paket 5 und 6 |
+| 5.1.1(v) | [Konto löschen](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion) fehlt | Paket 7 |
+| 5.1.1(i) | Datenschutzlink fehlt | Paket 9 |
+| 2.1 | Prüfer kommt nicht rein oder sieht eine leere App | Paket 9 |
+| 4.2 | Zu wenig Inhalt | Haus mit Beispielfreunden im Testkonto |
+| 2.3 | Store-Bilder zeigen Funktionen, die es nicht gibt | Bilder erst aus der fertigen App |
+
+Außerdem Pflicht: Bau mit [Xcode 26](https://developer.apple.com/news/upcoming-requirements/) und Angabe zum [Händlerstatus in der EU](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/). Wer als Händler gilt, dessen Adresse, Telefon und E-Mail stehen öffentlich im Store.
+
+### TestFlight
+
+**Wer:** Zwei Freundesgruppen mit je 5 bis 8 Leuten, die sich wirklich treffen. In jeder mindestens zwei mit Android. Dazu zwei Personen, die niemanden kennen, für den leeren Start.
+
+**Was:** Einladung in die WhatsApp-Gruppe, Antwort ohne App, „Ich hab Zeit“ an drei Tagen, Mitteilung vom Sperrbildschirm beantworten, zu spät kommen, absagen, jemanden blockieren, Konto löschen, größte Schrift, schlechtes Netz.
+
+**Einreichen, wenn alles stimmt:**
+
+- 14 Tage kein Absturz und keine verlorene Eingabe
+- Beide Gruppen hatten mindestens 2 Treffen ohne Aufforderung
+- Mindestens 8 von 10 Mitteilungen kommen in einer Minute an
+- Datenschutzseite und Bedingungen sind vom Anwalt freigegeben
+
+### Die ersten 4 Wochen, ohne dein Gesicht
+
+| Woche | Was |
+|---|---|
+| 1 | Testgruppen laden je eine weitere Gruppe ein. Noch keine Werbung, nur zuhören und reparieren. Startangebot an Apple schicken („Für Redaktion vorschlagen“ in App Store Connect). |
+| 2 | Drei kurze Clips nur aus dem Bildschirm: Ein Haus am Abend, ein Fenster nach dem anderen geht an, dazu die Uhrzeit. Kein Sprecher nötig. TikTok, Instagram, YouTube Shorts. |
+| 3 | Aushänge mit QR in einer Unistadt: Mensa, Wohnheime, Boulderhalle, Spielecafé. Der QR führt zu einem echten offenen Treffen, etwa einem Spieleabend des Cafés. Erst fragen. |
+| 4 | Kurze Mail an iPhone-Blogs wie iphone-ticker, ifun und stadt-bremerhaven: „App ohne KI, ohne Werbung, deine Freunde brauchen sie nicht.“ Auswerten und entscheiden, ob das Widget als Nächstes kommt. |
+
+**Woran wir Erfolg messen:** Zahl der Gruppen mit zwei oder mehr Treffen in 14 Tagen. Nicht Downloads. Gezählt wird nur die Anzahl, ohne Namen und Inhalte.
+
+---
+
+## Das musst du auf dem iPhone selbst prüfen
+
+1. Fühlt sich „Licht an“ gut an (Haptik), und ruckelt nichts beim Scrollen?
+2. Kommen Mitteilungen an, auch bei gesperrtem iPhone, und wirken die Knöpfe?
+3. Liest die normale Kamera den QR-Code, und öffnet der Link die App?
+4. Verdeckt die Tastatur irgendwo das Eingabefeld?
+5. Größte Schrift und VoiceOver: Kommst du durch Vorschlagen und Zusagen?
+
+Für die Punkte 1, 4 und 5 reicht schon die heutige App als Vergleich. 2 und 3 gehen erst nach den Paketen 6 und 8.
+
+## Fragen, die nur du beantworten kannst
+
+| Frage | Meine Empfehlung |
+|---|---|
+| Welche Richtung: A, B oder C? | B, mit Prüfung nach Paket 2 |
+| Hast du zwei echte Freundesgruppen, die zwei Wochen mitmachen? | Ja sagen lassen, bevor ich Paket 3 baue. Ohne sie testen wir ins Leere. |
+| Gehört dir yubrio.com? | Wenn ja, dort die Browser-Antwort. Wenn nein, vor Paket 2 eine Domain sichern. |
+| Nutzt schon jemand den Online-Modus mit echten Daten? | Wenn ja, Paket 1 sofort, egal welche Richtung |
+| Welche Adresse darf öffentlich im Impressum und eventuell im Store stehen? | Geschäftsadresse statt Privatadresse, mit dem Anwalt klären |
+
+## Nicht getestet
+
+- Echtes iPhone oder Simulator: Haptik, Kamera, Mitteilungen, Tastatur, VoiceOver, Startzeit, echte große Schrift
+- Live-Aktualisierung zwischen zwei Geräten
+- Abbruch mitten im Erstellen: laut Code geht der Entwurf verloren, nicht nachgestellt
+- Abgelehnte Berechtigungen für Kamera und Mitteilungen
+- Deine echte Supabase-Datenbank und die Website yubrio.com
+- Die Konkurrenz-Apps selbst, nur Store-Seiten, Rezensionen und Berichte
+- Markenrechte am Namen
