@@ -4,5 +4,5 @@
     "strict": true,
     "paths": { "@/*": ["./src/*"] }
   },
-  "exclude": ["dist", "node_modules"]
+  "exclude": ["api", "dist", "node_modules"]
 }

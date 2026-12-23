@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "expo export -p web",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/r/:token", "destination": "/api/r/:token" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
+}

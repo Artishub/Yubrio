@@ -11,6 +11,10 @@ const {
   isRoomActive,
   isRoomInArchive,
   isWithinMaxDuration,
+  nextClockTime,
+  parseHours,
+  parseLink,
+  suggestStartTimes,
 } = require('../.test-build/rules.js');
 
 const hour = 60 * 60 * 1000;
@@ -86,4 +90,31 @@ test('custom room times use a strict 24-hour clock format', () => {
   assert.equal(isValidClockTime('24:00'), false);
   assert.equal(isValidClockTime('18:60'), false);
   assert.equal(isValidClockTime('tonight'), false);
+});
+
+test('typed hours accept a comma or a point', () => {
+  assert.equal(parseHours('1,5'), 1.5);
+  assert.equal(parseHours(' 1.5 '), 1.5);
+  assert.equal(parseHours('24'), 24);
+  for (const wrong of ['', '0', '-1', '24,5', '1,5,2', 'zwei']) assert.equal(parseHours(wrong), null);
+});
+
+test('suggested start times stay on today', () => {
+  const at = (hour, minute) => new Date(2026, 8, 9, hour, minute, 20);
+  assert.deepEqual(suggestStartTimes(at(16, 40)), ['17:30', '19:00', '20:30']);
+  assert.deepEqual(suggestStartTimes(at(16, 0)), ['16:30', '18:00', '19:30']);
+  assert.deepEqual(suggestStartTimes(at(22, 10)), ['23:00']);
+  assert.deepEqual(suggestStartTimes(at(23, 45)), []);
+});
+
+test('a clock time that has passed means tomorrow', () => {
+  const now = new Date(2026, 8, 30, 22, 0);
+  assert.deepEqual(nextClockTime('22:30', now), new Date(2026, 8, 30, 22, 30));
+  assert.deepEqual(nextClockTime('9:00', now), new Date(2026, 9, 1, 9, 0));
+});
+
+test('only real links count as links', () => {
+  assert.equal(parseLink(' https://meet.example.com/a '), 'https://meet.example.com/a');
+  assert.equal(parseLink('discord.gg/abc'), 'https://discord.gg/abc');
+  for (const text of ['', 'Café Mitte', 'Hauptstr. 5', 'Tor 3/4', 'javascript:alert(1)', 'https://a b']) assert.equal(parseLink(text), null);
 });

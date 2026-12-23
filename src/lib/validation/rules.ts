@@ -69,6 +69,38 @@ export function isValidClockTime(value: string) {
   return hour < 24 && minute < 60;
 }
 
+/** Hours typed by hand, "1.5" or "1,5". Null unless above 0 and at most 24. */
+export function parseHours(value: string) {
+  const hours = Number(value.trim().replace(',', '.'));
+  return Number.isFinite(hours) && hours > 0 && hours <= 24 ? hours : null;
+}
+
+/** Up to three start times for the rest of today, on the half hour and at least 30 minutes away. */
+export function suggestStartTimes(now: Date) {
+  const first = new Date(now.getTime() + 30 * 60 * 1000);
+  first.setMinutes(first.getMinutes() > 30 ? 60 : first.getMinutes() > 0 ? 30 : 0, 0, 0);
+  return [0, 90, 180]
+    .map((minutes) => new Date(first.getTime() + minutes * 60 * 1000))
+    .filter((time) => time.toDateString() === now.toDateString())
+    .map((time) => `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}`);
+}
+
+/** The next time the clock shows this value: today, or tomorrow if it has passed. */
+export function nextClockTime(value: string, now: Date) {
+  const [hour, minute] = value.trim().split(':').map(Number);
+  const time = new Date(now);
+  time.setHours(hour, minute, 0, 0);
+  if (time <= now) time.setDate(time.getDate() + 1);
+  return time;
+}
+
+/** "discord.gg/abc" and "https://…" become a link, a street or a bar name does not. */
+export function parseLink(value: string) {
+  const text = value.trim();
+  if (/^https?:\/\/\S+$/i.test(text)) return text;
+  return /^[\w-]+(\.[\w-]+)*\.[a-z]{2,}\/\S*$/i.test(text) ? `https://${text}` : null;
+}
+
 function toMilliseconds(value: number | Date) {
   return value instanceof Date ? value.getTime() : value;
 }

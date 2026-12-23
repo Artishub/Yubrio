@@ -11,9 +11,9 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "build:ios:development": "npx eas-cli@latest build --profile development --platform ios",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p api",
     "lint": "expo lint",
-    "test": "tsc --ignoreConfig --target ES2022 --module commonjs --strict --skipLibCheck --outDir .test-build src/lib/validation/rules.ts && node --test tests/*.test.js"
+    "test": "tsc --ignoreConfig --target ES2022 --module commonjs --strict --skipLibCheck --outDir .test-build src/lib/validation/rules.ts && tsc -p api --noEmit false --outDir .test-build && node --test tests/*.test.js"
   },
   "dependencies": {
     "@expo/cli": "^57.0.20",

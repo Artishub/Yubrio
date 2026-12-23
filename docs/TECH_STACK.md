@@ -8,6 +8,10 @@
 - EAS Build and EAS Update; prefer physical iPhone testing with development builds and cloud native builds on an 8 GB M1 Mac.
 - `expo-camera` is used only for scanning Yubrio friend QR links; camera access is requested at the scanner, not at app launch.
 
+## Website
+
+The web build and the answer page are hosted together on Vercel (`vercel.json`). `api/r/[token].ts` is a Vercel Function that returns the answer page as plain HTML, without client JavaScript and without the app bundle, so it opens fast from a chat. It uses the same two Supabase variables as the app. It has its own `api/tsconfig.json` because it runs in Node, not in React Native.
+
 ## Structure
 
 `app/` routes; `src/components/` primitives and Yubrio UI; `src/features/` home, rooms, availability, friends, messaging; `src/design/` tokens/typography/motion; `src/lib/` Supabase/query/validation; `src/stores/`; `src/types/`; `src/utils/`.

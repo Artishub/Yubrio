@@ -6,7 +6,11 @@ Launch → Rooms → “See who is available” → I’m free → available fri
 
 ## Open a room
 
-Rooms → Open in the tab bar → activity → time + duration → In person / Online / Undecided → audience → options → Create → immediate room transition.
+Rooms → Open in the tab bar → one page with activity, time, duration, place or link and audience → Open room → immediate room transition → optionally “Send link”.
+
+## Answer without the app
+
+Link in a group chat → page in the browser → first name → in / later / can’t → place and names → the answer appears in the room.
 
 ## Join a room
 

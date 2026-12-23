@@ -21,3 +21,9 @@ export function friendInviteUrl(handle: string) {
 export function friendAppUrl(handle: string) {
   return `${links.scheme}://add/${encodeURIComponent(handle)}`;
 }
+
+/** The page where friends without the app answer. The website itself always uses its own address. */
+export function roomLinkUrl(token: string) {
+  const base = Platform.OS === 'web' ? window.location.origin : links.publicBaseUrl;
+  return `${base}/r/${token}`;
+}

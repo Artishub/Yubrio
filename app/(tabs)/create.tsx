@@ -17,8 +17,9 @@ export default function CreateRoomScreen() {
       circles={circles}
       people={people}
       onClose={() => router.replace('/(tabs)')}
-      onCreate={(room) => {
-        void addRoom(room).then((roomId) => router.replace({ pathname: '/room/[id]', params: { id: roomId } })).catch(() => router.replace('/(tabs)'));
+      onCreate={async (room) => {
+        const id = await addRoom(room);
+        router.replace({ pathname: '/room/[id]', params: { id } });
       }}
     />
   </View>;

@@ -58,11 +58,21 @@ Copy `.env.example` to `.env`, add the project URL and anon key, then apply the 
 
 With Supabase configured, the app uses passwordless email sign-in and hydrates active rooms/availability from the remote adapter. Without it, the seeded local demo remains the default.
 
+## Room links
+
+Friends without the app answer a room link in the browser. This needs Supabase with migration `0015_room_links.sql` and the website on Vercel, with these environment variables:
+
+- `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`, as in `.env`
+- `EXPO_PUBLIC_PUBLIC_URL` in the app build: the address of that website, for example `https://your-project.vercel.app`
+
+The local demo has no room links.
+
 ## Checks
 
 ```bash
 npm run typecheck
 npm run lint
+npm test
 npx expo export --platform web
 npx expo install --check
 ```

@@ -49,7 +49,7 @@ export async function updateOwnProfile(name: string) {
 export async function fetchActiveRooms() {
   const user = await getSessionUser();
   if (!user) return [];
-  const { data, error } = await supabase.from('rooms').select('*, room_members(profile_id, arrival_at, profiles(id, display_name, initials, avatar_color))').gt('ends_at', new Date().toISOString()).order('starts_at', { ascending: true });
+  const { data, error } = await supabase.from('rooms').select('*, room_members(profile_id, arrival_at, profiles(id, display_name, initials, avatar_color)), room_guests(id, name, answer)').gt('ends_at', new Date().toISOString()).order('starts_at', { ascending: true });
   if (error) throw error;
   return data;
 }
@@ -57,7 +57,7 @@ export async function fetchActiveRooms() {
 export async function fetchRoomById(roomId: string) {
   const { data, error } = await supabase
     .from('rooms')
-    .select('*, room_members(profile_id, arrival_at, profiles(id, display_name, initials, avatar_color))')
+    .select('*, room_members(profile_id, arrival_at, profiles(id, display_name, initials, avatar_color)), room_guests(id, name, answer)')
     .eq('id', roomId)
     .maybeSingle();
   if (error) throw error;
@@ -170,6 +170,28 @@ export async function inviteFriendsToRoom(roomId: string, inviteeIds: string[]) 
   const { data, error } = await supabase.from('room_invites').upsert(ids.map((inviteeId) => ({ room_id: roomId, inviter_id: user.id, invitee_id: inviteeId })), { onConflict: 'room_id,invitee_id', ignoreDuplicates: true }).select();
   if (error) throw error;
   return data ?? [];
+}
+
+export async function fetchRoomLink(roomId: string) {
+  const { data, error } = await supabase.from('room_links').select('token').eq('room_id', roomId).maybeSingle();
+  if (error) throw error;
+  return (data?.token as string | undefined) ?? null;
+}
+
+export async function createRoomLink(roomId: string) {
+  const { data, error } = await supabase.from('room_links').insert({ room_id: roomId, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone }).select('token').single();
+  if (error) throw error;
+  return data.token as string;
+}
+
+export async function deleteRoomLink(roomId: string) {
+  const { error } = await supabase.from('room_links').delete().eq('room_id', roomId);
+  if (error) throw error;
+}
+
+export async function removeRoomGuest(guestId: string) {
+  const { error } = await supabase.from('room_guests').delete().eq('id', guestId);
+  if (error) throw error;
 }
 
 export async function publishAvailability(input: { expiresAt: Date; audience: 'everyone' | 'circle' | 'people'; circleIds?: string[]; profileIds?: string[]; note?: string; allowMessages?: boolean }) {

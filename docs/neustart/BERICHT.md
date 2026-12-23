@@ -1,6 +1,6 @@
 # Yubrio: Was ist, was fehlt, wie weiter
 
-Stand 23.12.2026. Seit der ersten Fassung ist Paket 1 (Datenbank) erledigt und der Startbildschirm überarbeitet.
+Stand 23.12.2026. Seit der ersten Fassung sind Paket 1 (Datenbank) und Paket 2 (Link und Antwort im Browser) fertig gebaut, und der Entwurf für den Startbildschirm ist überarbeitet.
 
 **So lese ich Aussagen:** *gesehen* (in der laufenden App), *gemessen* (Test mit Ergebnis), *recherchiert* (mit Link), *vermutet* (meine Einschätzung). „Nur über Suche“ heißt: Die Quelle selbst war von hier nicht abrufbar, ich kenne nur die Suchzusammenfassung. Das gilt für alle Links zu supabase.com und expo.dev.
 
@@ -70,6 +70,19 @@ Notiert vor dem ersten Blick in den Code.
 ## 2. Fehler und Technik
 
 **Stand nach Paket 1:** K1, K2, K6, W1 und W2 sind repariert (`supabase/migrations/0014_close_privacy_gaps.sql`). Die Tests dazu laufen mit `npm test`. Wirksam wird es erst, wenn die Migration in deinem Supabase-Projekt eingespielt ist.
+
+**Stand nach Paket 2:** W4, W11 und W12 sind repariert, und alle Freunde sind auswählbar (Teil von W5). Raum erstellen ist eine Seite. Der Ersteller schickt einen Link, Freunde antworten im Browser nur mit Vornamen, die Antwort steht in der App. Das Aussehen der App ist noch das alte.
+
+![Paket 2](bilder/paket2.jpg)
+
+Gemessen auf einem nachgestellten, gebremsten Android-Handy: Seite nach 0,2 Sekunden da, Zusage nach 1,7 Sekunden gespeichert, das Tippen des Namens eingerechnet. Das ist ein Skript, ein Mensch braucht länger.
+
+Damit es bei echten Leuten läuft, fehlen noch:
+
+1. Migrationen `0014` und `0015` im Supabase-Projekt einspielen, bevor die neue App-Version läuft. Ohne `0015` lädt die Startseite im Online-Modus nicht.
+2. Die Website auf Vercel veröffentlichen, mit den beiden Supabase-Variablen. Die Adresse als `EXPO_PUBLIC_PUBLIC_URL` in den App-Build geben. Eine eigene Domain ist für den Test nicht nötig, die kostenlose Vercel-Adresse reicht.
+3. Impressum und Datenschutzhinweis auf der Antwortseite, bevor Fremde sie öffnen. Dafür brauche ich deine Angaben.
+4. Ein Weg, wie die Testgruppen die App bekommen, und Anmelde-Mails, die bei ihnen ankommen (W15). Wer nur antwortet, braucht beides nicht.
 
 ### Kritisch
 
@@ -453,8 +466,8 @@ Jedes einzeln testbar. Geschätzt brauche ich je Paket etwa 15 bis 40 Minuten Ar
 
 | Nr. | Paket | Fertig, wenn … |
 |---|---|---|
-| 1 | **Datenbank sicher machen:** K1, K2, K6, W1, W2 | das Rechte-Testskript keinen fremden Zugriff mehr schafft, Abgelaufenes nach 24 Stunden wirklich gelöscht ist und die Tests bei jedem Lauf mitlaufen |
-| 2 | **Link und Antwort im Browser**, dazu ein schlichtes Erstellen auf einer Seite (W4, W11, W12) | jemand mit Android ohne App in unter 15 Sekunden zusagt und die Zusage in der App steht |
+| 1 ✔ | **Datenbank sicher machen:** K1, K2, K6, W1, W2 | das Rechte-Testskript keinen fremden Zugriff mehr schafft, Abgelaufenes nach 24 Stunden wirklich gelöscht ist und die Tests bei jedem Lauf mitlaufen |
+| 2 ✔ | **Link und Antwort im Browser**, dazu ein schlichtes Erstellen auf einer Seite (W4, W11, W12) | jemand mit Android ohne App in unter 15 Sekunden zusagt und die Zusage in der App steht |
 | – | **Prüfung mit 2 echten Gruppen, 2 Wochen** | wir wissen: Hat mindestens die Hälfte der Eingeladenen über den Link geantwortet? Hat jede Gruppe ohne Aufforderung ein zweites Treffen angelegt? Wenn nicht: stoppen oder Idee ändern. *(Schwellen von mir gesetzt)* |
 | 3 | **Neues Grundgerüst:** Farben, Schrift, drei Bereiche, Deutsch und Englisch, hell und dunkel, Demo-Daten passend zur Uhrzeit (W13) | alle Bildschirme in beiden Sprachen und Farben ohne abgeschnittenen Text laufen, auch bei größter Schrift |
 | 4 | **Heute und „Ich hab Zeit“** (W5, W6) | es mit 0, 1, 6, 14 und 46 Freunden stimmt und „Ich hab Zeit“ mit einmal Ziehen klappt, auch mit VoiceOver |
@@ -561,7 +574,7 @@ Für 4 und 5 reicht schon die heutige App als Vergleich. 1 geht nach Paket 4, 3 
 |---|---|
 | Welche Richtung: A, B oder C? | B, mit Prüfung nach Paket 2 |
 | Hast du zwei echte Freundesgruppen, die zwei Wochen mitmachen? | Ja sagen lassen, bevor ich Paket 3 baue. Ohne sie testen wir ins Leere. |
-| Gehört dir yubrio.com? | Wenn ja, dort die Browser-Antwort. Wenn nein, vor Paket 2 eine Domain sichern. |
+| Gehört dir yubrio.com? | Wenn ja, dort die Browser-Antwort. Wenn nein, reicht zum Testen die Vercel-Adresse, vor dem Store-Start brauchst du eine Domain. |
 | Nutzt schon jemand den Online-Modus mit echten Daten? | Wenn ja, Paket 1 sofort, egal welche Richtung |
 | Welche Adresse darf öffentlich im Impressum und eventuell im Store stehen? | Geschäftsadresse statt Privatadresse, mit dem Anwalt klären |
 
@@ -571,6 +584,7 @@ Für 4 und 5 reicht schon die heutige App als Vergleich. 1 geht nach Paket 4, 3 
 - Live-Aktualisierung zwischen zwei Geräten
 - Abbruch mitten im Erstellen: laut Code geht der Entwurf verloren, nicht nachgestellt
 - Abgelehnte Berechtigungen für Kamera und Mitteilungen
-- Deine echte Supabase-Datenbank und die Website yubrio.com
+- Deine echte Supabase-Datenbank, die Website yubrio.com und die Antwortseite auf dem echten Vercel (nur der Build dafür lief lokal durch)
+- Wie die Link-Vorschau in WhatsApp wirklich aussieht
 - Die Konkurrenz-Apps selbst, nur Store-Seiten, Rezensionen und Berichte
 - Markenrechte am Namen

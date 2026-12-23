@@ -11,6 +11,27 @@ const id = (letter) => `00000000-0000-0000-0000-00000000000${letter}`;
 const [anna, ben, cem, dana] = ['a', 'b', 'c', 'd'].map(id);
 let db;
 
+// The browser page behind a room link, talking to the test database the way Supabase would let it.
+const linkPage = require('../.test-build/r/[token].js');
+process.env.EXPO_PUBLIC_SUPABASE_URL = 'http://database.test';
+globalThis.fetch = async (url, { body }) => {
+  const input = JSON.parse(body);
+  const call = `select public.${url.split('/rpc/')[1]}(${Object.keys(input).map((key, index) => `${key} => $${index + 1}`).join(', ')}) as result`;
+  try {
+    const [{ result }] = await as(null, call, Object.values(input));
+    return new Response(result === '' ? '' : JSON.stringify(result));
+  } catch (error) { return new Response(JSON.stringify({ message: error.message }), { status: 400 }); }
+};
+const visit = async (token, cookie = '', language = 'de-DE') => {
+  const response = await linkPage.GET(new Request(`https://yubrio.test/r/${token}`, { headers: { cookie, 'accept-language': language } }));
+  return { status: response.status, html: await response.text() };
+};
+const reply = async (token, name, answer, cookie = '') => {
+  const response = await linkPage.POST(new Request(`https://yubrio.test/r/${token}`, { method: 'POST', headers: { cookie, 'accept-language': 'de' }, body: new URLSearchParams({ name, answer }) }));
+  return { status: response.status, cookie: response.headers.get('set-cookie')?.split(';')[0], html: await response.text() };
+};
+const makeLink = async (person, room) => (await as(person, `insert into room_links (room_id, time_zone) values ($1, 'Europe/Berlin') returning token`, [room]))[0].token;
+
 // What Supabase provides before the first migration runs. pg_cron is replaced by a table that records the jobs.
 const supabaseBase = `
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
@@ -25,8 +46,8 @@ const supabaseBase = `
   create publication supabase_realtime;`;
 
 const as = async (person, sql, params) => {
-  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [person]);
-  await db.exec('set role authenticated');
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [person ?? '']);
+  await db.exec(person ? 'set role authenticated' : 'set role anon');
   try { return (await db.query(sql, params)).rows; } finally { await db.exec('reset role'); }
 };
 const asServer = async (sql, params) => (await db.query(sql, params)).rows;
@@ -111,6 +132,78 @@ test('ended rooms and free time are deleted after 24 hours, everything else stay
   assert.equal((await asServer('select 1 from rooms where id = $1', [gone])).length, 0);
   assert.equal((await asServer('select 1 from availability where profile_id = $1', [dana])).length, 0);
   assert.equal((await asServer('select 1 from rooms where ends_at > now()')).length, current);
+});
+
+test('a link shows the plan, but place and names only after saying yes', async () => {
+  const room = await openRoom(cem, 'coffee <b>', [dana]);
+  await asServer(`update rooms set place_name = 'Geheimgasse 7' where id = $1`, [room]);
+  await as(dana, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, dana]);
+  const token = await makeLink(cem, room);
+
+  const before = await visit(token);
+  assert.equal(before.status, 200);
+  assert.match(before.html, /Cem fragt: coffee &#60;b&#62;\?/);
+  assert.match(before.html, /2 sind schon dabei/);
+  assert.doesNotMatch(before.html, /Geheimgasse|Dana|<b>/);
+
+  const { status, cookie } = await reply(token, '  Mia \u202e <i> ', 'in');
+  assert.equal(status, 303);
+  const after = await visit(token, cookie);
+  for (const text of [/Schön, Mia &#60;i&#62;, du bist dabei/, /Geheimgasse 7/, /Dana/, /Cem/]) assert.match(after.html, text);
+  assert.deepEqual(await as(cem, 'select name, answer from room_guests where room_id = $1', [room]), [{ name: 'Mia <i>', answer: 'in' }]);
+
+  await reply(token, 'Mia', 'no', cookie);
+  assert.deepEqual(await as(dana, 'select name, answer from room_guests where room_id = $1', [room]), [{ name: 'Mia', answer: 'no' }]);
+  assert.doesNotMatch((await visit(token, cookie)).html, /Geheimgasse|Dana/);
+  assert.match((await visit(token, '', 'en-US')).html, /Cem asks: coffee/);
+});
+
+test('a link stops working when it is turned off or the room ends', async () => {
+  const room = await openRoom(cem, 'Bald vorbei', [dana]);
+  const first = await makeLink(cem, room);
+  const { cookie } = await reply(first, 'Mia', 'later');
+  await as(cem, 'delete from room_links where room_id = $1', [room]);
+  assert.equal((await visit(first, cookie)).status, 404);
+  assert.equal((await reply(first, 'Mia', 'in', cookie)).status, 404);
+
+  const second = await makeLink(cem, room);
+  assert.notEqual(second, first);
+  await asServer(`update rooms set starts_at = now() - interval '2 hours', ends_at = now() - interval '1 minute' where id = $1`, [room]);
+  assert.equal((await visit(second)).status, 404);
+  assert.equal((await reply(second, 'Mia', 'in')).status, 404);
+  for (const wrong of ['0'.repeat(36), 'x', `${second}%27`]) assert.equal((await visit(wrong)).status, 404);
+  await assert.rejects(makeLink(cem, room));
+});
+
+test('only the creator controls the link and the people who used it', async () => {
+  const room = await openRoom(cem, 'Mit Link', [dana]);
+  await as(dana, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, dana]);
+  await assert.rejects(makeLink(dana, room), /row-level security/);
+  await assert.rejects(as(cem, `insert into room_links (room_id, time_zone, token) values ($1, 'Europe/Berlin', 'leicht')`, [room]), /permission denied/);
+  const token = await makeLink(cem, room);
+  await reply(token, 'Mia', 'in');
+
+  assert.deepEqual(await as(dana, 'select token from room_links'), []);
+  assert.deepEqual(await as(anna, 'select name from room_guests where room_id = $1', [room]), []);
+  await assert.rejects(as(cem, 'select browser_key_hash from room_guests'), /permission denied/);
+  await assert.rejects(as(cem, `insert into room_guests (room_id, name, answer, browser_key_hash) values ($1, 'x', 'in', 'x')`, [room]), /permission denied/);
+  for (const table of ['room_links', 'room_guests', 'rooms', 'profiles']) assert.deepEqual(await as(null, `select 1 from ${table}`).catch(() => []), []);
+
+  await as(dana, 'delete from room_guests where room_id = $1', [room]);
+  assert.equal((await asServer('select 1 from room_guests where room_id = $1', [room])).length, 1);
+  await as(cem, 'delete from room_guests where room_id = $1', [room]);
+  assert.equal((await asServer('select 1 from room_guests where room_id = $1', [room])).length, 0);
+});
+
+test('a link takes 50 answers and rejects bad ones without losing the name', async () => {
+  const token = await makeLink(cem, await openRoom(cem, 'Voll', [dana]));
+  assert.match((await reply(token, '   ', 'in')).html, /Schreib noch deinen Namen/);
+  assert.match((await reply(token, 'M'.repeat(41), 'in')).html, /value="M{41}"/);
+  assert.match((await reply(token, 'Mia', 'vielleicht')).html, /kam nicht an.*value="Mia"/s);
+  const { cookie } = await reply(token, 'Erste', 'in');
+  for (let count = 1; count < 50; count += 1) assert.equal((await reply(token, `Gast ${count}`, 'in')).status, 303);
+  assert.match((await reply(token, 'Zu spät', 'in')).html, /schon 50 Leute/);
+  assert.equal((await reply(token, 'Erste', 'later', cookie)).status, 303);
 });
 
 test('every table has row-level security and no rule compares a column with itself', async () => {
