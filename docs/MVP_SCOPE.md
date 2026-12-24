@@ -2,11 +2,13 @@
 
 ## P0
 
-Home, open room, room detail, Yeb, Yeb later, I’m free, audience selection, friends, circles, room participants, room chat, removing, blocking and reporting people, deleting the account, polished motion, accessibility, and demo mode.
+Today with one moment at a time, new meetup, saying yes, coming later, I’m free, choosing people, friends, groups, figures, chat in a meetup, removing, blocking and reporting people, deleting the account, German and English, light and dark, accessibility, and demo mode.
 
 ## P1
 
-Room links that friends without the app answer in the browser, QR friend adding, deep links, push notifications, game metadata, lightweight suggestions, detailed settings, and Supabase persistence/realtime after the local flows are excellent.
+Room links that friends without the app answer in the browser, QR friend adding, deep links and Supabase persistence/realtime.
+
+Next, in this order and each only after approval (`docs/neustart/BERICHT.md`): finding a time together, being on the way and bringing things; memories of past meetups; push notifications and a secret choice; a widget.
 
 ## P2 / later
 

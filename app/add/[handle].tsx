@@ -1,70 +1,51 @@
-import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { ActionButton, Avatar, YText } from '@/components/ui';
-import { colors, radius, spacing, type } from '@/design/tokens';
-import { currentUser, people } from '@/data/demo';
+import { Face } from '@/components/figure';
+import { Otter } from '@/components/otter';
+import { Button, ErrorText, LoadingPage, Question } from '@/components/ui';
+import { copy } from '@/design/copy';
+import { spacing } from '@/design/tokens';
+import { currentUser, people as demoPeople } from '@/data/demo';
+import { rememberFriendLink } from '@/lib/friend-link';
+import { queryClient } from '@/lib/query/client';
+import { requestFriendByLink, resolveFriendLink } from '@/lib/supabase/repositories';
 import { useAuth } from '@/stores/auth-store';
 import { useDemo } from '@/stores/demo-store';
-import { isSupabaseConfigured } from '@/lib/supabase/client';
-import { requestFriendByLink, resolveFriendLink } from '@/lib/supabase/repositories';
-import { queryClient } from '@/lib/query/client';
-import { Person } from '@/types';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { copy } from '@/design/copy';
-import { rememberFriendLink } from '@/lib/friend-link';
-import { displayName } from '@/utils/display-name';
+import { displayName } from '@/utils/names';
 
+/** What a friend link opens. Works before signing in; the link then waits until there is an account. */
 export default function AddFriendScreen() {
   const router = useRouter();
-  const goBack = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/(tabs)/friends');
-  };
-  const { handle: rawHandle } = useLocalSearchParams<{ handle?: string }>();
-  const handle = Array.isArray(rawHandle) ? rawHandle[0] : rawHandle ?? '';
+  const { handle = '' } = useLocalSearchParams<{ handle: string }>();
   const { session, demoMode } = useAuth();
-  const { me, people: connectedPeople, addFriendByHandle } = useDemo();
-  const insets = useSafeAreaInsets();
-  const [added, setAdded] = useState(false);
-  const [requestStatus, setRequestStatus] = useState<'pending' | 'accepted' | ''>('');
-  const [error, setError] = useState('');
-  const remoteProfile = useQuery({ queryKey: ['friend-link', handle], queryFn: () => resolveFriendLink(handle), enabled: isSupabaseConfigured && Boolean(handle), staleTime: 60 * 60 * 1000 });
-  const demoProfile = useMemo(() => [currentUser, ...people].find((item) => item.id.toLowerCase() === handle.toLowerCase() || item.name.toLowerCase() === handle.toLowerCase()), [handle]);
-  const profile = remoteProfile.data ? mapRemoteProfile(remoteProfile.data) : demoProfile;
-  const alreadyConnected = profile ? connectedPeople.some((item) => item.id === profile.id) : false;
-  const isSelf = profile?.id === me.id;
-  const name = profile ? displayName(profile.name) : 'a friend';
+  const { me, people, addFriendByHandle } = useDemo();
+  const [requested, setRequested] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const link = useQuery({ queryKey: ['friend-link-owner', handle], queryFn: () => demoMode ? [currentUser, ...demoPeople].find((person) => person.id === handle.toLowerCase()) ?? null : resolveFriendLink(handle), staleTime: 60 * 60 * 1000 });
+  const person = link.data;
+  const name = displayName(person?.name ?? '');
+  const toFriends = <Button label={copy.add.toFriends} onPress={() => router.replace('/friends')} />;
   const add = async () => {
-    setError('');
-    if (!demoMode && !session) { await rememberFriendLink(handle); router.replace('/'); return; }
+    setBusy(true); setFailed(false);
     try {
-      if (session && isSupabaseConfigured && !demoProfile) {
-        const result = await requestFriendByLink(handle);
-        setRequestStatus(result === 'accepted' ? 'accepted' : 'pending');
-        await queryClient.invalidateQueries({ queryKey: ['home', session.user.id] });
-      } else if (profile && !isSelf) {
-        addFriendByHandle(profile.id);
-        setRequestStatus('accepted');
-      }
-      setAdded(true);
-    } catch {
-      setError('Couldn’t add this friend right now. Try again.');
-    }
+      if (demoMode) addFriendByHandle(handle);
+      else if (!session) { await rememberFriendLink(handle); router.replace('/'); return; }
+      else { await requestFriendByLink(handle); setRequested(true); await queryClient.invalidateQueries({ queryKey: ['home'] }); void queryClient.invalidateQueries({ queryKey: ['friend-requests'] }); }
+    } catch { setFailed(true); } finally { setBusy(false); }
   };
 
-  const invalid = !profile && !remoteProfile.isLoading && !remoteProfile.isError;
-
-  const connectionLabel = isSelf ? 'This is your own friend link' : alreadyConnected ? 'Already in your people' : requestStatus === 'pending' ? 'Friend request sent' : 'Added to your people';
-  if (remoteProfile.isLoading) return <View style={[styles.root, styles.loading]}><ActivityIndicator color={colors.brand} /></View>;
-  return <View style={styles.root}><View style={[styles.fieldLayer, styles.pointerNone]}><View style={[styles.colorField, styles.fieldOne]} /><View style={[styles.colorField, styles.fieldTwo]} /></View><ScrollView contentContainerStyle={[styles.content, { paddingTop: Math.max(56, insets.top + 16), paddingBottom: insets.bottom + 24 }]}><Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={goBack} style={styles.back}><Ionicons name="arrow-back" size={21} color={colors.ink} /></Pressable><View style={styles.mark}><Ionicons name="sparkles" size={25} color={colors.brandInk} /></View><YText style={styles.kicker}>A FRIEND LINK</YText><YText style={type.title}>{invalid ? copy.friends.linkGone : isSelf ? 'That’s your link.' : `Meet ${name}.`}</YText><YText style={styles.copy}>{invalid ? copy.friends.linkGoneCopy : isSelf ? 'Share it with a friend to connect on Yubrio.' : 'Yubrio keeps plans between people who choose each other.'}</YText>{profile && <View style={styles.profileCard}><Avatar person={profile} size={72} /><YText style={styles.profileName}>{name}</YText>{added || alreadyConnected || isSelf ? <View style={styles.connected}><Ionicons name={isSelf ? 'link-outline' : requestStatus === 'pending' ? 'time-outline' : 'checkmark-circle'} size={18} color={isSelf ? colors.muted : requestStatus === 'pending' ? colors.coffee : colors.gym} /><YText style={[styles.connectedText, (requestStatus === 'pending' || isSelf) && { color: isSelf ? colors.muted : colors.coffee }]}>{connectionLabel}</YText></View> : null}</View>}{remoteProfile.isError && !demoProfile ? <YText style={styles.error}>Couldn’t check the profile right now. You can still try the link.</YText> : null}{error ? <YText style={styles.error}>{error}</YText> : null}{invalid || isSelf ? <ActionButton label="Go to Friends" icon="arrow-forward" onPress={() => router.replace('/(tabs)/friends')} style={invalid ? { marginTop: spacing.xl } : undefined} /> : !added && !alreadyConnected ? <ActionButton label={session || demoMode ? `Add ${name}` : 'Sign in to add'} icon="person-add-outline" onPress={() => void add()} /> : <ActionButton label="Go to Friends" icon="arrow-forward" onPress={() => router.replace('/(tabs)/friends')} />}</ScrollView></View>;
+  if (link.isPending) return <LoadingPage />;
+  const close = () => router.canGoBack() ? router.back() : router.replace('/');
+  if (link.isError) return <Question title={copy.add.failed} onBack={close} footer={<Button label={copy.again} onPress={() => void link.refetch()} />}><View style={styles.picture}><Otter pose="think" size={170} /></View></Question>;
+  if (!person) return <Question title={copy.add.gone} hint={copy.add.goneText} onBack={close} footer={toFriends}><View style={styles.picture}><Otter pose="think" size={170} /></View></Question>;
+  if (person.id === me.id) return <Question title={copy.add.self} hint={copy.add.selfText} onBack={close} footer={toFriends}><View style={styles.picture}><Face person={person} size={150} /></View></Question>;
+  const connected = people.some((item) => item.id === person.id);
+  const picture = <View style={styles.picture}><Face person={person} size={150} /></View>;
+  if (connected || requested) return <Question title={connected ? copy.add.connected(name) : copy.add.sent(name)} onBack={close} footer={toFriends}>{picture}</Question>;
+  return <Question title={copy.add.title(name)} hint={copy.add.text} onBack={close} footer={<><ErrorText>{failed ? copy.failed : ''}</ErrorText><Button label={busy ? copy.busy : session || demoMode ? copy.add.button(name) : copy.add.signIn} disabled={busy} onPress={() => void add()} /></>}>{picture}</Question>;
 }
 
-function mapRemoteProfile(row: { profile_id: string; display_name: string; initials: string; avatar_color: string }): Person { return { id: row.profile_id, name: row.display_name, initials: row.initials, color: row.avatar_color }; }
-
-const styles = StyleSheet.create({
-  pointerNone: { pointerEvents: 'none' },
-  root: { flex: 1, backgroundColor: colors.canvas }, loading: { alignItems: 'center', justifyContent: 'center' }, fieldLayer: { ...StyleSheet.absoluteFill, overflow: 'hidden' }, colorField: { position: 'absolute', opacity: 0.12, transform: [{ rotate: '18deg' }] }, fieldOne: { width: 220, height: 84, top: 134, right: -112, backgroundColor: colors.electric }, fieldTwo: { width: 170, height: 70, bottom: 110, left: -98, backgroundColor: colors.coral }, content: { flexGrow: 1, paddingTop: 56, paddingHorizontal: spacing.xl, paddingBottom: 48 }, back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.glassSurface, borderWidth: 1, borderColor: colors.glassBorder, alignItems: 'center', justifyContent: 'center', marginBottom: 46 }, mark: { width: 54, height: 54, borderRadius: 18, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center', marginBottom: 24 }, kicker: { ...type.label, color: colors.muted, marginBottom: 8 }, copy: { color: colors.muted, fontSize: 16, lineHeight: 23, fontWeight: '600', marginTop: 10, maxWidth: 330 }, profileCard: { alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.glassBorder, padding: 28, marginVertical: 30 }, profileName: { fontSize: 22, fontWeight: '800', marginTop: 15 }, connected: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 16, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.surfaceMuted }, connectedText: { color: colors.gym, fontSize: 13, fontWeight: '800' }, error: { color: colors.error, textAlign: 'center', fontSize: 13, fontWeight: '700', marginBottom: 16 },
-});
+const styles = StyleSheet.create({ picture: { alignItems: 'center', gap: spacing.xl, paddingTop: spacing.lg } });

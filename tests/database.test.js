@@ -164,6 +164,15 @@ test('people in the same room see each other’s names, strangers do not', async
   assert.deepEqual(await as(cem, 'select display_name from profiles where id = $1', [ella]), []);
 });
 
+test('a figure is seven known digits, and friends and the friend link show it', async () => {
+  await as(anna, `update profiles set figure = '1032510' where id = $1`, [anna]);
+  assert.deepEqual(await as(ben, 'select figure from profiles where id = $1', [anna]), [{ figure: '1032510' }]);
+  for (const wrong of ['8000000', '103251', '10325100', '<svg>00', '']) await assert.rejects(as(anna, 'update profiles set figure = $2 where id = $1', [anna, wrong]), /profiles_figure_check/);
+  await as(ben, `update profiles set figure = '0000000' where id = $1`, [anna]);
+  const [{ token }] = await as(anna, 'select get_or_create_friend_link() as token');
+  assert.deepEqual(await as(null, 'select * from resolve_friend_link($1)', [token]), [{ profile_id: anna, display_name: 'Anna', figure: '1032510' }]);
+});
+
 test('a report keeps the message, and nobody can read reports through the app', async () => {
   const room = await openRoom(cem, 'Streit', [dana]);
   await as(dana, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, dana]);

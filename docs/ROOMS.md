@@ -4,21 +4,21 @@ Rooms are temporary, activity-centered social spaces. They expire after their en
 
 ## Creation
 
-One page, everything prefilled: what (preset or own words), when (now, up to three times for today, or any time), how long (3 hours by default, max 24h), where (one field for a place or a link, can stay empty) and who (friends/circles/specific people). The resulting day and time are always written out. If saving fails, the page stays open with everything still filled in. Chat and participant invites are on.
+Three questions: what (an activity or own words), who (people, with groups as shortcuts, or everyone) and when (now, a few times for today and tomorrow, or any half hour of the next week). The last page also has how long (3 hours by default, max 24h) and one optional field for a place or a link. If saving fails, everything stays filled in. Chat and participant invites are on.
 
 ## Detail
 
-Show activity icon/title, scheduled time or remaining time, location/connection, People, and Chat if enabled. Primary state is “Yeb!”; joined state is “You’re in.” Creator appears as “Created room”, not host/admin/owner.
+Show activity, title, time, place or link, who is in, and one line for each thing you can do. The app says “meetup”, code and database say room. The creator appears as the one who asked, not as host/admin/owner.
 
 Gaming stays an activity type. The game goes into the title and the server or invite link into the “where” field.
 
 ## Joining later
 
-“Yeb, but later” supports 30 min, 1 hour, or custom arrival. Show arrival timing in the participant list; joining remains immediate.
+After saying yes, “I’ll be late” offers half an hour, an hour, or any half hour until the end. Show arrival timing in the participant list; joining remains immediate.
 
 ## Inviting
 
-When the creator enables participant invites, joined participants see an Invite action and can invite only their accepted Yubrio friends. Invites are private and never expose a room publicly.
+When the creator enables participant invites, joined participants can bring only their accepted Yubrio friends. Invites are private and never expose a room publicly.
 
 An invited friend can see that room even when they were not part of its original audience. That access is limited to the room and its short two-hour archive window; joining still requires the normal room membership policy.
 

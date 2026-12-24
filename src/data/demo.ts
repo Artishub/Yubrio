@@ -1,41 +1,43 @@
-import { Availability, Circle, Person, Room, RoomSuggestion } from '@/types';
+import { copy } from '@/design/copy';
+import { nextHalfHour } from '@/lib/validation/rules';
+import { Availability, Circle, Message, Person, Room } from '@/types';
 
-const demoNow = Date.now();
+const now = Date.now();
+const hour = 60 * 60 * 1000;
+const soon = nextHalfHour(new Date(now));
+const tomorrowAt = (hours: number) => { const time = new Date(now); time.setDate(time.getDate() + 1); return time.setHours(hours, 0, 0, 0); };
+
+export const currentUser: Person = { id: 'toni', name: 'Toni', figure: '0112100' };
 
 export const people: Person[] = [
-  { id: 'lisa', name: 'Lisa', initials: 'L', color: '#F6B49E' },
-  { id: 'jonas', name: 'Jonas', initials: 'J', color: '#B9A8EF', online: true },
-  { id: 'max', name: 'Max', initials: 'M', color: '#A8D5BF' },
-  { id: 'sarah', name: 'Sarah', initials: 'S', color: '#F1D184', online: true },
-  { id: 'alex', name: 'Alex', initials: 'A', color: '#A8C9E8' },
-  { id: 'justin', name: 'Justin', initials: 'J', color: '#E9AFCB' },
+  { id: 'max', name: 'Max', figure: '0204310' },
+  { id: 'lisa', name: 'Lisa', figure: '1300600' },
+  { id: 'deniz', name: 'Deniz', figure: '2021000' },
+  { id: 'jonas', name: 'Jonas', figure: '5015400' },
+  { id: 'sarah', name: 'Sarah', figure: '4023500' },
+  { id: 'alex', name: 'Alex', figure: '6040101' },
+  { id: 'nora', name: 'Nora', figure: '3036000' },
+  { id: 'amira', name: 'Amira', figure: '7014300' },
 ];
-
-export const currentUser: Person = { id: 'artjom', name: 'Artjom', initials: 'A', color: '#D9F96B' };
 
 export const circles: Circle[] = [
-  { id: 'close-friends', name: 'Close Friends', memberIds: ['lisa', 'jonas', 'sarah', 'max'] },
-  { id: 'gaming', name: 'Gaming', memberIds: ['jonas', 'max', 'alex'] },
-  { id: 'work', name: 'Work', memberIds: ['lisa', 'sarah', 'justin', 'alex', 'max'] },
+  { id: 'close', name: copy.demo.groups[0], memberIds: ['max', 'lisa', 'sarah', 'nora'] },
+  { id: 'football', name: copy.demo.groups[1], memberIds: ['jonas', 'max', 'alex', 'deniz', 'amira'] },
+  { id: 'gaming', name: copy.demo.groups[2], memberIds: ['jonas', 'deniz'] },
 ];
 
+const room = { guests: [], arrivalByPerson: {}, joined: false, chatEnabled: true, participantsCanInvite: true };
 export const rooms: Room[] = [
-  { id: 'drinks', activity: 'drinks', title: 'Drinks after work', time: 'Today · 17:00–22:00', startsAt: demoNow - 1000 * 60 * 60, endAt: demoNow + 1000 * 60 * 60 * 3, people: ['max', 'lisa'], count: 2, location: 'Ludwigstraße · Gießen', creatorId: 'max', chatEnabled: true, participantsCanInvite: true },
-  { id: 'league', activity: 'gaming', title: 'League tonight', detail: 'ARAM · Discord', time: 'Today · 20:00–23:00', startsAt: demoNow + 1000 * 60 * 60, endAt: demoNow + 1000 * 60 * 60 * 6, people: ['jonas'], count: 1, online: 'League of Legends', creatorId: 'jonas', chatEnabled: true, participantsCanInvite: true },
-  { id: 'coffee', activity: 'coffee', title: 'Coffee?', detail: 'Starting soon', time: 'Today · 15:30–17:00', startsAt: demoNow - 1000 * 60 * 15, endAt: demoNow + 1000 * 60 * 60, people: ['sarah'], count: 1, location: 'Near the station', creatorId: 'sarah', chatEnabled: true, participantsCanInvite: true },
+  { ...room, id: 'beer', activity: 'drinks', title: copy.activities.drinks.title, startsAt: soon, endAt: soon + 4 * hour, creatorId: 'max', people: ['max', 'lisa'], locationMode: 'in_person', placeName: copy.demo.place, arrivalByPerson: { lisa: soon + hour } },
+  { ...room, id: 'gaming', activity: 'gaming', title: copy.activities.gaming.title, startsAt: tomorrowAt(20), endAt: tomorrowAt(23), creatorId: 'jonas', people: ['jonas', 'deniz', 'amira', 'toni'], joined: true, locationMode: 'online', onlineDetails: 'https://meet.example.com/zocken' },
 ];
 
 export const availability: Availability[] = [
-  { id: 'sarah-free', personId: 'sarah', expiresIn: '2h left', expiresAt: Date.now() + 2 * 60 * 60 * 1000, note: 'Up for anything.' },
-  { id: 'alex-free', personId: 'alex', expiresIn: 'until tonight', expiresAt: Date.now() + 7 * 60 * 60 * 1000, note: 'Maybe coffee or gaming.' },
+  { id: 'sarah-free', personId: 'sarah', expiresAt: soon + 3 * hour, note: 'coffee', audience: 'everyone', audienceIds: [] },
+  { id: 'alex-free', personId: 'alex', expiresAt: soon + 4 * hour, note: '', audience: 'everyone', audienceIds: [] },
+  { id: 'nora-free', personId: 'nora', expiresAt: soon + 2 * hour, note: 'walk', audience: 'everyone', audienceIds: [] },
 ];
 
-export const roomMessages: Record<string, { author: string; body: string }[]> = {
-  drinks: [{ author: 'Lisa', body: 'I can get there around 18:00.' }, { author: 'Max', body: 'I’ll grab a table.' }],
-  league: [{ author: 'Jonas', body: 'Plans looking good.' }, { author: 'Lisa', body: 'I can make it around 17:30.' }],
-  coffee: [{ author: 'Sarah', body: 'Near the station works.' }],
-};
-
-export const roomSuggestions: Record<string, RoomSuggestion[]> = {
-  drinks: [{ id: 'suggestion-drinks-food', roomId: 'drinks', activity: 'food', title: 'Grab something to eat too', authorId: 'lisa', authorName: 'Lisa' }],
+export const roomMessages: Record<string, Message[]> = {
+  beer: [{ id: 'beer-1', author: people[0], body: copy.demo.chat[0] }, { id: 'beer-2', author: people[1], body: copy.demo.chat[1] }],
 };

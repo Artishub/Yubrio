@@ -6,7 +6,10 @@
     "extra": { "deepLinkDomains": ["yubrio.com", "yubr.io"] },
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
+    "locales": {
+      "de": { "ios": { "NSCameraUsageDescription": "Mit der Kamera scannst du den Code von Freunden." } }
+    },
     "newArchEnabled": true,
     "plugins": [
       "expo-router",

@@ -12,7 +12,7 @@ Primary users are people who already know one another and want to spend more tim
 
 ## Product Purpose
 
-Yubrio is a lightweight social availability layer: friends can say “I’m free”, open a temporary room around an activity, and respond with “Yeb!”. Success means the app helps friends make a real plan quickly, then gets out of the way.
+Yubrio is a lightweight social availability layer: friends can say “I’m free”, ask each other for a meetup, and say yes with one tap. Success means the app helps friends make a real plan quickly, then gets out of the way.
 
 ## Positioning
 
@@ -25,15 +25,15 @@ Mobile-first, usually used in short bursts during the day or before an evening p
 ## Capabilities and Constraints
 
 - Temporary rooms: activity, time (maximum 24 hours), place/online details, audience, chat, and invite permission.
-- Temporary “I’m free” availability with duration, audience, optional note, and optional messages.
-- Immediate joining with “Yeb!” and “Yeb, but later”.
-- Reciprocal friendships, private circles, contextual room/availability messaging, and realistic demo seed data.
+- Temporary “I’m free” availability with duration, audience, and an optional wish.
+- Immediate joining, also with a later arrival.
+- Reciprocal friendships, private circles, chat inside a meetup, and realistic demo seed data.
 - Supabase Auth/Postgres/Realtime are the target backend. Demo-first local state is the fallback when credentials are absent.
 - No public discovery, permanent rooms, follower model, streaks, popularity counts, or infinite feed.
 
 ## Brand Commitments
 
-The name is Yubrio. The signature positive response is “Yeb!” (ending in B). Brand behavior is calm by default and vibrant when friends become available or participate. Personality is friendly, tactile, expressive, and concise without becoming childish.
+The name is Yubrio. Yubi the otter speaks for the app. Brand behavior is calm by default and vibrant when friends say yes. Personality is friendly, tactile, expressive, and concise without becoming childish.
 
 ## Evidence on Hand
 

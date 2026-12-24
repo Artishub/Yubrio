@@ -1,6 +1,7 @@
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import { fixed } from '@/design/tokens';
 
 export type PushPermissionStatus = 'granted' | 'denied' | 'undetermined' | 'needs_setup' | 'unavailable';
 
@@ -22,7 +23,7 @@ export async function registerForPushNotificationsAsync(options: { requestPermis
   const projectId = easProjectId();
   if (!projectId) return null;
   const notifications = await import('expo-notifications');
-  if (Platform.OS === 'android') await notifications.setNotificationChannelAsync('default', { name: 'Yubrio', importance: notifications.AndroidImportance.DEFAULT, vibrationPattern: [0, 180], lightColor: '#D9F96B' });
+  if (Platform.OS === 'android') await notifications.setNotificationChannelAsync('default', { name: 'Yubrio', importance: notifications.AndroidImportance.DEFAULT, vibrationPattern: [0, 180], lightColor: fixed.sun });
   const current = await notifications.getPermissionsAsync();
   const permissions = current.status === 'granted' || options.requestPermission === false ? current : await notifications.requestPermissionsAsync();
   if (permissions.status !== 'granted') return null;

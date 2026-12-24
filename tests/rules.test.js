@@ -1,19 +1,14 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {
-  arrivalTime,
   audienceIncludes,
-  availabilityDurationMs,
   canInviteToRoom,
+  daysAway,
   filterInvitableFriendIds,
-  formatRemainingDuration,
-  formatRoomTime,
-  isValidClockTime,
+  freeUntilRange,
   isRoomActive,
   isRoomInArchive,
   isWithinMaxDuration,
-  nextClockTime,
-  parseHours,
   parseLink,
   suggestStartTimes,
 } = require('../.test-build/rules.js');
@@ -47,25 +42,6 @@ test('audience visibility respects selected people and circle membership', () =>
   assert.equal(audienceIncludes({ audience: 'circle', viewerId: 'other', circleMemberIds: ['friend'] }), false);
 });
 
-test('until tonight expires at the end of the current day', () => {
-  const late = new Date(2026, 7, 29, 23, 30, 0, 0).getTime();
-  const duration = availabilityDurationMs('until tonight', late);
-  const endOfDay = new Date(2026, 7, 29, 23, 59, 59, 999).getTime();
-  assert.equal(late + duration, endOfDay);
-  assert.ok(duration < hour);
-});
-
-test('custom availability keeps decimal-hour durations', () => {
-  const start = new Date(2026, 7, 29, 18, 0, 0, 0).getTime();
-  assert.equal(availabilityDurationMs('0.5h', start), 30 * 60 * 1000);
-});
-
-test('remaining availability rounds up without showing stale zero time', () => {
-  const start = Date.now();
-  assert.equal(formatRemainingDuration(start + 61 * 60 * 1000, start), '1h left');
-  assert.equal(formatRemainingDuration(start + 1, start), '1m left');
-});
-
 test('invite permission always allows the creator and optionally participants', () => {
   assert.equal(canInviteToRoom('creator', 'creator', false), true);
   assert.equal(canInviteToRoom('creator', 'friend', true), true);
@@ -79,53 +55,31 @@ test('room invite candidates exclude the viewer, members, and duplicate invites'
   );
 });
 
-test('custom room times use a strict 24-hour clock format', () => {
-  assert.equal(isValidClockTime('18:30'), true);
-  assert.equal(isValidClockTime('7:05'), true);
-  assert.equal(isValidClockTime('24:00'), false);
-  assert.equal(isValidClockTime('18:60'), false);
-  assert.equal(isValidClockTime('tonight'), false);
-});
-
-test('typed hours accept a comma or a point', () => {
-  assert.equal(parseHours('1,5'), 1.5);
-  assert.equal(parseHours(' 1.5 '), 1.5);
-  assert.equal(parseHours('24'), 24);
-  for (const wrong of ['', '0', '-1', '24,5', '1,5,2', 'zwei']) assert.equal(parseHours(wrong), null);
-});
-
 test('suggested start times stay on today', () => {
-  const at = (hour, minute) => new Date(2026, 8, 9, hour, minute, 20);
-  assert.deepEqual(suggestStartTimes(at(16, 40)), ['17:30', '19:00', '20:30']);
-  assert.deepEqual(suggestStartTimes(at(16, 0)), ['16:30', '18:00', '19:30']);
-  assert.deepEqual(suggestStartTimes(at(22, 10)), ['23:00']);
-  assert.deepEqual(suggestStartTimes(at(23, 45)), []);
+  const at = (hours, minutes) => new Date(2026, 8, 9, hours, minutes, 20);
+  const suggested = (hours, minutes) => suggestStartTimes(at(hours, minutes)).map((time) => new Date(time).toTimeString().slice(0, 5));
+  assert.deepEqual(suggested(10, 0), ['10:30', '19:00']);
+  assert.deepEqual(suggested(16, 40), ['17:30', '19:00']);
+  assert.deepEqual(suggested(18, 10), ['19:00', '20:30']);
+  assert.deepEqual(suggested(22, 10), ['23:00']);
+  assert.deepEqual(suggested(23, 45), []);
 });
 
-test('a clock time that has passed means tomorrow', () => {
-  const now = new Date(2026, 8, 30, 22, 0);
-  assert.deepEqual(nextClockTime('22:30', now), new Date(2026, 8, 30, 22, 30));
-  assert.deepEqual(nextClockTime('9:00', now), new Date(2026, 9, 1, 9, 0));
+test('free time reaches to midnight, or six hours when it is late', () => {
+  const at = (day, hours, minutes = 0) => new Date(2026, 8, day, hours, minutes).getTime();
+  assert.deepEqual(freeUntilRange(new Date(at(9, 17, 5))), { min: at(9, 18), max: at(10, 0) });
+  assert.deepEqual(freeUntilRange(new Date(at(9, 22, 0))), { min: at(9, 22, 30), max: at(10, 4, 30) });
+});
+
+test('days are counted by the calendar, not by hours', () => {
+  const now = new Date(2026, 7, 29, 23, 50);
+  assert.equal(daysAway(new Date(2026, 7, 29, 0, 5), now), 0);
+  assert.equal(daysAway(new Date(2026, 7, 30, 0, 5), now), 1);
+  assert.equal(daysAway(new Date(2026, 9, 26), new Date(2026, 9, 24, 12)), 2);
 });
 
 test('only real links count as links', () => {
   assert.equal(parseLink(' https://meet.example.com/a '), 'https://meet.example.com/a');
   assert.equal(parseLink('discord.gg/abc'), 'https://discord.gg/abc');
   for (const text of ['', 'Café Mitte', 'Hauptstr. 5', 'Tor 3/4', 'javascript:alert(1)', 'https://a b']) assert.equal(parseLink(text), null);
-});
-
-test('joining later at 22:30 means 22:30, not in 30 minutes', () => {
-  const now = new Date(2026, 7, 29, 18, 5);
-  assert.deepEqual(arrivalTime('around 22:30', now), new Date(2026, 7, 29, 22, 30));
-  assert.deepEqual(arrivalTime('in 30 minutes', now), new Date(2026, 7, 29, 18, 35));
-  assert.deepEqual(arrivalTime('in 1 hour', now), new Date(2026, 7, 29, 19, 5));
-  assert.deepEqual(arrivalTime('around 01:00', now), new Date(2026, 7, 30, 1, 0));
-});
-
-test('a room that is not today shows its day', () => {
-  const now = new Date(2026, 7, 29, 18, 5);
-  const at = (day, hours) => new Date(2026, 7, day, hours, 0);
-  assert.doesNotMatch(formatRoomTime(at(29, 19), at(29, 22), now), /Today|Tomorrow/);
-  assert.match(formatRoomTime(at(30, 19), at(30, 22), now), /^Tomorrow /);
-  assert.match(formatRoomTime(at(29, 23), at(30, 2), now), /^Today .*Tomorrow /);
 });

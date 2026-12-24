@@ -1,84 +1,62 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionButton, Avatar, YText } from '@/components/ui';
+import { Face } from '@/components/figure';
+import { Sheet } from '@/components/sheet';
+import { Button, ButtonPair, ErrorText, Row, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
-import { colors, radius, spacing } from '@/design/tokens';
+import { spacing, useColors } from '@/design/tokens';
 import { reportPerson } from '@/lib/supabase/repositories';
 import { useDemo } from '@/stores/demo-store';
 import { Person, ReportReason } from '@/types';
-import { displayName } from '@/utils/display-name';
+import { displayName, wishName } from '@/utils/names';
+import { clock } from '@/utils/when';
 
-type Step = 'menu' | 'remove' | 'block' | 'report' | 'reported';
+type Step = 'start' | 'more' | 'remove' | 'block' | 'report' | 'reported';
+
+export function PersonSheet({ person, onClose }: { person: Person; onClose: () => void }) {
+  return <Sheet onClose={onClose}><PersonDetails person={person} onClose={onClose} /></Sheet>;
+}
 
 /** Everything you can do with one person. Opened from a chat message, a report includes that message. */
-export function PersonSheet({ person, message, onClose }: { person: Person; message?: { id: string; body: string }; onClose: () => void }) {
+export function PersonDetails({ person, message, onClose }: { person: Person; message?: { id: string; body: string }; onClose: () => void }) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const { people, remoteActive, removeFriend, blockPerson } = useDemo();
-  const [step, setStep] = useState<Step>('menu');
+  const colors = useColors();
+  const { people, availability, remoteActive, removeFriend, blockPerson } = useDemo();
+  const isFriend = people.some((item) => item.id === person.id);
+  const [step, setStep] = useState<Step>(isFriend && !message ? 'start' : 'more');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const isFriend = people.some((item) => item.id === person.id);
   const name = displayName(person.name);
+  const free = availability.find((item) => item.personId === person.id);
 
   const run = async (action: () => Promise<void>, done: () => void) => {
     setBusy(true); setFailed(false);
     try { await action(); done(); } catch { setFailed(true); } finally { setBusy(false); }
   };
   const go = (next: Step) => { setFailed(false); setStep(next); };
-  const suggest = () => { onClose(); router.navigate({ pathname: '/(tabs)/create', params: { with: person.id } }); };
-  const report = (reason: ReportReason) => run(() => reportPerson(person.id, reason, message?.id), () => setStep('reported'));
+  const ask = () => { onClose(); router.push({ pathname: '/new', params: { with: person.id, what: free?.note ?? '' } }); };
+  const question = (text: string, confirm: string, action: () => Promise<void>, onCancel: () => void) => <><YText center>{text}</YText><ButtonPair>{[<Button key="yes" label={busy ? copy.busy : confirm} disabled={busy} onPress={() => void run(action, onClose)} />, <Button key="no" kind="outline" label={copy.cancel} disabled={busy} onPress={onCancel} />]}</ButtonPair></>;
 
-  return <Modal visible animationType="slide" transparent onRequestClose={onClose}><View style={styles.backdrop}>
-    <Pressable accessibilityRole="button" accessibilityLabel={copy.person.close} onPress={onClose} style={StyleSheet.absoluteFill} />
-    <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.xl }]}><ScrollView showsVerticalScrollIndicator={false}>
-      <View style={styles.header}><Avatar person={person} size={48} /><View style={styles.headerCopy}><YText style={styles.name}>{name}</YText><YText style={styles.hint}>{isFriend ? copy.person.friend : copy.person.notFriend}</YText></View><Pressable accessibilityRole="button" accessibilityLabel={copy.person.close} onPress={onClose} style={styles.close}><Ionicons name="close" size={22} color={colors.ink} /></Pressable></View>
-      {step === 'menu' && <>
-        {isFriend && <ActionButton label={copy.person.suggest} icon="add" onPress={suggest} style={styles.suggest} />}
-        {isFriend && <Row label={copy.person.remove} onPress={() => go('remove')} />}
-        <Row label={copy.person.block} onPress={() => go('block')} />
-        {remoteActive && <Row label={message ? copy.person.reportMessage : copy.person.report} onPress={() => go('report')} />}
-      </>}
-      {step === 'remove' && <Question text={copy.person.removeQuestion(name)} confirm={copy.person.remove} busy={busy} onConfirm={() => void run(() => removeFriend(person.id), onClose)} onCancel={() => go('menu')} />}
-      {step === 'block' && <Question text={copy.person.blockQuestion(name)} confirm={copy.person.block} busy={busy} onConfirm={() => void run(() => blockPerson(person.id), onClose)} onCancel={() => go('menu')} />}
-      {step === 'report' && <>
-        <YText style={styles.question}>{copy.person.reportQuestion}</YText>
-        {message ? <YText style={styles.quote} numberOfLines={4}>{message.body}</YText> : null}
-        <YText style={styles.hint}>{message ? copy.person.reportMessageHint : copy.person.reportHint}</YText>
-        {(Object.keys(copy.person.reasons) as ReportReason[]).map((reason) => <Row key={reason} label={copy.person.reasons[reason]} disabled={busy} onPress={() => void report(reason)} />)}
-      </>}
-      {step === 'reported' && <Question text={copy.person.reported(name)} confirm={copy.person.block} busy={busy} onConfirm={() => void run(() => blockPerson(person.id), onClose)} onCancel={onClose} />}
-      {failed ? <YText accessibilityRole="alert" style={styles.error}>{copy.person.error}</YText> : null}
-    </ScrollView></View>
-  </View></Modal>;
+  return <>
+    <View style={styles.person}><Face person={person} size={112} free={Boolean(free)} /><YText kind="title" center style={styles.name}>{name}</YText>{free || !isFriend ? <YText center color={colors.soft}>{free ? copy.person.freeUntil(clock(free.expiresAt), wishName(free.note)) : copy.person.notFriend}</YText> : null}</View>
+    {step === 'start' ? <View style={styles.buttons}><Button label={copy.home.ask(name)} onPress={ask} /><Button kind="plain" label={copy.person.moreShort} accessibilityLabel={copy.person.more} onPress={() => go('more')} /></View> : null}
+    {step === 'more' ? <View>
+      {isFriend ? <Row first title={copy.person.remove} onPress={() => go('remove')} /> : null}
+      <Row first={!isFriend} title={copy.person.block} onPress={() => go('block')} />
+      {remoteActive ? <Row title={message ? copy.person.reportMessage : copy.person.report} onPress={() => go('report')} /> : null}
+    </View> : null}
+    {step === 'remove' ? question(copy.person.removeQuestion(name), copy.room.removeGuest, () => removeFriend(person.id), () => go('more')) : null}
+    {step === 'block' ? question(copy.person.blockQuestion(name), copy.person.block, () => blockPerson(person.id), () => go('more')) : null}
+    {step === 'report' ? <View style={styles.buttons}>
+      <YText kind="strong" center>{copy.person.reportQuestion}</YText>
+      {message ? <YText center numberOfLines={4}>{message.body}</YText> : null}
+      <YText kind="small" center>{message ? copy.person.reportMessageHint : copy.person.reportHint}</YText>
+      <View>{(Object.keys(copy.person.reasons) as ReportReason[]).map((reason, index) => <Row key={reason} first={!index} title={copy.person.reasons[reason]} onPress={() => { if (!busy) void run(() => reportPerson(person.id, reason, message?.id), () => setStep('reported')); }} />)}</View>
+    </View> : null}
+    {step === 'reported' ? question(copy.person.reported(name), copy.person.block, () => blockPerson(person.id), onClose) : null}
+    <ErrorText>{failed ? copy.failed : ''}</ErrorText>
+  </>;
 }
 
-function Row({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.row, (pressed || disabled) && styles.dimmed]}><YText style={styles.rowText}>{label}</YText><Ionicons name="chevron-forward" size={18} color={colors.muted} /></Pressable>;
-}
-
-function Question({ text, confirm, busy, onConfirm, onCancel }: { text: string; confirm: string; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
-  return <><YText style={styles.question}>{text}</YText><View style={styles.choices}><ActionButton label={busy ? copy.person.busy : confirm} disabled={busy} onPress={onConfirm} style={styles.choice} /><ActionButton label={copy.person.cancel} variant="secondary" disabled={busy} onPress={onCancel} style={styles.choice} /></View></>;
-}
-
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay },
-  sheet: { maxHeight: '88%', backgroundColor: colors.canvas, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: spacing.xl, borderWidth: 1, borderColor: colors.glassBorder },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.lg },
-  headerCopy: { flex: 1 },
-  name: { fontSize: 20, fontWeight: '800' },
-  hint: { color: colors.muted, fontSize: 14, lineHeight: 20, fontWeight: '600', marginTop: 2 },
-  close: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  suggest: { marginBottom: spacing.md },
-  row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.line },
-  rowText: { flex: 1, fontSize: 16, fontWeight: '700' },
-  dimmed: { opacity: 0.6 },
-  question: { fontSize: 16, lineHeight: 23, fontWeight: '700' },
-  quote: { fontSize: 15, lineHeight: 21, fontWeight: '600', backgroundColor: colors.surface, borderRadius: radius.button, padding: spacing.md, marginTop: spacing.md },
-  choices: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.lg },
-  choice: { flex: 1 },
-  error: { color: colors.coral, fontSize: 14, lineHeight: 20, fontWeight: '700', marginTop: spacing.md },
-});
+const styles = StyleSheet.create({ person: { alignItems: 'center', gap: spacing.xs }, name: { marginTop: spacing.md }, buttons: { gap: spacing.md } });

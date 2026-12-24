@@ -1,6 +1,6 @@
 # Yubrio: Was ist, was fehlt, wie weiter
 
-Stand 23.12.2026. Seit der ersten Fassung sind Paket 1 (Datenbank) und Paket 2 (Link und Antwort im Browser) fertig gebaut, der Entwurf für den Startbildschirm ist überarbeitet, und die Teile aus Paket 4 bis 7, die kein neues Aussehen brauchen, sind vorgezogen.
+Stand 24.12.2026. Das neue Aussehen mit Yubi ist in die App eingebaut, siehe [Schritt 1](#schritt-1-eingebaut-24122026). Seit der ersten Fassung sind Paket 1 (Datenbank) und Paket 2 (Link und Antwort im Browser) fertig gebaut, der Entwurf für den Startbildschirm ist überarbeitet, und die Teile aus Paket 4 bis 7, die kein neues Aussehen brauchen, sind vorgezogen.
 
 **So lese ich Aussagen:** *gesehen* (in der laufenden App), *gemessen* (Test mit Ergebnis), *recherchiert* (mit Link), *vermutet* (meine Einschätzung). „Nur über Suche“ heißt: Die Quelle selbst war von hier nicht abrufbar, ich kenne nur die Suchzusammenfassung. Das gilt für alle Links zu supabase.com und expo.dev.
 
@@ -488,13 +488,37 @@ Gezählt auf dem ersten Bildschirm (Texte und Bilder zusammen, 390 × 800): Heut
 
 **Reihenfolge beim Einbauen**
 
-1. Neues Aussehen für Heute, Freunde, Plus, Treffen und Ich, mit dem, was die Datenbank schon kann. Dazu Figuren.
+1. ✔ Neues Aussehen für Heute, Freunde, Plus, Treffen und Ich, mit dem, was die Datenbank schon kann. Dazu Figuren.
 2. Zeiten abstimmen, Unterwegs, Mitbringen.
 3. Ring, Album, Wochen, Yubis Schrank.
 4. Mitteilungen und geheime Wahl.
 5. Widget, nach dem ersten Release.
 
 **Gemessen:** sechs Abläufe durchgeklickt ohne Fehler, 320 bis 1280 Pixel ohne seitliches Überstehen. Kontrast auf zehn Seiten hell und dunkel, überall mindestens 4,5 (ohne Text auf Farbverläufen und gesperrte Knöpfe). **Nicht getestet:** echtes iPhone, VoiceOver, große Schrift, sehr viele Freunde.
+
+### Schritt 1 eingebaut (24.12.2026)
+
+![Schritt 1](bilder/schritt1.jpg)
+
+Alle Seiten sind neu, auch [dunkel](bilder/schritt1-dunkel.jpg) und auf Englisch. Die App richtet sich nach Sprache und Einstellung des Handys.
+
+**Weggefallen**
+
+- Die Seite „Aktivität“. Was wichtig ist, sagt Yubi auf Heute.
+- Die Vorschlagsliste im Treffen. Ideen gehören in den Chat. Die Tabelle bleibt ungenutzt in der Datenbank.
+- Die drei Schalter für Mitteilungen. Sie hatten keine Wirkung (K4) und kommen mit den echten Mitteilungen in Schritt 4 wieder.
+
+**Unterwegs gefunden und behoben**
+
+- Der Chat lud die ältesten 100 Nachrichten statt der neuesten.
+- Beim Öffnen im Online-Modus konnten kurz die erfundenen Demo-Leute aufblitzen.
+- Ohne Netz dauerte es gut 15 Sekunden, bis die App das sagte, weil zwei Bausteine nacheinander neu versuchten. Jetzt versucht es nur noch einer, einmal.
+
+**Vor dem Update der App** muss Migration `0017_figures.sql` in Supabase eingespielt sein, nach 0014 bis 0016. Ohne sie lädt online nichts.
+
+**Gemessen** (Web-Version, Demo und lokale Test-Datenbank): 37 Zustände bei 320, 393 und 1280 Pixeln durchgeklickt, hell und dunkel, dazu Englisch. Drei Personengruppen gleichzeitig vom ersten Start bis zum gelöschten Konto, mit 36 Prüfungen in der Datenbank und auf dem Bildschirm. 80 Freunde und sehr lange Namen bei 320 Pixeln. Kontrast überall mindestens 4,5 (ohne Schriftzug auf dem Himmel), jede Tippfläche mindestens 44 Pixel. 26 automatische Tests. Das Programm für iPhone lässt sich bündeln.
+
+**Nicht getestet:** echtes iPhone und Android, also Animationen, Tastatur, Haptik, Kamera, VoiceOver und große Schrift. Dazu das echte Supabase und Live-Aktualisierung zwischen zwei Geräten.
 
 ### Funktionen, an die du vielleicht nicht gedacht hast
 
@@ -529,7 +553,7 @@ Jedes einzeln testbar. Geschätzt brauche ich je Paket etwa 15 bis 40 Minuten Ar
 | 1 ✔ | **Datenbank sicher machen:** K1, K2, K6, W1, W2 | das Rechte-Testskript keinen fremden Zugriff mehr schafft, Abgelaufenes nach 24 Stunden wirklich gelöscht ist und die Tests bei jedem Lauf mitlaufen |
 | 2 ✔ | **Link und Antwort im Browser**, dazu ein schlichtes Erstellen auf einer Seite (W4, W11, W12) | jemand mit Android ohne App in unter 15 Sekunden zusagt und die Zusage in der App steht |
 | – | **Prüfung mit 2 echten Gruppen, 2 Wochen** | wir wissen: Hat mindestens die Hälfte der Eingeladenen über den Link geantwortet? Hat jede Gruppe ohne Aufforderung ein zweites Treffen angelegt? Wenn nicht: stoppen oder Idee ändern. *(Schwellen von mir gesetzt)* |
-| 3 | **Neues Grundgerüst:** Farben, Schrift, drei Bereiche, Deutsch und Englisch, hell und dunkel, Demo-Daten passend zur Uhrzeit (W13) | alle Bildschirme in beiden Sprachen und Farben ohne abgeschnittenen Text laufen, auch bei größter Schrift |
+| 3 | **Neues Grundgerüst:** Farben ✔, Schrift ✔, Bereiche ✔, Deutsch und Englisch ✔, hell und dunkel ✔, Demo-Daten passend zur Uhrzeit (W13) | alle Bildschirme in beiden Sprachen und Farben ohne abgeschnittenen Text laufen, auch bei größter Schrift |
 | 4 | **Heute und „Ich hab Zeit“** (W5 ✔, W6 ✔) | es mit 0, 1, 6, 14 und 46 Freunden stimmt und „Ich hab Zeit“ mit einmal Ziehen klappt, auch mit VoiceOver |
 | 5 | **Treffen und Chat** (W3 ✔, W8 ✔, W10 ✔) | drei Leute, davon zwei nicht befreundet, sich mit richtigem Namen sehen und jede Uhrzeit korrekt ankommt |
 | 6 | **Freunde, Gruppen, QR** (W9 zum Teil), entfernen ✔, blockieren ✔, melden ✔ | ein Blockierter nichts mehr sieht und nichts daran ändern kann, und eine Meldung bei dir ankommt |

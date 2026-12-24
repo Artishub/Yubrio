@@ -1,13 +1,7 @@
 # Notifications
 
-Push is selective and deep-links to the relevant context.
+Nothing sends notifications yet. That is why no text in the app may promise one, and why there are no switches for them. They come as a step of their own, see `docs/neustart/BERICHT.md`.
 
-The in-app Activity tab is the lightweight home for actionable room and availability signals. It should stay sparse, link back to the relevant room or Rooms surface, and never become a permanent social inbox.
+What is prepared: `src/lib/notifications/register.ts` returns the Expo push token on a physical device, `app/_layout.tsx` stores it in `push_tokens` if permission was already given, and a tap on a notification opens the `route` it carries, such as `/room/[id]`. Expo push tokens need a build that is linked to an EAS project; web and Expo Go do not have one.
 
-Examples: “Max is free for the next 3h.”, “Coffee in 20?”, “Sarah opened a room.”, “Jonas said Yeb!”, “Plans changed.”, “Drinks moved to 18:30.”
-
-Do not notify on every passive state change or create engagement pressure. Store push tokens per device, group or coalesce updates where possible, and add user controls before broadening notification volume.
-
-`src/lib/notifications/register.ts` requests permissions only on a physical device and returns the Expo push token for persistence in `push_tokens`. Notification payloads should carry a route such as `/room/[id]` so the response can deep-link into context.
-
-The You tab exposes local controls for availability, room/invite, and room-chat notifications. These preferences are persisted on-device and are a client-side opt-in layer for the future push delivery worker; they do not replace server-side authorization or notification targeting. Push permission is requested only after the user taps “Enable” in You → Notifications. A physical EAS development, preview, or production build must be installed first; web and Expo Go do not provide the app identity required for Expo push tokens. Once the app is linked to an EAS project, a granted device token is persisted to `push_tokens` for the signed-in user.
+When they come: only for things that need an answer or change a plan (“Max asks: a beer at 6:30 PM?”, “Drinks moved to 18:30.”), grouped where possible, with a switch per kind, asked for at a moment that explains why. No reminders to open the app.

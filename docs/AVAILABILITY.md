@@ -4,13 +4,13 @@
 
 ## Publish
 
-Choose duration: 1h, 3h, 6h, Today, or Custom (maximum 24h). Choose audience: Everyone, Circle(s), or Specific friends. Add an optional note such as “Up for anything.”
+Choose until when in half hours, up to midnight, or six hours when it is late. All friends see it unless you pick people. Optionally say what you are up for: one of the activities or your own words. The note stores the activity key (`coffee`), so everyone reads it in their own language.
 
 ## Visibility and expiry
 
-Only targeted friends can read the availability. They tap it to suggest something. Availability expires at `expires_at`. Expired signals are removed from active Home without embarrassment messaging.
+Only targeted friends can read the availability. They can ask with one tap. Availability expires at `expires_at`. Expired signals are removed from active Home without embarrassment messaging.
 
 ## Live behavior
 
-Use scoped realtime subscriptions for relevant friends’ availability. Insert new cards with a quiet opacity/position transition. Offline publishing may be optimistic with a recoverable retry state.
+Use scoped realtime subscriptions for relevant friends’ availability. A change shows once it is saved; if saving fails, the screen stays as it was and says so.
 

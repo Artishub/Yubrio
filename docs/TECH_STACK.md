@@ -4,7 +4,7 @@
 - Supabase Auth, PostgreSQL, Realtime, and generated typed client.
 - TanStack Query for server state; Zustand only for small global UI state.
 - Zod for input and API validation.
-- Reanimated + Gesture Handler for motion/gestures; Expo Haptics for tactile feedback; Expo Notifications for push; Expo GlassEffect/Blur where appropriate. Native Liquid Glass is capability-gated to iOS 26+ and falls back safely elsewhere.
+- Reanimated CSS animations for motion, `react-native-svg` for Yubi, figures and icons, Nunito from `@expo-google-fonts/nunito`, `expo-localization` for the language, Expo Haptics for tactile feedback, Expo Notifications for push.
 - EAS Build and EAS Update; prefer physical iPhone testing with development builds and cloud native builds on an 8 GB M1 Mac.
 - `expo-camera` is used only for scanning Yubrio friend QR links; camera access is requested at the scanner, not at app launch.
 
@@ -14,7 +14,7 @@ The web build and the answer page are hosted together on Vercel (`vercel.json`).
 
 ## Structure
 
-`app/` routes; `src/components/` primitives and Yubrio UI; `src/features/` home, rooms, availability, friends, messaging; `src/design/` tokens/typography/motion; `src/lib/` Supabase/query/validation; `src/stores/`; `src/types/`; `src/utils/`.
+`app/` routes; `src/components/` building blocks and Yubrio UI; `src/design/` tokens and texts; `src/lib/` Supabase/query/validation; `src/stores/`; `src/types/`; `src/utils/`.
 
 ## Runtime modes
 

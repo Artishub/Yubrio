@@ -1,37 +1,43 @@
 # Core user flows
 
-## Home
+## Navigation
 
-Launch → Rooms → “See who is available” → I’m free → available friends → active rooms. Quiet state says “Pretty quiet right now. You could change that.”
+Today, Friends, plus button, Plans, Me. The plus button opens a new meetup on top of everything.
 
-## Open a room
+## Today
 
-Rooms → Open in the tab bar → one page with activity, time, duration, place or link and audience → Open room → immediate room transition → optionally “Send link”.
+Yubi says the one thing that matters now, with the answers right below. The order: an open question from a friend → a friend who is free (first someone who wants the same as you) → your own free time → nothing to do. “Not now” moves on to the next one and is remembered only on this device; nobody is told. Below: who is free right now, and the next meetup.
+
+Without friends, Yubi suggests inviting some, or creating a meetup and sending the link.
+
+## New meetup
+
+Plus → what → who → when → “It’s out!” → the meetup. Coming from a friend who is free, that friend and what they want are already chosen. Groups are shortcuts that tick several people. Without friends, the last screen offers the link instead. If saving fails, everything stays filled in.
+
+## Answering
+
+Today or Plans → “I’m in” → “You’re in!” → the meetup. Meetups you said “not now” to stay under “Maybe later” in Plans until they end.
+
+## In a meetup
+
+Who is in, then one line each for: chat, coming later, bringing friends, sending the link (creator only), not coming after all. A meetup that is over can only be read.
 
 ## Answer without the app
 
-Link in a group chat → page in the browser → first name → in / later / can’t → place and names → the answer appears in the room.
+Link in a group chat → page in the browser → first name → in / later / can’t → place and names → the answer appears in the meetup.
 
-## Join a room
+## I’m free
 
-Rooms → room card → room detail → Yeb! or Yeb, but later → participant list → optional temporary chat. Joined state says “You’re in.”
-
-## Availability
-
-Rooms → I’m free → duration → audience → optional note → publish → availability card. Tap a free friend → new room with that friend chosen.
+Today → until when → optionally who sees it → what for → done. The time disappears by itself or with “Not free after all”.
 
 ## First sign-in and account
 
-Email link → “What do your friends call you?” → Home, or the friend link that was opened before. The name never comes from the email address. You → Delete account → confirm → everything is deleted and the person is signed out.
+Email link → name → figure (or none) → Today, or the friend link that was opened before. The name never comes from the email address. Me → Delete account → confirm → everything is deleted and the person is signed out.
 
-## Friends and circles
+## Friends and groups
 
-Friends → Add friend → QR/share → reciprocal acceptance. Tap a friend → suggest, remove, block, report. Friends → Circles → New circle or tap one → name and friends → save or delete. Circle audiences can target rooms and availability.
-
-## Navigation
-
-Rooms, Friends, Open, Activity, You. Rooms and availability live in Rooms; room creation is only entered from the centered Open tab action. Activity is a lightweight tray for actionable room and availability signals, not a social feed or permanent inbox. Messaging remains contextual. Profile/You owns current availability, settings, and account controls.
+Friends → plus → send the link, show the code or scan one → the other person accepts. Tap a friend → ask them, or “more” to remove, block or report. Friends → Groups → new group or tap one → name and people → save or delete.
 
 ## Required states
 
-Every core surface has loading skeletons, optimistic feedback where safe, recoverable errors, empty states, disabled/loading actions, and reduced-motion behavior.
+Every screen has a loading state, an error with a way to try again, and an empty state.

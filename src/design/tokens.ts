@@ -1,59 +1,60 @@
-export const colors = {
-  canvas: '#090B0D',
-  surface: '#14191D',
-  surfaceMuted: '#252D32',
-  surfaceStrong: '#0C1012',
-  glassSurface: 'rgba(20, 27, 31, 0.82)',
-  glassBorder: 'rgba(244, 247, 242, 0.16)',
-  glassHighlight: 'rgba(244, 247, 242, 0.08)',
-  ink: '#F4F7F2',
-  muted: '#AAB3B5',
-  faint: '#737E81',
-  line: '#2B3439',
-  brand: '#D9FF57',
-  brandPressed: '#BEE543',
-  brandInk: '#16200A',
-  brandWash: 'rgba(22, 32, 10, 0.14)',
-  electric: '#7183FF',
-  violet: '#BE8BFF',
-  sky: '#72D9E5',
-  coral: '#FF826E',
-  coffee: '#F2B35C',
-  drinks: '#FF806A',
-  food: '#FF7968',
-  gaming: '#9B82FF',
-  walk: '#6ED6E7',
-  gym: '#A1D978',
-  hangout: '#79A8FF',
-  custom: '#879296',
-  availability: '#D9FF57',
-  error: '#C8564F',
-  overlay: 'rgba(0,0,0,0.58)',
+import { useColorScheme } from 'react-native';
+
+const light = {
+  page: '#FFFFFF', text: '#23263A', soft: '#5F6580', line: '#E4E8F3', field: '#F3F6FD',
+  blue: '#3B5BFF', blueEdge: '#2740C9', blueText: '#3150F0', bluePale: '#E9EDFF',
+  green: '#127C46', greenEdge: '#0B5A32', redText: '#C6282C', free: '#1FB27A',
+  waveBack: '#A5DAFF', waveFront: '#5DB7F8', icon: '#AEB5CC', iconSecond: '#CDD3E3',
+};
+export type Colors = typeof light;
+const dark: Colors = {
+  page: '#141829', text: '#F1F3FB', soft: '#AAB1CD', line: '#2F3653', field: '#1D2338',
+  blue: '#3B5BFF', blueEdge: '#2740C9', blueText: '#A3B4FF', bluePale: '#28335F',
+  green: '#127C46', greenEdge: '#0B5A32', redText: '#FF9A9C', free: '#1FB27A',
+  waveBack: '#2B4C8C', waveFront: '#1D3568', icon: '#6B7396', iconSecond: '#4A5174',
 };
 
-export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32, huge: 40 };
-export const radius = { card: 20, sheet: 30, button: 14, icon: 14, chip: 999 };
-export const shadow = {
-  card: { boxShadow: '0px 8px 16px rgba(0, 0, 0, 0.3)', elevation: 3 },
+/** Follows the light or dark setting of the phone. */
+export function useDark() { return useColorScheme() === 'dark'; }
+export function useColors() { return useDark() ? dark : light; }
+
+/** The same in light and dark. */
+export const fixed = {
+  white: '#FFFFFF', ink: '#23263A', inkSoft: '#4E546E', night: '#1C2A5E', wordmark: '#173A8C', whiteEdge: 'rgba(0, 0, 0, 0.18)', glass: 'rgba(255, 255, 255, 0.14)',
+  backdrop: 'rgba(13, 20, 48, 0.5)', sun: '#FFAE1A', coral: '#FF7A5C', treeGreen: '#1FB27A', treeGreenDark: '#0F7F54',
+  celebrate: '#12805A', sent: '#3B5BFF', confetti: ['#FFC93C', '#FFFFFF', '#FF7A5C', '#7FE3C4', '#FFB3D0'],
 };
+
+/** Yubi's sky, by time of day. */
+export const sky = {
+  day: { top: '#D6F0FF', bottom: '#F1FAFF' },
+  morning: { top: '#FFD9C4', bottom: '#FFF1DC' },
+  night: { top: '#1C2A5E', bottom: '#3C5AA6' },
+  dark: { top: '#0E1430', bottom: '#24376F' },
+};
+export const nightWaves = { back: '#4B78CF', front: '#2F56A8' };
+
+export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, huge: 40 };
+export const radius = { button: 18, field: 18, card: 24, sheet: 32, stage: 36 };
+/** Content stays readable on tablets and in a wide browser. */
+export const maxWidth = 560;
+
+// One family per weight: Android ignores fontWeight for loaded fonts.
 export const type = {
-  title: { fontSize: 34, lineHeight: 38, fontWeight: '800' as const, letterSpacing: -1.4 },
-  section: { fontSize: 22, lineHeight: 27, fontWeight: '800' as const, letterSpacing: -0.6 },
-  body: { fontSize: 16, lineHeight: 22, fontWeight: '500' as const },
-  label: { fontSize: 12, lineHeight: 16, fontWeight: '800' as const, letterSpacing: 1.1 },
-  meta: { fontSize: 13, lineHeight: 18, fontWeight: '600' as const },
+  huge: { fontFamily: 'Nunito_800ExtraBold', fontSize: 48, lineHeight: 56 },
+  celebrate: { fontFamily: 'Nunito_800ExtraBold', fontSize: 35, lineHeight: 41 },
+  title: { fontFamily: 'Nunito_800ExtraBold', fontSize: 29, lineHeight: 35 },
+  strong: { fontFamily: 'Nunito_700Bold', fontSize: 18, lineHeight: 24 },
+  heading: { fontFamily: 'Nunito_700Bold', fontSize: 17, lineHeight: 23 },
+  button: { fontFamily: 'Nunito_800ExtraBold', fontSize: 18, lineHeight: 23 },
+  body: { fontFamily: 'Nunito_600SemiBold', fontSize: 17, lineHeight: 24 },
+  small: { fontFamily: 'Nunito_600SemiBold', fontSize: 15, lineHeight: 20 },
+  tab: { fontFamily: 'Nunito_700Bold', fontSize: 13, lineHeight: 17 },
 };
 
-export const activityMeta = {
-  coffee: { label: 'Coffee', icon: 'cafe-outline', color: colors.coffee, tint: '#3B2A18' },
-  drinks: { label: 'Drinks', icon: 'wine-outline', color: colors.drinks, tint: '#3A201D' },
-  food: { label: 'Food', icon: 'restaurant-outline', color: colors.food, tint: '#3A211D' },
-  gaming: { label: 'Gaming', icon: 'game-controller-outline', color: colors.gaming, tint: '#292445' },
-  walk: { label: 'Walk', icon: 'walk-outline', color: colors.walk, tint: '#17323A' },
-  gym: { label: 'Gym', icon: 'barbell-outline', color: colors.gym, tint: '#1E3520' },
-  hangout: { label: 'Hang out', icon: 'sunny-outline', color: colors.hangout, tint: '#1D2D4A' },
-  custom: { label: 'Custom', icon: 'sparkles-outline', color: colors.custom, tint: '#27312B' },
-  availability: { label: 'Free', icon: 'radio-button-on-outline', color: colors.availability, tint: '#2D3A1A' },
-} as const;
-
-export type ActivityType = keyof typeof activityMeta;
+/** The pale color behind each activity in light mode. */
+export const activityColors = {
+  drinks: '#FFF3D6', coffee: '#E8EEFF', food: '#FFE9E2', gaming: '#F0E8FF', gym: '#DFF7F0', walk: '#E6F6D8', custom: '#FFEDE8',
+};
+export type ActivityType = keyof typeof activityColors;
+export const activityChoices = ['drinks', 'coffee', 'food', 'gaming', 'gym', 'walk'] as const;

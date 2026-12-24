@@ -9,7 +9,7 @@ npm install
 npm start -- --clear
 ```
 
-The default command targets the Yubrio development build. Use `npm run start:web` to preview the web fallback. Use a physical device with a development build for haptics and native behavior. On iOS 26+, the build also renders native Liquid Glass on selected surfaces; older iOS, Android, and web use the frosted fallback. The app starts with seeded local data when Supabase environment variables are absent.
+The default command targets the Yubrio development build. Use `npm run start:web` to preview the web fallback. Use a physical device with a development build for haptics and native behavior. The app starts with seeded local data when Supabase environment variables are absent.
 
 ## Test on iPhone
 
