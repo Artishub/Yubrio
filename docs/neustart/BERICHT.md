@@ -6,7 +6,7 @@ Stand 23.12.2026. Seit der ersten Fassung sind Paket 1 (Datenbank) und Paket 2 (
 
 **Wie getestet wurde:** App als Web-Version im Browser, in Handygrößen von iPhone SE bis Pro Max und iPad. Einmal im Demo-Modus und einmal gegen eine lokale Test-Datenbank mit allen 13 Migrationen und erfundenen Personen. Ein echtes iPhone oder ein Simulator war nicht erreichbar. Was deshalb offen ist, steht am Ende.
 
-**Vorschau:** [`vorschau.html`](vorschau.html), klickbar. Bilder: [alt gegen neu](bilder/alt-gegen-neu.jpg), [Ablauf neu](bilder/neu-ablauf.jpg), [dunkel](bilder/neu-dunkel.jpg), [Fehler](bilder/fehler.jpg).
+**Vorschau:** [`tische.html`](tische.html), neuester Entwurf, klickbar. Der ältere Entwurf mit Balken: [`vorschau.html`](vorschau.html). Bilder: [alt gegen neu](bilder/alt-gegen-neu.jpg), [Ablauf neu](bilder/neu-ablauf.jpg), [dunkel](bilder/neu-dunkel.jpg), [Fehler](bilder/fehler.jpg).
 
 ---
 
@@ -447,6 +447,38 @@ Der erste Entwurf zeigte ein Haus mit beleuchteten Fenstern. Nach deinem Einwand
 | Dafür spricht | niedlicher, sofort eigenes Gesicht | nüchterner, lebt von Farbe und Bewegung |
 
 ![Haus gegen Balken](bilder/haus-oder-balken.jpg)
+
+### Neuer Entwurf: Tische (24.12.2026)
+
+Nach deinem zweiten Einwand („zu langweilig“) neu gedacht, nicht nur umgefärbt. [`tische.html`](tische.html) im Browser öffnen, alles ist antippbar. Noch nichts davon ist in der App. Entscheidest du dich dafür, ersetzt er die Balken.
+
+![Tische](bilder/tische.jpg)
+
+**Idee:** Jedes Treffen ist ein Tisch von oben, mit eigenem Boden, eigener Farbe und dem, was darauf steht. Freunde sitzen als Figuren daran. Zusagen heißt: Du setzt dich hin.
+
+**Aufbau:** Statt fünf fester Reiter stehen unten deine Tische selbst, nach Uhrzeit. Man wischt von Tisch zu Tisch.
+
+| Seite | Zeigt | Ersetzt |
+|---|---|---|
+| Frei | wer gerade Zeit hat, bis wann und worauf Lust | „Rooms“, „I’m free“ |
+| je Treffen ein Tisch | wer sitzt, wer gefragt ist, letzte Nachricht, wer was mitbringt | „Room“, „Activity“ |
+| Neu | was, wann, wer auf einer Seite, der Tisch deckt sich beim Auswählen | „Open a room“ |
+| Leute | Freunde und Gruppen antippen und fragen | „Friends“ |
+| Deine Figur, oben rechts | Figur bauen, später auch Konto und Einstellungen | „You“ |
+
+**Neue Funktionen:** Lust auf den Tisch legen (wollen zwei dasselbe, wird mit einem Tipp ein Treffen daraus), Mitbringen, Unterwegs ohne Standort, eigene Figur statt Foto, Anstoßen.
+
+**Was dagegen spricht**
+
+- Mehr Zeichenarbeit: Jede neue Aktivität braucht Boden, Tisch und Symbol. Sieben sind gezeichnet.
+- Wie lange jemand Zeit hat, steht nur als Text da. Das zeigten die Balken besser.
+- Am Tisch sitzen höchstens sechs freie Freunde, der Rest steht hinter „+6“.
+- *Vermutet:* Es kann nach 30 Tagen verspielt wirken. Das zeigt erst die Prüfung mit echten Gruppen.
+- VoiceOver braucht eine einfache Liste hinter dem Bild.
+
+**Technik:** Zeichnungen, Bewegung und Vibration gehen mit den Paketen, die schon in der App sind. Neu in der Datenbank wären: Figur, Lust, Mitbringen, Unterwegs.
+
+**Gemessen:** ganzer Ablauf durchgeklickt ohne Fehler, Wischen mit Fingerbewegung, 320 bis 1280 Pixel ohne seitliches Überstehen, Texte mit Kontrast ab 5,7 (auf den dunkleren Fugen des roten Bodens 4,4). Ohne Freunde und mit 12 freien Freunden angesehen. **Nicht getestet:** echtes iPhone, VoiceOver, große Schrift, dunkle Fassung.
 
 ### Funktionen, an die du vielleicht nicht gedacht hast
 
