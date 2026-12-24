@@ -6,7 +6,7 @@ Stand 23.12.2026. Seit der ersten Fassung sind Paket 1 (Datenbank) und Paket 2 (
 
 **Wie getestet wurde:** App als Web-Version im Browser, in Handygrößen von iPhone SE bis Pro Max und iPad. Einmal im Demo-Modus und einmal gegen eine lokale Test-Datenbank mit allen 13 Migrationen und erfundenen Personen. Ein echtes iPhone oder ein Simulator war nicht erreichbar. Was deshalb offen ist, steht am Ende.
 
-**Vorschau:** [`otter.html`](otter.html), neuester Entwurf, klickbar. Der ältere Entwurf mit Balken: [`vorschau.html`](vorschau.html). Bilder: [alt gegen neu](bilder/alt-gegen-neu.jpg), [Ablauf neu](bilder/neu-ablauf.jpg), [dunkel](bilder/neu-dunkel.jpg), [Fehler](bilder/fehler.jpg).
+**Vorschau:** [`yubi.html`](yubi.html), neuester Entwurf, klickbar. Der ältere Entwurf mit Balken: [`vorschau.html`](vorschau.html). Bilder: [alt gegen neu](bilder/alt-gegen-neu.jpg), [Ablauf neu](bilder/neu-ablauf.jpg), [dunkel](bilder/neu-dunkel.jpg), [Fehler](bilder/fehler.jpg).
 
 ---
 
@@ -448,40 +448,44 @@ Der erste Entwurf zeigte ein Haus mit beleuchteten Fenstern. Nach deinem Einwand
 
 ![Haus gegen Balken](bilder/haus-oder-balken.jpg)
 
-### Neuer Entwurf: Otter (24.12.2026)
+### Neuer Entwurf: Yubi (24.12.2026)
 
-Haus, Balken und ein Entwurf mit gemalten Tischen sind verworfen, die Tische waren dir „zu grafisch“. Dieser Entwurf folgt deinem Hinweis auf Duolingo. [`otter.html`](otter.html) im Browser öffnen, alles ist antippbar. Noch nichts davon ist in der App. Entscheidest du dich dafür, ersetzt er die Balken.
+Haus, Balken und gemalte Tische sind verworfen. Der schlichte Entwurf nach dem Prinzip von Duolingo hat dir gefallen, hier ist er ausgebaut. [`yubi.html`](yubi.html) im Browser öffnen, alles ist antippbar. Noch nichts davon ist in der App.
 
-![Otter](bilder/otter.jpg)
+![Yubi](bilder/yubi.jpg)
 
-**Übernommen ist das Prinzip, nicht das Aussehen:** weißer Grund, dicke Knöpfe, die sich eindrücken, eine Frage pro Bildschirm, eine Figur mit Charakter und ein kleiner Moment zum Freuen. Figur, Farben und Symbole sind eigene. Der Otter passt zur Idee, weil Otter sich beim Schlafen oft an den Pfoten halten.
+**Der Gedanke:** Otter halten sich beim Schlafen oft an den Pfoten, damit keiner abtreibt. Yubi macht das mit Freunden. Jede Funktion räumt etwas weg, das Treffen verhindert:
 
-**Aufbau:** drei Reiter und ein Knopf statt fünf Reiter.
+| Was Treffen verhindert | Was Yubi tut |
+|---|---|
+| Man merkt nicht, wie lange es her ist | **Ring** um jeden Freund. Er leert sich, je länger ihr euch nicht gesehen habt. Wie oft ihr euch sehen wollt, stellst du ein. Nur du siehst ihn. |
+| Niemand will zuerst fragen | **Geheime Wahl:** einmal pro Woche bis zu drei Leute antippen. Nur wenn beide sich wählen, erfahren es beide. |
+| Keine Idee | **Vorschlag** aus fertigen Regeln: wer, was, wann. Ein Tipp genügt. Ohne KI. |
+| Terminsuche im Chat | **Mehrere Zeiten antippen**, die anderen auch, die beste gewinnt. |
+| „Wo seid ihr?“ | **Noch nicht los, Unterwegs, Da:** Figuren schwimmen im Fluss weiter. Ohne Standort. |
+| Nichts bleibt | **Album** mit Stickern, Wochen in Folge, Kleidung für Yubi. Alles nur durch echte Treffen, nichts durch App-Zeit. |
 
-| Bereich | Zeigt | Ersetzt |
-|---|---|---|
-| Heute | Der Otter sagt das Wichtigste mit passendem Knopf, darunter wer Zeit hat und was geplant ist | „Rooms“, „Activity“, „I’m free“ |
-| Plus | drei Fragen nacheinander: Was, wer, wann | „Open a room“ |
-| Freunde | Gruppen und Freunde, jeder mit „Fragen“ | „Friends“ |
-| Ich | Figur, Wochen in Folge, Einstellungen | „You“ |
-| ein Treffen | wer dabei ist, Mitbringen, Chat, „Ich bin unterwegs“ | „Room“ |
+**Heute** zeigt höchstens drei Dinge nacheinander. Danach sagt Yubi: „Alles erledigt. Handy weg, bis nachher!“
 
-**Neue Funktionen**
-
-- **Gleiche Lust:** Wollen zwei Freunde dasselbe wie du, schlägt der Otter vor, sie zu fragen.
-- **Wochen in Folge:** zählt Wochen, in denen du jemanden getroffen hast, nicht Tage in der App. Am Tag danach fragt der Otter „Wie war’s?“ und bietet ein neues Treffen an.
-- **Mitbringen** und **Unterwegs**, ohne Standort.
+**Aufbau:** Heute, Freunde, Plus, Treffen (geplant und Album), Ich. Dazu erster Start, Sperrbildschirm mit Mitteilung und Widget, dunkel, leer und ruhig.
 
 **Was dagegen spricht**
 
-- Der Vergleich mit Duolingo liegt nahe. Eigene Figur und Farben müssen das auffangen.
-- Eine Serie kann Druck machen. Darum pro Woche, ohne Mahnung, und wer nicht will, schaltet sie ab.
-- Für die Serie bleibt nach dem Löschen eines Treffens eine kleine Angabe gespeichert: wer wen in welcher Woche gesehen hat. Das gehört in die Datenschutzerklärung.
-- Drei Schritte beim Anlegen sind mehr Tipps als eine Seite, dafür muss man nie überlegen.
+- Das ist mehr als im bisherigen Umfang (`docs/MVP_SCOPE.md`). Er muss vor dem Bau angepasst werden.
+- Ring und Album brauchen Angaben, die länger bleiben als das Treffen: Tag, Aktivität, wer dabei war. Chat und Ort werden weiter gelöscht. Muss in die Datenschutzerklärung. Wer blockiert oder sein Konto löscht, verschwindet auch dort.
+- „Treibt ab“ kann ein schlechtes Gewissen machen. Darum nur für dich sichtbar und pro Person einstellbar.
+- Geheime Wahl: Wer nichts hört, kann sich denken, dass die andere Person nicht gewählt hat. Yubi sagt das nie, ganz verhindern lässt es sich nicht.
+- *Vermutet:* Sticker und Kleidung tragen allein nicht. Ob Leute sich öfter treffen, zeigt erst die Prüfung mit echten Gruppen.
 
-**Technik:** Zeichnungen, Bewegung und Vibration gehen mit den Paketen, die schon in der App sind. Neu in der Datenbank wären: Figur, Lust, Mitbringen, Unterwegs, Wochen.
+**Reihenfolge beim Einbauen**
 
-**Gemessen:** vier Abläufe durchgeklickt ohne Fehler, hell und dunkel, 320 bis 1280 Pixel ohne seitliches Überstehen. Auch ohne Freunde und wenn niemand Zeit hat. **Nicht getestet:** echtes iPhone, VoiceOver, große Schrift, sehr viele Freunde.
+1. Neues Aussehen für Heute, Freunde, Plus, Treffen und Ich, mit dem, was die Datenbank schon kann. Dazu Figuren.
+2. Zeiten abstimmen, Unterwegs, Mitbringen.
+3. Ring, Album, Wochen, Yubis Schrank.
+4. Mitteilungen und geheime Wahl.
+5. Widget, nach dem ersten Release.
+
+**Gemessen:** sechs Abläufe durchgeklickt ohne Fehler, 320 bis 1280 Pixel ohne seitliches Überstehen, geprüfte Textfarben mit Kontrast ab 4,9. **Nicht getestet:** echtes iPhone, VoiceOver, große Schrift, sehr viele Freunde.
 
 ### Funktionen, an die du vielleicht nicht gedacht hast
 
