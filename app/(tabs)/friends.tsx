@@ -35,7 +35,7 @@ export default function FriendsScreen() {
     {remoteActive ? <Requests onOpen={setOpenPerson} /> : null}
     {people.length ? <Segments value={view} onChange={setView} options={[{ key: 'people', label: copy.friends.people }, { key: 'groups', label: copy.friends.groups }]} /> : null}
     {remoteLoading ? <Loading /> : !people.length ? <View style={styles.empty}>
-      <OtterPair size={150} /><YText kind="title" center>{copy.friends.emptyTitle}</YText><YText center color={colors.soft}>{copy.friends.emptyText}</YText>
+      <OtterPair size={280} /><YText kind="title" center>{copy.friends.emptyTitle}</YText><YText center color={colors.soft}>{copy.friends.emptyText}</YText>
       <Button label={copy.friends.add} onPress={() => setInviting(true)} />
     </View> : view === 'people' ? <View style={styles.grid}>{sorted.map((person) => { const name = displayName(person.name); return <Pressable key={person.id} accessibilityRole="button" accessibilityLabel={isFree(person) ? `${name}, ${copy.friends.free}` : name} onPress={() => { tap(); setOpenPerson(person); }} style={styles.person}><Face person={person} size={82} free={isFree(person)} /><YText kind="heading" color={colors.text} center numberOfLines={1} style={styles.name}>{name}</YText></Pressable>; })}</View>
     : <View>

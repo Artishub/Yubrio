@@ -40,7 +40,7 @@ export function InviteSheet({ onClose }: { onClose: () => void }) {
     <Button kind="outline" label={copy.friends.showCode} onPress={() => setView('code')} />
     <Button kind="plain" label={copy.friends.scanCode} onPress={() => setView('scan')} />
   </View>}>
-    <OtterPair size={104} />
+    <OtterPair size={220} />
     <View style={styles.text}><YText kind="title" center>{copy.friends.inviteTitle}</YText><YText center color={colors.soft}>{copy.friends.inviteText}</YText></View>
     <ErrorText>{link.isError ? copy.friends.linkFailed : ''}</ErrorText>
     {notice ? <YText selectable center accessibilityLiveRegion="polite" kind="heading" color={colors.blueText}>{notice}</YText> : null}

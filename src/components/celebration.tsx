@@ -20,7 +20,7 @@ export function Celebration({ color, title, text, footer }: { color: string; tit
       animationDuration: `${1800 + (index * 31) % 11 * 120}ms`, animationDelay: `${(index * 7919) % 23 * 50}ms`, animationTimingFunction: 'ease-in', animationFillMode: 'both',
     }]} />)}
     <ScrollView contentContainerStyle={styles.content}>
-      <Animated.View style={still ? undefined : { animationName: { from: { transform: [{ translateY: 60 }, { scale: 0.5 }] }, '65%': { transform: [{ translateY: -6 }, { scale: 1.06 }] }, to: { transform: [{ translateY: 0 }, { scale: 1 }] } }, animationDuration: '550ms', animationTimingFunction: 'ease-out' }}><Otter pose="cheer" size={210} /></Animated.View>
+      <Animated.View style={still ? undefined : { animationName: { from: { transform: [{ translateY: 60 }, { scale: 0.5 }] }, '65%': { transform: [{ translateY: -6 }, { scale: 1.06 }] }, to: { transform: [{ translateY: 0 }, { scale: 1 }] } }, animationDuration: '550ms', animationTimingFunction: 'ease-out' }}><Otter pose="cheer" size={240} /></Animated.View>
       <YText kind="celebrate" center color={fixed.white} style={styles.title}>{title}</YText>
       <YText kind="strong" center color={fixed.white}>{text}</YText>
     </ScrollView>

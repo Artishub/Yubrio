@@ -36,7 +36,7 @@ export default function RoomScreen() {
   const back = () => router.canGoBack() ? router.back() : router.replace('/');
   if (room) return <RoomPage room={room} justJoined={joined === '1'} onBack={back} />;
   if (remoteLoading || remote.isLoading) return <LoadingPage text={copy.room.loading} />;
-  const picture = <View style={styles.picture}><Otter pose="think" size={180} /></View>;
+  const picture = <View style={styles.picture}><Otter pose="think" size={200} /></View>;
   if (remote.isError) return <Question title={copy.room.failedTitle} onBack={back} footer={<Button label={copy.again} onPress={() => void remote.refetch()} />}>{picture}</Question>;
   return <Question title={copy.room.goneTitle} hint={copy.room.goneText} onBack={back} footer={<Button label={copy.room.toHome} onPress={() => router.replace('/')} />}>{picture}</Question>;
 }

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityGrid } from '@/components/activity-grid';
 import { Celebration } from '@/components/celebration';
-import { Otter } from '@/components/otter';
+import { OtterPair } from '@/components/otter';
 import { PeoplePicker } from '@/components/people-picker';
 import { shareRoomLink } from '@/components/room-link';
 import { TimeSlider } from '@/components/time-slider';
@@ -70,7 +70,7 @@ export default function NewScreen() {
         <Chips><Chip label={copy.create.everyone} selected={everyone} onPress={() => { setEveryone(!everyone); setChosen(everyone ? [] : people.map((person) => person.id)); }} />
           {groups.map((group) => <Chip key={group.id} label={group.name} selected={!everyone && inGroup(group.memberIds)} onPress={() => { setChosen(!everyone && inGroup(group.memberIds) ? chosen.filter((id) => !group.memberIds.includes(id)) : [...new Set([...(everyone ? [] : chosen), ...group.memberIds])]); setEveryone(false); }} />)}</Chips>
         <PeoplePicker people={[...people].sort((a, b) => Number(availability.some((item) => item.personId === b.id)) - Number(availability.some((item) => item.personId === a.id)))} selected={chosen} onChange={(ids) => { setEveryone(false); setChosen(ids); }} />
-      </> : <View style={styles.alone}><Otter pose="float" size={150} /><YText center color={colors.soft}>{copy.create.noFriends}</YText></View>}
+      </> : <View style={styles.alone}><OtterPair size={280} /><YText center color={colors.soft}>{copy.create.noFriends}</YText></View>}
     </Question>;
   }
 

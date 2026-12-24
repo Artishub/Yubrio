@@ -71,7 +71,7 @@ export default function HomeScreen() {
     }
     if (mine) return { key: mine.id, pose: 'cheer', text: (mine.audience === 'everyone' ? copy.home.youAreFree : copy.home.youAreFreeForSome)(clock(mine.expiresAt)), answers: <Button kind="outline" label={copy.free.stop} disabled={busy} onPress={() => void run(clearAvailability)} /> };
     if (!next && !free.length) return { key: 'quiet', pose: 'sleep', text: copy.home.quiet, answers: <Button label={copy.home.iAmFree} onPress={() => router.push('/free')} /> };
-    return { key: 'done', pose: 'cheer', text: copy.home.allDone, answers: <Button kind="outline" label={copy.home.iAmFree} onPress={() => router.push('/free')} /> };
+    return { key: 'done', pose: 'float', text: copy.home.allDone, answers: <Button kind="outline" label={copy.home.iAmFree} onPress={() => router.push('/free')} /> };
   };
   const { key, pose, who, text, answers } = moment();
 

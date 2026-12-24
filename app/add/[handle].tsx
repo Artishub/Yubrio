@@ -39,8 +39,8 @@ export default function AddFriendScreen() {
 
   if (link.isPending) return <LoadingPage />;
   const close = () => router.canGoBack() ? router.back() : router.replace('/');
-  if (link.isError) return <Question title={copy.add.failed} onBack={close} footer={<Button label={copy.again} onPress={() => void link.refetch()} />}><View style={styles.picture}><Otter pose="think" size={170} /></View></Question>;
-  if (!person) return <Question title={copy.add.gone} hint={copy.add.goneText} onBack={close} footer={toFriends}><View style={styles.picture}><Otter pose="think" size={170} /></View></Question>;
+  if (link.isError) return <Question title={copy.add.failed} onBack={close} footer={<Button label={copy.again} onPress={() => void link.refetch()} />}><View style={styles.picture}><Otter pose="think" size={190} /></View></Question>;
+  if (!person) return <Question title={copy.add.gone} hint={copy.add.goneText} onBack={close} footer={toFriends}><View style={styles.picture}><Otter pose="think" size={190} /></View></Question>;
   if (person.id === me.id) return <Question title={copy.add.self} hint={copy.add.selfText} onBack={close} footer={toFriends}><View style={styles.picture}><Face person={person} size={150} /></View></Question>;
   const connected = people.some((item) => item.id === person.id);
   const picture = <View style={styles.picture}><Face person={person} size={150} /></View>;

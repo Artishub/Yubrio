@@ -30,17 +30,17 @@ export function WaterScene({ pose, hour, sentenceKey, children }: { pose: OtterP
   const night = hour < 6 || hour >= 20;
   const { top, bottom } = dark ? sky.dark : night ? sky.night : hour < 11 ? sky.morning : sky.day;
   const small = width < 360;
-  const otter = small ? 128 : 168;
+  const otter = small ? 142 : 184;
   return <><View style={[styles.above, { backgroundColor: top }]} /><View style={styles.scene}>
     {night && focused ? <StatusBar style="light" /> : null}
     <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none"><Defs><LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={top} /><Stop offset="0.78" stopColor={bottom} /></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#sky)" /></Svg>
     <Wave color={!dark && night ? nightWaves.back : colors.waveBack} height={88} bottom={22} seconds={14} />
-    <View pointerEvents="none" style={styles.water}><Animated.View style={[styles.otter, { bottom: 46 - otter * 0.45 }, still ? undefined : { animationName: { from: { transform: [{ translateY: 0 }, { rotate: '-2deg' }] }, to: { transform: [{ translateY: -7 }, { rotate: '2deg' }] } }, animationDuration: '3200ms', animationIterationCount: 'infinite', animationDirection: 'alternate', animationTimingFunction: 'ease-in-out' }]}><Otter pose={pose} size={otter} /></Animated.View></View>
+    <View pointerEvents="none" style={styles.water}><Animated.View style={[styles.otter, { bottom: 50 - otter * 0.4 }, still ? undefined : { animationName: { from: { transform: [{ translateY: 0 }, { rotate: '-2deg' }] }, to: { transform: [{ translateY: -7 }, { rotate: '2deg' }] } }, animationDuration: '3200ms', animationIterationCount: 'infinite', animationDirection: 'alternate', animationTimingFunction: 'ease-in-out' }]}><Otter pose={pose} size={otter} /></Animated.View></View>
     <Wave color={!dark && night ? nightWaves.front : colors.waveFront} height={78} bottom={0} seconds={10} reverse />
     <View style={[styles.shore, { backgroundColor: colors.page }]} />
     <View style={[styles.content, { minHeight: insets.top + 252, paddingTop: insets.top + spacing.lg }]}>
       <YText kind="title" color={dark || night ? fixed.white : fixed.wordmark}>yubrio</YText>
-      <Animated.View key={sentenceKey} style={[styles.bubble, { backgroundColor: colors.page, marginLeft: otter * 0.94 }, still ? undefined : { animationName: { from: { opacity: 0, transform: [{ scale: 0.8 }] }, to: { opacity: 1, transform: [{ scale: 1 }] } }, animationDuration: '260ms', animationTimingFunction: 'ease-out' }]}>
+      <Animated.View key={sentenceKey} style={[styles.bubble, { backgroundColor: colors.page, marginLeft: otter * 0.86 }, still ? undefined : { animationName: { from: { opacity: 0, transform: [{ scale: 0.8 }] }, to: { opacity: 1, transform: [{ scale: 1 }] } }, animationDuration: '260ms', animationTimingFunction: 'ease-out' }]}>
         <View style={[styles.tail, { backgroundColor: colors.page }]} />
         <View accessibilityLiveRegion="polite">{children}</View>
       </Animated.View>

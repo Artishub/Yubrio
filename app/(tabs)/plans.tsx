@@ -16,7 +16,7 @@ export default function PlansScreen() {
   const planned = rooms.filter((room) => !maybe.includes(room));
   return <Page title={copy.plans.title}>
     {remoteLoading ? <Loading /> : remoteError ? <><ErrorText>{copy.home.offline}</ErrorText><Button label={copy.again} onPress={() => void retryHome()} /></> : null}
-    {planned.length ? <View style={styles.list}>{planned.map((room) => <PlanCard key={room.id} room={room} open={!room.joined} />)}</View> : remoteLoading || remoteError ? null : <View style={styles.empty}><Otter pose="think" size={150} /><YText center color={colors.soft}>{copy.plans.empty}</YText><View style={styles.button}><Button label={copy.plans.create} onPress={() => router.push('/new')} /></View></View>}
+    {planned.length ? <View style={styles.list}>{planned.map((room) => <PlanCard key={room.id} room={room} open={!room.joined} />)}</View> : remoteLoading || remoteError ? null : <View style={styles.empty}><Otter pose="think" size={170} /><YText center color={colors.soft}>{copy.plans.empty}</YText><View style={styles.button}><Button label={copy.plans.create} onPress={() => router.push('/new')} /></View></View>}
     {maybe.length ? <View style={styles.list}><YText kind="heading">{copy.plans.maybe}</YText>{maybe.map((room) => <PlanCard key={room.id} room={room} open />)}</View> : null}
   </Page>;
 }

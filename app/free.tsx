@@ -42,7 +42,7 @@ function FreeTime() {
   if (step === 0) return <><Question title={copy.free.until} hint={copy.free.hint} step={0} steps={2} onBack={close} footer={<><ErrorText>{failed ? copy.failed : ''}</ErrorText><Button label={copy.next} disabled={busy} onPress={() => setStep(1)} />{mine ? <Button kind="plain" label={copy.free.stop} disabled={busy} onPress={() => void run(clearAvailability)} /> : null}</>}>
     <TimeSlider label={copy.free.slider} value={until} min={min} max={max} onChange={setUntil} />
     {people.length ? <Row first title={copy.free.who} detail={chosen ? nameList(names) : copy.everyone} onPress={() => setChoosing(true)} /> : null}
-    <View style={styles.otter}><Otter pose="wave" size={150} /></View>
+    <View style={styles.otter}><Otter pose="wave" size={170} /></View>
   </Question>
   {choosing ? <Sheet onClose={() => { if (!chosen?.length) setChosen(null); setChoosing(false); }} footer={<Button label={copy.done} disabled={chosen?.length === 0} onPress={() => setChoosing(false)} />}>
     <YText kind="title" center>{copy.free.whoTitle}</YText>
