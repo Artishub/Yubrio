@@ -52,6 +52,23 @@ export function suggestStartTimes(now: Date) {
   return [soon, later].filter((time) => new Date(time).toDateString() === now.toDateString());
 }
 
+type OfferedTime = { startsAt: number; votes: string[] };
+
+/** Without the times that would already be over. */
+export function openTimes<Time extends OfferedTime>(room: { startsAt: number; endAt: number; times: Time[] }, now: number) {
+  return room.times.filter((time) => time.startsAt + room.endAt - room.startsAt > now);
+}
+
+/** Most votes win, and the earlier time when two have the same. */
+export function bestTime<Time extends OfferedTime>(times: Time[]) {
+  return times.reduce((best, time) => time.votes.length > best.votes.length || (time.votes.length === best.votes.length && time.startsAt < best.startsAt) ? time : best);
+}
+
+/** "On my way" makes sense from two hours before the start, and not for online meetups. */
+export function canSetOut(room: { startsAt: number; endAt: number; times: unknown[]; locationMode: string }, now: number) {
+  return !room.times.length && room.locationMode !== 'online' && room.startsAt - 4 * halfHour <= now && room.endAt > now;
+}
+
 /** How far "I’m free until" reaches: midnight, or six hours when it is already late. */
 export function freeUntilRange(now: Date) {
   const min = nextHalfHour(now);

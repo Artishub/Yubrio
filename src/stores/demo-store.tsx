@@ -2,9 +2,9 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import { availability as seededAvailability, circles as seededCircles, currentUser, people as seededPeople, rooms as seededRooms } from '@/data/demo';
-import { Availability, Circle, Person, Room, RoomDraft } from '@/types';
+import { Availability, Circle, Person, Progress, Room, RoomDraft } from '@/types';
 import { isSupabaseConfigured } from '@/lib/supabase/client';
-import { blockPerson as blockRemotePerson, removeFriend as removeRemoteFriend, updateCircle as updateRemoteCircle, deleteCircle as deleteRemoteCircle, createCircle as createRemoteCircle, createRoom as createRemoteRoom, fetchAcceptedFriends, fetchActiveRooms, fetchOwnProfile, fetchOwnedCircles, fetchVisibleAvailability, joinRoom as joinRemoteRoom, leaveRoom as leaveRemoteRoom, publishAvailability as publishRemoteAvailability, clearAvailability as clearRemoteAvailability, saveOwnProfile } from '@/lib/supabase/repositories';
+import { addRoomItem, bringRoomItem, pickRoomTime, removeRoomItem, setRoomProgress, voteRoomTimes, blockPerson as blockRemotePerson, removeFriend as removeRemoteFriend, updateCircle as updateRemoteCircle, deleteCircle as deleteRemoteCircle, createCircle as createRemoteCircle, createRoom as createRemoteRoom, fetchAcceptedFriends, fetchActiveRooms, fetchOwnProfile, fetchOwnedCircles, fetchVisibleAvailability, joinRoom as joinRemoteRoom, leaveRoom as leaveRemoteRoom, publishAvailability as publishRemoteAvailability, clearAvailability as clearRemoteAvailability, saveOwnProfile } from '@/lib/supabase/repositories';
 import { useAuth } from '@/stores/auth-store';
 import { queryClient } from '@/lib/query/client';
 import { roomArchivePolicy } from '@/config/policies';
@@ -19,6 +19,8 @@ type DemoContextValue = {
   /** Meetups and free friends you tapped "not now" on. Only on this device, nobody is told. */
   dismissed: string[]; dismiss: (id: string) => void;
   joinRoom: (id: string, arrivalAt?: number) => Promise<void>; leaveRoom: (id: string) => Promise<void>; addRoom: (draft: RoomDraft) => Promise<string>;
+  voteTimes: (id: string, times: number[]) => Promise<void>; pickTime: (id: string, startsAt: number) => Promise<void>; setProgress: (id: string, progress: Progress | null) => Promise<void>;
+  addItem: (id: string, name: string) => Promise<void>; bringItem: (id: string, itemId: string, bring: boolean) => Promise<void>; removeItem: (id: string, itemId: string) => Promise<void>;
   saveCircle: (circle: Circle) => Promise<void>; deleteCircle: (id: string) => Promise<void>;
   removeFriend: (id: string) => Promise<void>; blockPerson: (id: string) => Promise<void>; addFriendByHandle: (handle: string) => boolean;
   publishAvailability: (draft: FreeDraft) => Promise<void>; clearAvailability: () => Promise<void>;
@@ -26,6 +28,19 @@ type DemoContextValue = {
 };
 const DemoContext = createContext<DemoContextValue | null>(null);
 const dismissedKey = '@yubrio/dismissed';
+
+function without<Value>(record: Record<string, Value>, key: string) {
+  const { [key]: _, ...rest } = record;
+  return rest;
+}
+
+/** The same the database does when a time is chosen (migration 0018). */
+function withTime(room: Room, startsAt: number): Room {
+  const votes = room.times.find((time) => time.startsAt === startsAt)?.votes ?? [];
+  const guests = room.guests.map((guest) => votes.includes(guest.id) ? guest : { ...guest, answer: 'no' as const });
+  const out = [...room.people.filter((id) => id !== room.creatorId && !votes.includes(id)), ...guests.filter((guest) => guest.answer === 'no').map((guest) => guest.id)];
+  return { ...room, startsAt, endAt: startsAt + room.endAt - room.startsAt, times: [], guests, people: room.people.filter((id) => !out.includes(id)), items: room.items.map((item) => item.by && out.includes(item.by) ? { ...item, by: undefined } : item) };
+}
 
 export function DemoProvider({ children }: { children: React.ReactNode }) {
   const { session } = useAuth();
@@ -55,23 +70,48 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     return next;
   }), []);
 
-  const changeMembership = useCallback(async (id: string, joined: boolean, arrivalAt: number | undefined, remote: () => Promise<void>) => {
-    if (remoteEnabled) await remote();
-    const change = (room: Room): Room => {
-      const { [viewerId]: _, ...others } = room.arrivalByPerson;
-      return { ...room, joined, people: joined ? [...new Set([...room.people, viewerId])] : room.people.filter((person) => person !== viewerId), arrivalByPerson: joined && arrivalAt ? { ...others, [viewerId]: arrivalAt } : others };
-    };
-    setRooms((items) => items.map((room) => room.id === id ? change(room) : room));
-    queryClient.setQueryData<Room | null>(['room', id], (room) => room && change(room));
-    void queryClient.invalidateQueries({ queryKey: ['home'] });
-    void queryClient.invalidateQueries({ queryKey: ['room', id] });
-  }, [remoteEnabled, viewerId]);
-  const joinRoom = useCallback((id: string, arrivalAt?: number) => changeMembership(id, true, arrivalAt, () => joinRemoteRoom(id, arrivalAt ? new Date(arrivalAt) : undefined)), [changeMembership]);
-  const leaveRoom = useCallback((id: string) => changeMembership(id, false, undefined, () => leaveRemoteRoom(id)), [changeMembership]);
+  /** Saves online first. When that fails, someone else may have been faster, so the current state is fetched either way. */
+  const changeRoom = useCallback(async (id: string, remote: () => Promise<void>, change: (room: Room) => Room) => {
+    try {
+      if (remoteEnabled) await remote();
+      setRooms((items) => items.map((room) => room.id === id ? change(room) : room));
+      queryClient.setQueryData<Room | null>(['room', id], (room) => room && change(room));
+    } finally {
+      void queryClient.invalidateQueries({ queryKey: ['home'] });
+      void queryClient.invalidateQueries({ queryKey: ['room', id] });
+    }
+  }, [remoteEnabled]);
+  const joined = useCallback((room: Room): Room => ({ ...room, joined: true, people: [...new Set([...room.people, viewerId])] }), [viewerId]);
+  const joinRoom = useCallback((id: string, arrivalAt?: number) => changeRoom(id, () => joinRemoteRoom(id, arrivalAt ? new Date(arrivalAt) : undefined), (room) => {
+    const others = without(room.arrivalByPerson, viewerId);
+    return { ...joined(room), arrivalByPerson: arrivalAt ? { ...others, [viewerId]: arrivalAt } : others };
+  }), [changeRoom, joined, viewerId]);
+  const leaveRoom = useCallback((id: string) => changeRoom(id, () => leaveRemoteRoom(id), (room) => ({
+    ...room, joined: false, people: room.people.filter((person) => person !== viewerId), arrivalByPerson: without(room.arrivalByPerson, viewerId), progressByPerson: without(room.progressByPerson, viewerId),
+    times: room.times.map((time) => ({ ...time, votes: time.votes.filter((vote) => vote !== viewerId) })), items: room.items.map((item) => item.by === viewerId ? { ...item, by: undefined } : item),
+  })), [changeRoom, viewerId]);
+  const voteTimes = useCallback((id: string, times: number[]) => changeRoom(id, () => voteRoomTimes(id, times), (room) => ({
+    ...joined(room), times: room.times.map((time) => { const votes = time.votes.filter((vote) => vote !== viewerId); return { ...time, votes: times.includes(time.startsAt) ? [...votes, viewerId] : votes }; }),
+  })), [changeRoom, joined, viewerId]);
+  const pickTime = useCallback((id: string, startsAt: number) => changeRoom(id, () => pickRoomTime(id, startsAt), (room) => withTime(room, startsAt)), [changeRoom]);
+  const setProgress = useCallback((id: string, progress: Progress | null) => changeRoom(id, () => setRoomProgress(id, progress), (room) => {
+    const others = without(room.progressByPerson, viewerId);
+    return { ...room, progressByPerson: progress ? { ...others, [viewerId]: progress } : others };
+  }), [changeRoom, viewerId]);
+  const addItem = useCallback((id: string, name: string) => {
+    let itemId = `item-${Date.now()}`;
+    return changeRoom(id, async () => { itemId = await addRoomItem(id, name); }, (room) => ({ ...room, items: [...room.items, { id: itemId, name: name.trim() }] }));
+  }, [changeRoom]);
+  const bringItem = useCallback((id: string, itemId: string, bring: boolean) => changeRoom(id, () => bringRoomItem(itemId, bring), (room) => ({ ...room, items: room.items.map((item) => item.id === itemId ? { ...item, by: bring ? viewerId : undefined } : item) })), [changeRoom, viewerId]);
+  const removeItem = useCallback((id: string, itemId: string) => changeRoom(id, () => removeRoomItem(itemId), (room) => ({ ...room, items: room.items.filter((item) => item.id !== itemId) })), [changeRoom]);
   const addRoom = useCallback(async (draft: RoomDraft) => {
     const id = remoteEnabled ? (await createRemoteRoom(draft)).id : `room-${Date.now()}`;
-    const { audience: _, profileIds: __, ...room } = draft;
-    setRooms((items) => [...items, { ...room, id, creatorId: viewerId, people: [viewerId], guests: [], joined: true, arrivalByPerson: {}, chatEnabled: true, participantsCanInvite: true }]);
+    const { audience, profileIds, times, length, ...room } = draft;
+    const startsAt = Math.max(...times);
+    setRooms((items) => [...items, {
+      ...room, id, startsAt, endAt: startsAt + length, creatorId: viewerId, people: [viewerId], guests: [], joined: true, arrivalByPerson: {}, progressByPerson: {}, items: [], asked: audience === 'people' ? profileIds : [],
+      times: times.length > 1 ? [...times].sort((a, b) => a - b).map((time) => ({ startsAt: time, votes: [viewerId] })) : [], chatEnabled: true, participantsCanInvite: true,
+    }]);
     void queryClient.invalidateQueries({ queryKey: ['home'] });
     return id;
   }, [remoteEnabled, viewerId]);
@@ -129,7 +169,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     me, needsName: remoteReady && !ownProfile, now, dismissed, dismiss,
     people: visible ? people : [], circles: visible ? circles : [], rooms: visible ? rooms : [], roomArchive: visible ? roomArchive : [], availability: visible ? availability : [],
     remoteActive: remoteReady, remoteLoading: remoteEnabled && !remoteReady && !remoteHome.isError, remoteError: remoteEnabled && remoteHome.isError, retryHome: remoteHome.refetch,
-    joinRoom, leaveRoom, addRoom, saveCircle, deleteCircle, removeFriend, blockPerson, addFriendByHandle, publishAvailability, clearAvailability, updateProfile,
+    joinRoom, leaveRoom, addRoom, voteTimes, pickTime, setProgress, addItem, bringItem, removeItem, saveCircle, deleteCircle, removeFriend, blockPerson, addFriendByHandle, publishAvailability, clearAvailability, updateProfile,
   };
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;
 }

@@ -23,7 +23,7 @@ export function PlanCard({ room, open }: { room: Room; open?: boolean }) {
   const router = useRouter();
   const { me, people, now } = useDemo();
   const title = displayTitle(room.title);
-  const when = startLabel(room, now);
+  const when = room.times.length ? copy.time.open : startLabel(room, now);
   return <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${when}${open ? `. ${copy.plans.answer}` : ''}`} onPress={() => { tap(); router.push({ pathname: '/room/[id]', params: { id: room.id } }); }} style={({ pressed }) => [styles.card, { backgroundColor: dark ? colors.field : activityColors[room.activity] }, pressed && styles.pressed]}>
     <ActivityIcon activity={room.activity} size={46} />
     <View style={styles.text}><YText kind="strong" numberOfLines={2} color={dark ? colors.text : fixed.ink}>{title}</YText><YText kind="small" color={dark ? colors.soft : fixed.inkSoft}>{when}</YText></View>

@@ -6,9 +6,9 @@ Today with one moment at a time, new meetup, saying yes, coming later, I’m fre
 
 ## P1
 
-Room links that friends without the app answer in the browser, QR friend adding, deep links and Supabase persistence/realtime.
+Room links that friends without the app answer in the browser, finding a time together, being on the way, bringing things, QR friend adding, deep links and Supabase persistence/realtime.
 
-Next, in this order and each only after approval (`docs/neustart/BERICHT.md`): finding a time together, being on the way and bringing things; memories of past meetups; push notifications and a secret choice; a widget.
+Next, in this order and each only after approval (`docs/neustart/BERICHT.md`): memories of past meetups; push notifications and a secret choice; a widget.
 
 ## P2 / later
 

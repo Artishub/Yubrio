@@ -11,7 +11,7 @@ import { fixed, maxWidth, nightWaves, sky, spacing, useColors, useDark } from '@
 
 const period = 130;
 
-function Wave({ color, height, bottom, seconds, reverse }: { color: string; height: number; bottom: number; seconds: number; reverse?: boolean }) {
+export function Wave({ color, height, bottom, seconds, reverse }: { color: string; height: number; bottom: number; seconds: number; reverse?: boolean }) {
   const { width } = useWindowDimensions();
   const still = useReducedMotion();
   const count = Math.ceil(width / period) + 1;

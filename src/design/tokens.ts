@@ -4,14 +4,14 @@ const light = {
   page: '#FFFFFF', text: '#23263A', soft: '#5F6580', line: '#E4E8F3', field: '#F3F6FD',
   blue: '#3B5BFF', blueEdge: '#2740C9', blueText: '#3150F0', bluePale: '#E9EDFF',
   green: '#127C46', greenEdge: '#0B5A32', redText: '#C6282C', free: '#1FB27A',
-  waveBack: '#A5DAFF', waveFront: '#5DB7F8', icon: '#AEB5CC', iconSecond: '#CDD3E3',
+  waveBack: '#A5DAFF', waveFront: '#5DB7F8', sand: '#FFE3A6', bar: '#5DB7F8', icon: '#AEB5CC', iconSecond: '#CDD3E3',
 };
 export type Colors = typeof light;
 const dark: Colors = {
   page: '#141829', text: '#F1F3FB', soft: '#AAB1CD', line: '#2F3653', field: '#1D2338',
   blue: '#3B5BFF', blueEdge: '#2740C9', blueText: '#A3B4FF', bluePale: '#28335F',
   green: '#127C46', greenEdge: '#0B5A32', redText: '#FF9A9C', free: '#1FB27A',
-  waveBack: '#2B4C8C', waveFront: '#1D3568', icon: '#6B7396', iconSecond: '#4A5174',
+  waveBack: '#2B4C8C', waveFront: '#1D3568', sand: '#6A5638', bar: '#6E93E6', icon: '#6B7396', iconSecond: '#4A5174',
 };
 
 /** Follows the light or dark setting of the phone. */

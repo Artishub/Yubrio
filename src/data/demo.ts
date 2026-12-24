@@ -5,7 +5,6 @@ import { Availability, Circle, Message, Person, Room } from '@/types';
 const now = Date.now();
 const hour = 60 * 60 * 1000;
 const soon = nextHalfHour(new Date(now));
-const tomorrowAt = (hours: number) => { const time = new Date(now); time.setDate(time.getDate() + 1); return time.setHours(hours, 0, 0, 0); };
 
 export const currentUser: Person = { id: 'toni', name: 'Toni', figure: '0112100' };
 
@@ -26,10 +25,12 @@ export const circles: Circle[] = [
   { id: 'gaming', name: copy.demo.groups[2], memberIds: ['jonas', 'deniz'] },
 ];
 
-const room = { guests: [], arrivalByPerson: {}, joined: false, chatEnabled: true, participantsCanInvite: true };
+const inDays = (days: number, hours: number) => { const time = new Date(now); time.setDate(time.getDate() + days); return time.setHours(hours, 0, 0, 0); };
+const room = { guests: [], arrivalByPerson: {}, progressByPerson: {}, times: [], items: [], asked: [], joined: false, chatEnabled: true, participantsCanInvite: true };
 export const rooms: Room[] = [
-  { ...room, id: 'beer', activity: 'drinks', title: copy.activities.drinks.title, startsAt: soon, endAt: soon + 4 * hour, creatorId: 'max', people: ['max', 'lisa'], locationMode: 'in_person', placeName: copy.demo.place, arrivalByPerson: { lisa: soon + hour } },
-  { ...room, id: 'gaming', activity: 'gaming', title: copy.activities.gaming.title, startsAt: tomorrowAt(20), endAt: tomorrowAt(23), creatorId: 'jonas', people: ['jonas', 'deniz', 'amira', 'toni'], joined: true, locationMode: 'online', onlineDetails: 'https://meet.example.com/zocken' },
+  { ...room, id: 'beer', activity: 'drinks', title: copy.activities.drinks.title, startsAt: soon, endAt: soon + 4 * hour, creatorId: 'max', people: ['max', 'lisa'], locationMode: 'in_person', placeName: copy.demo.place, arrivalByPerson: { lisa: soon + hour }, progressByPerson: { max: 'on_the_way' }, items: [{ id: 'cards', name: copy.demo.items[0], by: 'lisa' }, { id: 'speaker', name: copy.demo.items[1] }] },
+  { ...room, id: 'gaming', activity: 'gaming', title: copy.activities.gaming.title, startsAt: inDays(1, 20), endAt: inDays(1, 23), creatorId: 'jonas', people: ['jonas', 'deniz', 'amira', 'toni'], joined: true, locationMode: 'online', onlineDetails: 'https://meet.example.com/zocken' },
+  { ...room, id: 'pizza', activity: 'food', title: copy.activities.food.title, startsAt: inDays(3, 19), endAt: inDays(3, 22), creatorId: 'sarah', people: ['sarah', 'nora', 'max'], locationMode: 'undecided', times: [{ startsAt: inDays(1, 18), votes: ['sarah'] }, { startsAt: inDays(2, 19), votes: ['sarah', 'nora', 'max'] }, { startsAt: inDays(3, 19), votes: ['sarah', 'nora'] }] },
 ];
 
 export const availability: Availability[] = [

@@ -11,7 +11,7 @@ The approved draft is `docs/neustart/yubi.html`. Values live in `src/design/toke
 
 ## Yubi
 
-Yubi the otter speaks on Today and shows up in empty, waiting and good moments (`src/components/otter.tsx`). Five poses: wave, cheer, think, and on the back in the water: float (awake) and sleep. Two otters seen from above, holding paws, stand for friends (`OtterPair`). Paws and feet are dark, only a raised paw shows its pads. Everything stays inside the drawing’s viewBox, because Android cuts off the rest. Yubi says short, friendly, true sentences, never makes anyone feel guilty and never promises something the app does not do, such as a notification.
+Yubi the otter speaks on Today and shows up in empty, waiting and good moments (`src/components/otter.tsx`). Five poses: wave, cheer, think, and on the back in the water: float (awake) and sleep. Two otters seen from above, holding paws, stand for friends (`OtterPair`). Paws and feet are dark, only a raised paw shows its pads. Everything stays inside the drawing’s viewBox, because Android cuts off the rest. `public/yubi.svg` is a copy of the waving pose for the answer page; change both together. Yubi says short, friendly, true sentences, never makes anyone feel guilty and never promises something the app does not do, such as a notification.
 
 ## Figures
 
@@ -21,10 +21,11 @@ People build a figure from a few parts instead of uploading a photo (`src/compon
 
 - `ui.tsx`: `YText`, `Button`, `ButtonPair`, `Row`, `Chip`, `Segments`, `Field`, `Page` (the four main pages), `Question` (one question per screen), `LoadingPage`.
 - `sheet.tsx`: everything that opens from the bottom. One `Sheet` per screen whose content changes; iOS cannot swap two modals reliably.
-- `celebration.tsx`: takes the place of a whole page for exactly two moments, “you’re in” and “it’s out”.
+- `celebration.tsx`: takes the place of a whole page for good moments only: “you’re in”, “it’s out”, “got it” after a vote and “it’s set”.
 - `water.tsx`: the scene on Today. `time-slider.tsx`: choosing a time in half hours. `people-picker.tsx`: choosing people.
+- `room-times.tsx`: offered times with votes. `room-items.tsx`: who brings what. `way.tsx`: the river with who has left, is on the way and is there. `line-input.tsx`: one line with a send button.
 
-Blue is the main action, green is only “I’m in”, outlined is the other answer, plain text is for the rare way out.
+Blue is the main action, green is only for yes: “I’m in”, “works for me”, “I’m leaving now”, “I’m here”. outlined is the other answer, plain text is for the rare way out.
 
 ## Type
 

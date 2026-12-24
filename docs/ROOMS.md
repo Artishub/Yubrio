@@ -4,13 +4,31 @@ Rooms are temporary, activity-centered social spaces. They expire after their en
 
 ## Creation
 
-Three questions: what (an activity or own words), who (people, with groups as shortcuts, or everyone) and when (now, a few times for today and tomorrow, or any half hour of the next week). The last page also has how long (3 hours by default, max 24h) and one optional field for a place or a link. If saving fails, everything stays filled in. Chat and participant invites are on.
+Three questions: what (an activity or own words), who (people, with groups as shortcuts, or everyone) and when (now, a few times for today and tomorrow, or any half hour of the next week). Two to six times start a vote. The last page also has how long (3 hours by default, max 24h) and one optional field for a place or a link. If saving fails, everything stays filled in. Chat and participant invites are on.
 
 ## Detail
 
 Show activity, title, time, place or link, who is in, and one line for each thing you can do. The app says “meetup”, code and database say room. The creator appears as the one who asked, not as host/admin/owner.
 
 Gaming stays an activity type. The game goes into the title and the server or invite link into the “where” field.
+
+## Finding a time
+
+While a meetup has offered times (`room_times`), its time is open. Everyone taps the times that suit and is in with that. Only the creator sets the time, at any point, and sees beforehand who cannot make it. Those people are no longer in. With the app they are asked again, now with the fixed time; link guests can change their answer on their page. Until the time is set, `starts_at` is the latest offered time, so the meetup does not end before the vote. Lists, coming later and being on the way only show once the time is set.
+
+There is no automatic choice: if the creator never picks a time, the meetup ends with the last offered one.
+
+## On the way
+
+From two hours before the start until the end, people who are in can say “I’m leaving now” and “I’m here”, and take both back. Everyone who sees the meetup sees it. There is no location, and nothing is guessed. Online meetups do not have this.
+
+## Things to bring
+
+People who are in share one list of up to 30 things. A free thing can be taken by one person, given back, or removed. What someone else brings cannot be taken or removed. Whoever leaves no longer brings anything. Online meetups do not have a list.
+
+## Who has not answered
+
+Whoever asked people by name sees which of them are not in yet. Others do not see this. “Not now” stays on the device, so it never says that somebody declined.
 
 ## Joining later
 
@@ -24,7 +42,7 @@ An invited friend can see that room even when they were not part of its original
 
 ## Room link: answering without the app
 
-The creator can send a link. It opens a small page in the browser (`api/r/[token].ts`) where people answer “in”, “later” or “can’t” with a first name, without an account.
+The creator can send a link. It opens a small page in the browser (`api/r/[token].ts`) where people answer “in”, “later” or “can’t” with a first name, without an account. While the time is open, they tick the times that suit instead. Once in, they can also say that they are on the way and take things from the list.
 
 - Before answering, the page shows the creator’s name, the plan, the time and how many are in. The place and the names show only after “in” or “later”.
 - The answer can be changed in the same browser. A cookie that is valid only for this link remembers it.

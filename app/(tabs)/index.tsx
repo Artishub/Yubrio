@@ -12,10 +12,11 @@ import { copy } from '@/design/copy';
 import { maxWidth, spacing, useColors } from '@/design/tokens';
 import { queryClient } from '@/lib/query/client';
 import { subscribeToHome } from '@/lib/supabase/realtime';
+import { bestTime, openTimes } from '@/lib/validation/rules';
 import { useDemo } from '@/stores/demo-store';
 import { Person, Room } from '@/types';
 import { displayName, displayTitle, wishName } from '@/utils/names';
-import { clock, inSentence } from '@/utils/when';
+import { clock, day, inSentence } from '@/utils/when';
 
 /** What Yubi says, and the answers to it. `who` is printed bold in front. */
 type Moment = { key: string; pose: OtterPose; who?: string; text: string; answers: React.ReactNode };
@@ -48,14 +49,24 @@ export default function HomeScreen() {
   const moment = (): Moment => {
     if (remoteLoading) return { key: 'loading', pose: 'float', text: copy.home.loading, answers: null };
     if (remoteError) return { key: 'offline', pose: 'think', text: copy.home.offline, answers: <Button label={copy.again} onPress={() => void retryHome()} /> };
+    const open = (room: Room) => router.push({ pathname: '/room/[id]', params: { id: room.id } });
+    const plain = (room: Room) => displayTitle(room.title).replace(/[?!.…\s]+$/, '');
     const question = rooms.find((room) => !room.joined && !dismissed.includes(room.id));
     if (question) {
-      const title = displayTitle(question.title).replace(/[?!.…\s]+$/, '');
+      const title = plain(question);
+      const voting = question.times.length > 0;
       return {
         key: question.id, pose: 'wave', who: copy.home.asks(displayName(personOf(question.creatorId, question)?.name ?? '')),
-        text: question.startsAt <= now ? copy.home.running(title, clock(question.endAt)) : copy.home.question(title, inSentence(question.startsAt, now)),
-        answers: <ButtonPair>{[<Button key="in" kind="green" label={busy ? copy.busy : copy.home.join} disabled={busy} onPress={() => void run(() => joinRoom(question.id), () => router.push({ pathname: '/room/[id]', params: { id: question.id, joined: '1' } }))} />, <Button key="not" kind="outline" label={copy.notNow} disabled={busy} onPress={() => dismiss(question.id)} />]}</ButtonPair>,
+        text: voting ? copy.home.questionOpen(title) : question.startsAt <= now ? copy.home.running(title, clock(question.endAt)) : copy.home.question(title, inSentence(question.startsAt, now)),
+        answers: <ButtonPair>{[voting ? <Button key="times" label={copy.home.seeTimes} onPress={() => open(question)} /> : <Button key="in" kind="green" label={busy ? copy.busy : copy.home.join} disabled={busy} onPress={() => void run(() => joinRoom(question.id), () => router.push({ pathname: '/room/[id]', params: { id: question.id, joined: '1' } }))} />, <Button key="not" kind="outline" label={copy.notNow} disabled={busy} onPress={() => dismiss(question.id)} />]}</ButtonPair>,
       };
+    }
+    // Asked again with every new answer, not only once.
+    const answered = (room: Room) => `${room.id}-${room.people.length + room.guests.length}`;
+    const ready = rooms.find((room) => room.creatorId === me.id && room.times.length && openTimes(room, now).some((time) => time.votes.some((id) => id !== me.id)) && !dismissed.includes(answered(room)));
+    if (ready) {
+      const { startsAt } = bestTime(openTimes(ready, now));
+      return { key: answered(ready), pose: 'cheer', text: copy.home.bestSoFar(plain(ready), `${day(startsAt, now)} ${clock(startsAt)}`), answers: <ButtonPair>{[<Button key="set" label={copy.room.setTime} onPress={() => open(ready)} />, <Button key="not" kind="outline" label={copy.notNow} onPress={() => dismiss(answered(ready))} />]}</ButtonPair> };
     }
     if (!people.length) return { key: 'empty', pose: 'float', text: copy.home.empty, answers: <><Button label={copy.home.inviteFriends} onPress={() => setInviting(true)} /><Button kind="plain" label={copy.home.planWithLink} onPress={() => router.push('/new')} /></> };
     const match = free.find((item) => !dismissed.includes(item.id) && mine?.note && item.note === mine.note) ?? free.find((item) => !dismissed.includes(item.id));

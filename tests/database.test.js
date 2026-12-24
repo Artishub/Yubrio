@@ -26,10 +26,11 @@ const visit = async (token, cookie = '', language = 'de-DE') => {
   const response = await linkPage.GET(new Request(`https://yubrio.test/r/${token}`, { headers: { cookie, 'accept-language': language } }));
   return { status: response.status, html: await response.text() };
 };
-const reply = async (token, name, answer, cookie = '') => {
-  const response = await linkPage.POST(new Request(`https://yubrio.test/r/${token}`, { method: 'POST', headers: { cookie, 'accept-language': 'de' }, body: new URLSearchParams({ name, answer }) }));
+const send = async (token, cookie, fields) => {
+  const response = await linkPage.POST(new Request(`https://yubrio.test/r/${token}`, { method: 'POST', headers: { cookie, 'accept-language': 'de' }, body: new URLSearchParams(fields) }));
   return { status: response.status, cookie: response.headers.get('set-cookie')?.split(';')[0], html: await response.text() };
 };
+const reply = (token, name, answer, cookie = '', times = []) => send(token, cookie, [['name', name], ['answer', answer], ...times.map((time) => ['time', time])]);
 const makeLink = async (person, room) => (await as(person, `insert into room_links (room_id, time_zone) values ($1, 'Europe/Berlin') returning token`, [room]))[0].token;
 
 // What Supabase provides before the first migration runs. pg_cron is replaced by a table that records the jobs.
@@ -291,6 +292,101 @@ test('a link takes 50 answers and rejects bad ones without losing the name', asy
   assert.equal((await reply(token, 'Erste', 'later', cookie)).status, 303);
 });
 
+const inHours = (hours) => new Date(Math.ceil(Date.now() / 3600000) * 3600000 + hours * 3600000).toISOString();
+const openVote = async (person, title, times, onlyFor) => (await as(person,
+  `select id from create_room_with_times('coffee', $1, $2, '2 hours', 'undecided', null, null, 'people', $3)`, [title, times, onlyFor]))[0].id;
+
+test('people vote on times, and only those who can make the chosen one stay in', async () => {
+  const [early, late] = [inHours(20), inHours(44)];
+  const [{ id: friendship }] = await asServer(`insert into friendships (requester_id, addressee_id, status) values ($1, $2, 'accepted') returning id`, [cem, ben]);
+  for (const times of [[late], [late, late], [inHours(-3), late], Array.from({ length: 7 }, (_, index) => inHours(index + 5))]) await assert.rejects(openVote(cem, 'Falsch', times, [dana]), /two to six times/);
+  await assert.rejects(openVote(cem, 'Fremd', [early, late], [anna]), /accepted friends/);
+  const room = await openVote(cem, 'Wann denn', [late, early], [dana, ben]);
+  const token = await makeLink(cem, room);
+
+  await assert.rejects(as(anna, 'select vote_room_times($1, $2)', [room, [early]]), /Room not found/);
+  assert.deepEqual(await as(anna, 'select 1 from room_times where room_id = $1', [room]), []);
+  await assert.rejects(as(dana, 'select vote_room_times($1, $2)', [room, [inHours(30)]]), /Choose a time/);
+  await assert.rejects(as(dana, 'insert into room_time_votes (room_id, starts_at, profile_id) values ($1, $2, $3)', [room, early, cem]), /permission denied/);
+  await as(dana, 'select vote_room_times($1, $2)', [room, [early, late]]);
+  await as(dana, 'select vote_room_times($1, $2)', [room, [late]]);
+  await as(ben, 'select vote_room_times($1, $2)', [room, [early]]);
+  const page = await visit(token);
+  assert.match(page.html, /Welche Zeiten passen dir/);
+  assert.match(page.html, new RegExp(`value="${late.slice(0, 19)}`));
+  assert.match((await reply(token, 'Mia', 'in')).html, /Tipp mindestens eine Zeit an/);
+  const mia = await reply(token, 'Mia', 'in', '', [late]);
+  const leo = await reply(token, 'Leo', 'in', '', [early]);
+  assert.match((await visit(token, mia.cookie)).html, /Danke, Mia.*Cem legt die Zeit fest/s);
+  const votes = await as(cem, `select starts_at, count(*)::int as votes from room_time_votes where room_id = $1 group by 1 order by 1`, [room]);
+  assert.deepEqual(votes.map((row) => row.votes), [3, 3]);
+
+  await assert.rejects(as(dana, 'select pick_room_time($1, $2)', [room, late]), /Room not found/);
+  await assert.rejects(as(cem, 'select pick_room_time($1, $2)', [room, inHours(30)]), /offered times/);
+  await as(cem, 'select pick_room_time($1, $2)', [room, late]);
+  const [set] = await as(dana, 'select starts_at, ends_at from rooms where id = $1', [room]);
+  assert.deepEqual([set.starts_at.toISOString(), set.ends_at - set.starts_at], [late, 2 * 3600000]);
+  assert.deepEqual((await as(ben, 'select profile_id from room_members where room_id = $1 order by 1', [room])).map((row) => row.profile_id), [cem, dana]);
+  assert.deepEqual(await as(cem, 'select name, answer from room_guests where room_id = $1 order by name', [room]), [{ name: 'Leo', answer: 'no' }, { name: 'Mia', answer: 'in' }]);
+  assert.equal((await asServer('select 1 from room_times where room_id = $1', [room])).length, 0);
+
+  await assert.rejects(as(ben, 'select vote_room_times($1, $2)', [room, [early]]), /Time is set/);
+  assert.match((await reply(token, 'Leo', 'in', leo.cookie, [early])).html, /hat die Zeit inzwischen festgelegt/);
+  assert.equal((await reply(token, 'Leo', 'in', leo.cookie, [late])).status, 303);
+  await asServer('delete from friendships where id = $1', [friendship]);
+});
+
+test('people in the room share a list, and nobody takes what someone else brings', async () => {
+  const room = await openRoom(cem, 'Picknick', [dana]);
+  const token = await makeLink(cem, room);
+  await assert.rejects(as(dana, 'select add_room_item($1, $2)', [room, 'Decke']), /Room not found/);
+  await as(dana, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, dana]);
+  await as(dana, 'select add_room_item($1, $2)', [room, ' Decke ']);
+  await as(cem, 'select add_room_item($1, $2)', [room, 'Saft <b>']);
+  await assert.rejects(as(cem, 'select add_room_item($1, $2)', [room, '   ']), /room_items_name_check/);
+  const items = Object.fromEntries((await as(cem, 'select id, name from room_items where room_id = $1', [room])).map((item) => [item.name, item.id]));
+  const [blanket, juice] = [items.Decke, items['Saft <b>']];
+
+  await as(dana, 'select bring_room_item($1, true)', [blanket]);
+  for (const call of ['select bring_room_item($1, true)', 'select bring_room_item($1, false)', 'select remove_room_item($1)']) await assert.rejects(as(cem, call, [blanket]), /Item is taken/);
+  for (const call of ['select bring_room_item($1, true)', 'select remove_room_item($1)']) await assert.rejects(as(anna, call, [juice]), /Item is taken/);
+  await assert.rejects(as(cem, 'update room_items set profile_id = $1', [cem]), /permission denied/);
+
+  assert.doesNotMatch((await visit(token)).html, /Decke/);
+  const { cookie } = await reply(token, 'Mia', 'in');
+  assert.match((await visit(token, cookie)).html, /Decke.*Dana.*Saft &#60;b&#62;.*Bring ich/s);
+  assert.equal((await send(token, cookie, { item: juice, bring: 'yes' })).status, 303);
+  assert.match((await visit(token, cookie)).html, /Doch nicht/);
+  await assert.rejects(as(cem, 'select bring_room_item($1, true)', [juice]), /Item is taken/);
+  await send(token, cookie, { item: blanket, bring: 'yes' });
+  assert.deepEqual(await as(cem, 'select profile_id from room_items where id = $1', [blanket]), [{ profile_id: dana }]);
+
+  await reply(token, 'Mia', 'no', cookie);
+  await as(dana, 'delete from room_members where room_id = $1 and profile_id = $2', [room, dana]);
+  assert.equal((await asServer('select 1 from room_items where room_id = $1 and profile_id is null and guest_id is null', [room])).length, 2);
+  await as(cem, 'select remove_room_item($1)', [blanket]);
+  for (let count = 1; count < 30; count += 1) await as(cem, 'select add_room_item($1, $2)', [room, `Sache ${count}`]);
+  await assert.rejects(as(cem, 'select add_room_item($1, $2)', [room, 'Zu viel']), /Too many items/);
+});
+
+test('everyone says for themselves that they are on the way', async () => {
+  const room = await openRoom(cem, 'Gleich', [dana]);
+  await as(dana, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, dana]);
+  await as(dana, `update room_members set progress = 'on_the_way' where room_id = $1`, [room]);
+  assert.deepEqual(await as(cem, 'select profile_id, progress from room_members where room_id = $1 order by 1', [room]), [{ profile_id: cem, progress: null }, { profile_id: dana, progress: 'on_the_way' }]);
+  await assert.rejects(as(dana, `update room_members set progress = 'zuhause' where room_id = $1`, [room]), /progress_check/);
+
+  const token = await makeLink(cem, room);
+  assert.equal((await send(token, '', { progress: 'there' })).status, 422);
+  const { cookie } = await reply(token, 'Mia', 'later');
+  assert.match((await visit(token, cookie)).html, /Ich geh los/);
+  assert.equal((await send(token, cookie, { progress: 'on_the_way' })).status, 303);
+  assert.match((await visit(token, cookie)).html, /Ich bin da/);
+  assert.deepEqual(await as(dana, 'select name, progress from room_guests where room_id = $1', [room]), [{ name: 'Mia', progress: 'on_the_way' }]);
+  await asServer(`update rooms set location_mode = 'online' where id = $1`, [room]);
+  assert.doesNotMatch((await visit(token, cookie)).html, /Ich bin da/);
+});
+
 test('after deleting the account no row of that person is left', async () => {
   const room = await openRoom(dana, 'Letzter Raum');
   await as(cem, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, cem]);
@@ -299,6 +395,9 @@ test('after deleting the account no row of that person is left', async () => {
   await as(dana, `select report_person($1, 'other')`, [cem]);
   await as(dana, `select id from publish_availability_atomic(now() + interval '3 hours')`);
   await as(dana, 'select get_or_create_friend_link()');
+  await as(dana, 'select add_room_item($1, $2)', [room, 'Kuchen']);
+  await as(dana, 'select bring_room_item((select id from room_items where room_id = $1), true)', [room]);
+  await openVote(dana, 'Letzte Wahl', [inHours(5), inHours(9)], [cem]);
   await assert.rejects(as(null, 'select delete_account()'), /permission denied/);
   await as(dana, 'select delete_account()');
 

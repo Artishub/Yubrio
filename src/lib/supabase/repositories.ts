@@ -2,12 +2,12 @@ import { roomDraftSchema } from '@/lib/validation/room';
 import { supabase } from '@/lib/supabase/client';
 import { roomCreationPolicy } from '@/config/policies';
 import { Platform } from 'react-native';
-import { Availability, Circle, FriendRequest, Message, Person, ReportReason, Room, RoomDraft } from '@/types';
+import { Availability, Circle, FriendRequest, Message, Person, Progress, ReportReason, Room, RoomDraft } from '@/types';
 import { activityColors, ActivityType } from '@/design/tokens';
 import { profileNameSchema } from '@/lib/validation/profile';
 
 const personColumns = 'id, display_name, figure';
-const roomColumns = `*, room_members(profile_id, arrival_at, profiles(${personColumns})), room_guests(id, name, answer)`;
+const roomColumns = `*, room_members(profile_id, arrival_at, progress, profiles(${personColumns})), room_guests(id, name, answer, progress), room_times(starts_at, room_time_votes(profile_id, guest_id)), room_items(id, name, profile_id, guest_id, created_at), room_audiences(profile_id), room_invites(invitee_id)`;
 
 function toPerson(row: any): Person {
   return { id: row.id, name: row.display_name, figure: row.figure ?? undefined };
@@ -15,6 +15,8 @@ function toPerson(row: any): Person {
 
 function toRoom(row: any, viewerId?: string): Room {
   const members: any[] = row.room_members ?? [];
+  const people: string[] = members.map((member) => member.profile_id);
+  const asked: string[] = [...(row.room_audiences ?? []).map((audience: any) => audience.profile_id), ...(row.room_invites ?? []).map((invite: any) => invite.invitee_id)];
   return {
     id: row.id,
     activity: Object.hasOwn(activityColors, row.activity) ? row.activity as ActivityType : 'custom',
@@ -22,11 +24,15 @@ function toRoom(row: any, viewerId?: string): Room {
     startsAt: new Date(row.starts_at).getTime(),
     endAt: new Date(row.ends_at).getTime(),
     creatorId: row.creator_id,
-    people: members.map((member) => member.profile_id),
+    people,
     participantDetails: members.flatMap((member) => member.profiles ? [toPerson(member.profiles)] : []),
     guests: row.room_guests ?? [],
     joined: members.some((member) => member.profile_id === viewerId),
     arrivalByPerson: Object.fromEntries(members.flatMap((member) => member.arrival_at ? [[member.profile_id, new Date(member.arrival_at).getTime()]] : [])),
+    progressByPerson: Object.fromEntries(members.flatMap((member) => member.progress ? [[member.profile_id, member.progress]] : [])),
+    times: (row.room_times ?? []).map((time: any) => ({ startsAt: new Date(time.starts_at).getTime(), votes: time.room_time_votes.map((vote: any) => vote.profile_id ?? vote.guest_id) })).sort((a: any, b: any) => a.startsAt - b.startsAt),
+    items: [...(row.room_items ?? [])].sort((a: any, b: any) => a.created_at.localeCompare(b.created_at)).map((item: any) => ({ id: item.id, name: item.name, by: item.profile_id ?? item.guest_id ?? undefined })),
+    asked: [...new Set(asked)].filter((id) => id && !people.includes(id)),
     locationMode: row.location_mode,
     placeName: row.place_name ?? undefined,
     onlineDetails: row.online_details ?? undefined,
@@ -144,29 +150,59 @@ export async function deleteCircle(circleId: string) {
 }
 
 export async function createRoom(draft: RoomDraft) {
-  const parsed = roomDraftSchema.parse({ ...draft, startsAt: new Date(draft.startsAt), endsAt: new Date(draft.endAt), audience: draft.audience === 'everyone' ? 'friends' : draft.audience });
-  const user = await getSessionUser();
-  if (!user) throw new Error('You need to sign in before opening a room.');
-  const durationHours = (parsed.endsAt.getTime() - parsed.startsAt.getTime()) / (60 * 60 * 1000);
-  if (durationHours > roomCreationPolicy.maxDurationHours) throw new Error('Rooms can last up to 24 hours.');
-  const { data, error } = await supabase.rpc('create_room_atomic', {
+  const last = Math.max(...draft.times);
+  roomDraftSchema.parse({ ...draft, startsAt: new Date(last), endsAt: new Date(last + draft.length), audience: draft.audience === 'everyone' ? 'friends' : draft.audience });
+  if (draft.length > roomCreationPolicy.maxDurationHours * 60 * 60 * 1000) throw new Error('Rooms can last up to 24 hours.');
+  const shared = {
     p_activity: draft.activity,
     p_title: draft.title,
-    p_starts_at: parsed.startsAt.toISOString(),
-    p_ends_at: parsed.endsAt.toISOString(),
     p_location_mode: draft.locationMode,
     p_place_name: draft.placeName ?? null,
     p_online_details: draft.onlineDetails ?? null,
-    p_chat_enabled: true,
-    p_participants_can_invite: true,
     p_audience_kind: draft.audience,
-    p_circle_ids: [],
     p_profile_ids: draft.audience === 'people' ? draft.profileIds : [],
-  });
+  };
+  const { data, error } = draft.times.length > 1
+    ? await supabase.rpc('create_room_with_times', { ...shared, p_times: draft.times.map((time) => new Date(time).toISOString()), p_length: `${draft.length / 1000} seconds` })
+    : await supabase.rpc('create_room_atomic', { ...shared, p_starts_at: new Date(last).toISOString(), p_ends_at: new Date(last + draft.length).toISOString(), p_chat_enabled: true, p_participants_can_invite: true, p_circle_ids: [] });
   if (error) throw error;
   const room = (Array.isArray(data) ? data[0] : data) as { id: string } | null;
   if (!room?.id) throw new Error('Couldn’t create that room.');
   return room;
+}
+
+/** Says yes to the room and which of its times suit. */
+export async function voteRoomTimes(roomId: string, times: number[]) {
+  const { error } = await supabase.rpc('vote_room_times', { p_room_id: roomId, p_times: times.map((time) => new Date(time).toISOString()) });
+  if (error) throw error;
+}
+
+export async function pickRoomTime(roomId: string, startsAt: number) {
+  const { error } = await supabase.rpc('pick_room_time', { p_room_id: roomId, p_starts_at: new Date(startsAt).toISOString() });
+  if (error) throw error;
+}
+
+export async function setRoomProgress(roomId: string, progress: Progress | null) {
+  const user = await getSessionUser();
+  if (!user) throw new Error('You need to sign in before setting out.');
+  const { error } = await supabase.from('room_members').update({ progress }).eq('room_id', roomId).eq('profile_id', user.id);
+  if (error) throw error;
+}
+
+export async function addRoomItem(roomId: string, name: string) {
+  const { data, error } = await supabase.rpc('add_room_item', { p_room_id: roomId, p_name: name });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function bringRoomItem(itemId: string, bring: boolean) {
+  const { error } = await supabase.rpc('bring_room_item', { p_item_id: itemId, p_bring: bring });
+  if (error) throw error;
+}
+
+export async function removeRoomItem(itemId: string) {
+  const { error } = await supabase.rpc('remove_room_item', { p_item_id: itemId });
+  if (error) throw error;
 }
 
 export async function joinRoom(roomId: string, arrivalAt?: Date) {

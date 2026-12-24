@@ -6,21 +6,21 @@ Today, Friends, plus button, Plans, Me. The plus button opens a new meetup on to
 
 ## Today
 
-Yubi says the one thing that matters now, with the answers right below. The order: an open question from a friend → a friend who is free (first someone who wants the same as you) → your own free time → nothing to do. “Not now” moves on to the next one and is remembered only on this device; nobody is told. Below: who is free right now, and the next meetup.
+Yubi says the one thing that matters now, with the answers right below. The order: an open question from a friend → a friend who is free (first someone who wants the same as you) → your own meetup where votes came in and the time is still open → your own free time → nothing to do. “Not now” moves on to the next one and is remembered only on this device; nobody is told. Below: who is free right now, and the next meetup.
 
 Without friends, Yubi suggests inviting some, or creating a meetup and sending the link.
 
 ## New meetup
 
-Plus → what → who → when → “It’s out!” → the meetup. Coming from a friend who is free, that friend and what they want are already chosen. Groups are shortcuts that tick several people. Without friends, the last screen offers the link instead. If saving fails, everything stays filled in.
+Plus → what → who → when → “It’s out!” → the meetup. Coming from a friend who is free, that friend and what they want are already chosen. Groups are shortcuts that tick several people. Without friends, the last screen offers the link instead. Tapping several times lets everyone vote. If saving fails, everything stays filled in.
 
 ## Answering
 
-Today or Plans → “I’m in” → “You’re in!” → the meetup. Meetups you said “not now” to stay under “Maybe later” in Plans until they end.
+Today or Plans → “I’m in” → “You’re in!” → the meetup. If the time is still open: “See the times” → tap what suits → “Works for me” → the creator sets the time. Meetups you said “not now” to stay under “Maybe later” in Plans until they end.
 
 ## In a meetup
 
-Who is in, then one line each for: chat, coming later, bringing friends, sending the link (creator only), not coming after all. A meetup that is over can only be read.
+Who is in, then one line each for: chat, things to bring, coming later, bringing friends, sending the link (creator only), not coming after all. From two hours before, the big button is “I’m leaving now”, then “I’m here”, and the river shows who is where. A meetup that is over can only be read.
 
 ## Answer without the app
 

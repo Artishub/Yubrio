@@ -1,6 +1,6 @@
 # Yubrio: Was ist, was fehlt, wie weiter
 
-Stand 24.12.2026. Das neue Aussehen mit Yubi ist in die App eingebaut, siehe [Schritt 1](#schritt-1-eingebaut-24122026). Seit der ersten Fassung sind Paket 1 (Datenbank) und Paket 2 (Link und Antwort im Browser) fertig gebaut, der Entwurf für den Startbildschirm ist überarbeitet, und die Teile aus Paket 4 bis 7, die kein neues Aussehen brauchen, sind vorgezogen.
+Stand 24.12.2026. Das neue Aussehen mit Yubi ist in die App eingebaut, siehe [Schritt 1](#schritt-1-eingebaut-24122026), ebenso Zeiten abstimmen, Unterwegs und Mitbringen, siehe [Schritt 2](#schritt-2-eingebaut-24122026). Seit der ersten Fassung sind Paket 1 (Datenbank) und Paket 2 (Link und Antwort im Browser) fertig gebaut, der Entwurf für den Startbildschirm ist überarbeitet, und die Teile aus Paket 4 bis 7, die kein neues Aussehen brauchen, sind vorgezogen.
 
 **So lese ich Aussagen:** *gesehen* (in der laufenden App), *gemessen* (Test mit Ergebnis), *recherchiert* (mit Link), *vermutet* (meine Einschätzung). „Nur über Suche“ heißt: Die Quelle selbst war von hier nicht abrufbar, ich kenne nur die Suchzusammenfassung. Das gilt für alle Links zu supabase.com und expo.dev.
 
@@ -91,7 +91,7 @@ Es fehlen noch: Freundeslink öffnet die App (braucht die Domain), Datenschutzse
 
 Damit es bei echten Leuten läuft, fehlen noch:
 
-1. Migrationen `0014`, `0015` und `0016` im Supabase-Projekt einspielen, bevor die neue App-Version läuft. Ohne `0015` lädt die Startseite im Online-Modus nicht, ohne `0016` gehen Entfernen, Blockieren, Melden und Konto löschen nicht.
+1. Migrationen `0014` bis `0018` der Reihe nach im Supabase-Projekt einspielen, bevor die neue App-Version und die Website laufen. Ohne sie lädt online nichts. `0014` löscht beendete Treffen samt Chat endgültig.
 2. Die Website auf Vercel veröffentlichen, mit den beiden Supabase-Variablen. Die Adresse als `EXPO_PUBLIC_PUBLIC_URL` in den App-Build geben. Eine eigene Domain ist für den Test nicht nötig, die kostenlose Vercel-Adresse reicht.
 3. Impressum und Datenschutzhinweis auf der Antwortseite, bevor Fremde sie öffnen. Dafür brauche ich deine Angaben.
 4. Ein Weg, wie die Testgruppen die App bekommen, und Anmelde-Mails, die bei ihnen ankommen (W15). Wer nur antwortet, braucht beides nicht.
@@ -489,7 +489,7 @@ Gezählt auf dem ersten Bildschirm (Texte und Bilder zusammen, 390 × 800): Heut
 **Reihenfolge beim Einbauen**
 
 1. ✔ Neues Aussehen für Heute, Freunde, Plus, Treffen und Ich, mit dem, was die Datenbank schon kann. Dazu Figuren.
-2. Zeiten abstimmen, Unterwegs, Mitbringen.
+2. ✔ Zeiten abstimmen, Unterwegs, Mitbringen.
 3. Ring, Album, Wochen, Yubis Schrank.
 4. Mitteilungen und geheime Wahl.
 5. Widget, nach dem ersten Release.
@@ -520,12 +520,38 @@ Alle Seiten sind neu, auch [dunkel](bilder/schritt1-dunkel.jpg) und auf Englisch
 
 **Nicht getestet:** echtes iPhone und Android, also Animationen, Tastatur, Haptik, Kamera, VoiceOver und große Schrift. Dazu das echte Supabase und Live-Aktualisierung zwischen zwei Geräten.
 
+### Schritt 2 eingebaut (24.12.2026)
+
+![Schritt 2](bilder/schritt2.jpg)
+
+**Neu**
+
+- **Zeiten abstimmen:** Wer mehrere Zeiten antippt, lässt die anderen abstimmen. Festlegen kann nur, wer gefragt hat, und sieht vorher, wer dann nicht kann. Wer nicht kann, ist raus und wird in der App mit der festen Zeit nochmal gefragt.
+- **Unterwegs:** ab zwei Stunden vorher „Ich geh los“, dann „Ich bin da“. Die Figuren schwimmen durch den Fluss. Kein Standort, alles zurücknehmbar.
+- **Mitbringen:** eine gemeinsame Liste. Antippen heißt „bring ich mit“. Was jemand anders mitbringt, kann man nicht wegnehmen.
+- **Ohne App:** Alle drei Dinge gehen auch auf der Antwortseite im Browser, dort winkt jetzt Yubi.
+- Wer Leute namentlich gefragt hat, sieht jetzt, wer noch nicht geantwortet hat.
+- Yubi ist neu gezeichnet.
+
+**Anders als im Entwurf**
+
+- „Die beste gewinnt“ passiert nicht von selbst. Yubi schlägt sie vor, festgelegt wird mit einem Tipp. Sonst stünde eine Zeit fest, von der niemand etwas erfährt, solange es keine Mitteilungen gibt.
+- Bei Online-Treffen gibt es weder Unterwegs noch Mitbringen.
+
+**Bekannte Grenze:** Ohne Mitteilungen (Schritt 4) erfahren die anderen die feste Zeit erst, wenn sie die App oder den Link öffnen. Für Abstimmungen fällt das mehr auf als vorher.
+
+**Vor dem Update der App und der Website** muss Migration `0018_times_progress_items.sql` eingespielt sein, nach 0014 bis 0017.
+
+**Gemessen** (Web-Version, Demo und lokale Test-Datenbank): 31 automatische Tests, davon 19 gegen eine Postgres-Datenbank mit allen Migrationen. Dazu sieben erfundene Personen und zwei Gäste ohne App, auch mit abgebrochener Verbindung und wenn zwei gleichzeitig dasselbe wollen. Alle Abläufe aus Schritt 1 nochmal. 320 und 393 Pixel, hell und dunkel, Deutsch und Englisch. Kontrast mindestens 4,5, jede Tippfläche mindestens 44 Pixel. Das Programm für iPhone lässt sich bündeln.
+
+**Nicht getestet:** echtes iPhone und Android, VoiceOver, große Schrift, das echte Supabase, Live-Aktualisierung zwischen zwei Geräten und die Antwortseite auf dem echten Vercel.
+
 ### Funktionen, an die du vielleicht nicht gedacht hast
 
 | Idee | Warum | Wann |
 |---|---|---|
 | Antwort vom Sperrbildschirm | Ein Tipp statt App öffnen | 1.0 |
-| „Bin unterwegs“, „10 Minuten später“ | Die drei Sätze, die man sowieso schreibt | 1.0 |
+| „Bin unterwegs“, „10 Minuten später“ | Die drei Sätze, die man sowieso schreibt | 1.0 ✔ |
 | Balken als Widget | Grund, täglich hinzuschauen, ohne Mitteilungen zu nerven | 1.1 |
 | „Nochmal?“ am Tag danach | Aus einem Treffen werden zwei, gleiche Leute, ein Tipp | 1.1 |
 | „Nur zeigen, wenn die anderen auch Zeit haben“ | Niemand steht sichtbar allein da | 1.1, als Versuch |

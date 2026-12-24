@@ -2,13 +2,16 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const {
   audienceIncludes,
+  bestTime,
   canInviteToRoom,
+  canSetOut,
   daysAway,
   filterInvitableFriendIds,
   freeUntilRange,
   isRoomActive,
   isRoomInArchive,
   isWithinMaxDuration,
+  openTimes,
   parseLink,
   suggestStartTimes,
 } = require('../.test-build/rules.js');
@@ -82,4 +85,22 @@ test('only real links count as links', () => {
   assert.equal(parseLink(' https://meet.example.com/a '), 'https://meet.example.com/a');
   assert.equal(parseLink('discord.gg/abc'), 'https://discord.gg/abc');
   for (const text of ['', 'Café Mitte', 'Hauptstr. 5', 'Tor 3/4', 'javascript:alert(1)', 'https://a b']) assert.equal(parseLink(text), null);
+});
+
+test('the time with the most votes wins, and the earlier one when two are even', () => {
+  const time = (startsAt, ...votes) => ({ startsAt, votes });
+  assert.equal(bestTime([time(3, 'a', 'b'), time(1, 'a'), time(2, 'c', 'd')]).startsAt, 2);
+  assert.equal(bestTime([time(2), time(1)]).startsAt, 1);
+  const room = { startsAt: 10 * hour, endAt: 12 * hour, times: [time(1 * hour), time(10 * hour)] };
+  assert.deepEqual(openTimes(room, 2 * hour).length, 2);
+  assert.deepEqual(openTimes(room, 3 * hour).map((item) => item.startsAt), [10 * hour]);
+});
+
+test('setting out is offered from two hours before until the end, but not online or while voting', () => {
+  const room = { startsAt: 10 * hour, endAt: 12 * hour, times: [], locationMode: 'undecided' };
+  assert.equal(canSetOut(room, 8 * hour - 1), false);
+  assert.equal(canSetOut(room, 8 * hour), true);
+  assert.equal(canSetOut(room, 12 * hour), false);
+  assert.equal(canSetOut({ ...room, locationMode: 'online' }, 9 * hour), false);
+  assert.equal(canSetOut({ ...room, times: [{}] }, 9 * hour), false);
 });

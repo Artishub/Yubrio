@@ -8,6 +8,7 @@ const icons = {
   plans: (color: string, second: string) => <><Rect x="3" y="5" width="26" height="24" rx="6" fill={color} /><Path d="M3 11a6 6 0 0 1 6-6h14a6 6 0 0 1 6 6v2H3Z" fill={second} /><Path d="M10 2.5v5M22 2.5v5" stroke={second} strokeWidth="3.5" strokeLinecap="round" /><Path d="M10.5 21l4 3.8 7-7.6" fill="none" stroke={fixed.white} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></>,
   plus: (color: string) => <Path d="M16 6v20M6 16h20" stroke={color} strokeWidth="5" strokeLinecap="round" />,
   minus: (color: string) => <Path d="M6 16h20" stroke={color} strokeWidth="5" strokeLinecap="round" />,
+  check: (color: string) => <Path d="M7 17 13.5 23.5 25 10" stroke={color} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" fill="none" />,
   close: (color: string) => <Path d="M8 8 24 24M24 8 8 24" stroke={color} strokeWidth="4" strokeLinecap="round" />,
   back: (color: string) => <Path d="M20 6 10 16 20 26" stroke={color} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />,
   forward: (color: string) => <Path d="M12 6 22 16 12 26" stroke={color} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none" />,

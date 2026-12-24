@@ -60,7 +60,7 @@ With Supabase configured, the app uses passwordless email sign-in and hydrates a
 
 ## Room links
 
-Friends without the app answer a room link in the browser. This needs Supabase with migration `0015_room_links.sql` and the website on Vercel, with these environment variables:
+Friends without the app answer a room link in the browser. This needs Supabase with all migrations up to `0018_times_progress_items.sql` and the website on Vercel, with these environment variables:
 
 - `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`, as in `.env`
 - `EXPO_PUBLIC_PUBLIC_URL` in the app build: the address of that website, for example `https://your-project.vercel.app`
