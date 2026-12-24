@@ -531,7 +531,7 @@ Alle Seiten sind neu, auch [dunkel](bilder/schritt1-dunkel.jpg) und auf Englisch
 - **Mitbringen:** eine gemeinsame Liste. Antippen heißt „bring ich mit“. Was jemand anders mitbringt, kann man nicht wegnehmen.
 - **Ohne App:** Alle drei Dinge gehen auch auf der Antwortseite im Browser, dort winkt jetzt Yubi.
 - Wer Leute namentlich gefragt hat, sieht jetzt, wer noch nicht geantwortet hat.
-- Yubi ist neu gezeichnet: schlanker, mit großem Kopf, weichen Verläufen und ohne Schnurrhaare und Tuch.
+- Yubi ist neu gezeichnet: schlanker, mit großem Kopf, richtigen Beinen und Pfoten, ohne Tuch. Gesichter, Symbole, Wasser und Himmel haben jetzt dasselbe weiche Licht wie Yubi.
 
 ![Yubi in allen Posen](bilder/yubi-posen.jpg)
 

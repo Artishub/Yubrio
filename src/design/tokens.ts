@@ -21,7 +21,7 @@ export function useColors() { return useDark() ? dark : light; }
 /** The same in light and dark. */
 export const fixed = {
   white: '#FFFFFF', ink: '#23263A', inkSoft: '#4E546E', night: '#1C2A5E', wordmark: '#173A8C', whiteEdge: 'rgba(0, 0, 0, 0.18)', glass: 'rgba(255, 255, 255, 0.14)',
-  backdrop: 'rgba(13, 20, 48, 0.5)', sun: '#FFAE1A', coral: '#FF7A5C', treeGreen: '#1FB27A', treeGreenDark: '#0F7F54',
+  backdrop: 'rgba(13, 20, 48, 0.5)', sun: '#FFAE1A', sunlight: '#FFD76A', moon: '#FFF1C9', coral: '#FF7A5C', treeGreen: '#1FB27A', treeGreenDark: '#0F7F54',
   celebrate: '#12805A', sent: '#3B5BFF', confetti: ['#FFC93C', '#FFFFFF', '#FF7A5C', '#7FE3C4', '#FFB3D0'],
 };
 

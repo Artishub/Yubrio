@@ -5,13 +5,14 @@ The approved draft is `docs/neustart/yubi.html`; Yubi has been redrawn since. Va
 ## Rules for every screen
 
 - One question or one moment at a time. The most likely answer is one big button, everything else is quieter.
+- One light for everything drawn: it comes from the top left. Yubi, figures and activity icons have a lighter top and a darker bottom, never a flat fill next to a soft one. Buttons, tabs and arrows stay flat.
 - Lots of white, few boxes. Lists are lines, not cards. Color belongs to activities, figures and Yubi, not to surfaces.
 - No small print. If a screen needs an explanation, change the screen.
 - The app follows the light or dark setting of the device.
 
 ## Yubi
 
-Yubi the otter speaks on Today and shows up in empty, waiting and good moments (`src/components/otter.tsx`). Five poses: wave, cheer, think, and on the back in the water: float (awake) and sleep. Two otters in the water, holding paws, stand for friends (`OtterPair`); the second one has golden fur. Yubi is slim, with a big head, a light face that runs down into the belly, dark feet and soft gradients instead of outlines. No whiskers, fur lines or clothes: small details only make the drawing restless. Only a raised paw and the feet in the water show their pads. Everything stays inside the drawing’s viewBox, because Android cuts off the rest. `public/yubi.svg` is a copy of the waving pose for the answer page; change both together. Yubi says short, friendly, true sentences, never makes anyone feel guilty and never promises something the app does not do, such as a notification.
+Yubi the otter speaks on Today and shows up in empty, waiting and good moments (`src/components/otter.tsx`). Five poses: wave, cheer, think, and on the back in the water: float (awake) and sleep. Two otters in the water, holding paws, stand for friends (`OtterPair`); the second one has golden fur. Yubi is slim, with a big head, a light face that runs down into the belly, dark feet and soft gradients instead of outlines. No whisker lines, fur lines or clothes: small details only make the drawing restless. Only a raised paw and the feet in the water show their pads. Everything stays inside the drawing’s viewBox, because Android cuts off the rest. `public/yubi.svg` is a copy of the waving pose for the answer page; change both together. Yubi says short, friendly, true sentences, never makes anyone feel guilty and never promises something the app does not do, such as a notification.
 
 ## Figures
 
@@ -33,7 +34,7 @@ Nunito in three weights, sizes in `type`. Titles 28, body 17, small 14. No capit
 
 ## Motion
 
-Water, Yubi’s blinking and waving, a falling handful of confetti, buttons that press down. Nothing moves when the device asks for reduced motion.
+Water, one slow cloud, Yubi’s blinking and waving, a falling handful of confetti, buttons that press down. Nothing moves when the device asks for reduced motion.
 
 ## Accessibility
 
