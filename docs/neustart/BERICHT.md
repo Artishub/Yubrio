@@ -467,6 +467,15 @@ Haus, Balken und gemalte Tische sind verworfen. Der schlichte Entwurf nach dem P
 
 **Heute** zeigt höchstens drei Dinge nacheinander. Danach sagt Yubi: „Alles erledigt. Handy weg, bis nachher!“
 
+**Ruhigere Fassung:** Die erste ausgebaute Fassung war zu voll. Jetzt gilt:
+
+- Jede Seite hat eine Hauptsache. Alles andere fällt weg oder liegt einen Tipp tiefer (Chat, Mitbringen, Yubis Schrank).
+- Jede Person hat höchstens eine Zusatzangabe: auf Heute die Uhrzeit, bei Freunde den Ring, beim Fragen den grünen Punkt.
+- Freunde und Treffen sind geteilt: Leute oder Gruppen, Geplant oder Album.
+- Seitenrand 24, zwischen Abschnitten 32. Kräftige Farbe nur für Knöpfe, Yubi und die Feier danach. Treffen sind blass gefärbt.
+
+Gezählt auf dem ersten Bildschirm (Texte und Bilder zusammen, 390 × 800): Heute 50 → 38, Freunde 55 → 38, Treffen 41 → 22, ein Treffen 48 → 22, Ich 35 → 22.
+
 **Aufbau:** Heute, Freunde, Plus, Treffen (geplant und Album), Ich. Dazu erster Start, Sperrbildschirm mit Mitteilung und Widget, dunkel, leer und ruhig.
 
 **Was dagegen spricht**
@@ -485,7 +494,7 @@ Haus, Balken und gemalte Tische sind verworfen. Der schlichte Entwurf nach dem P
 4. Mitteilungen und geheime Wahl.
 5. Widget, nach dem ersten Release.
 
-**Gemessen:** sechs Abläufe durchgeklickt ohne Fehler, 320 bis 1280 Pixel ohne seitliches Überstehen, geprüfte Textfarben mit Kontrast ab 4,9. **Nicht getestet:** echtes iPhone, VoiceOver, große Schrift, sehr viele Freunde.
+**Gemessen:** sechs Abläufe durchgeklickt ohne Fehler, 320 bis 1280 Pixel ohne seitliches Überstehen. Kontrast auf zehn Seiten hell und dunkel, überall mindestens 4,5 (ohne Text auf Farbverläufen und gesperrte Knöpfe). **Nicht getestet:** echtes iPhone, VoiceOver, große Schrift, sehr viele Freunde.
 
 ### Funktionen, an die du vielleicht nicht gedacht hast
 
