@@ -1,6 +1,6 @@
 # Design system
 
-The approved draft is `docs/neustart/yubi.html`. Values live in `src/design/tokens.ts`, texts in `src/design/copy.ts` (German and English, chosen by the device). Never write raw colors, sizes or sentences into a screen.
+The approved draft is `docs/neustart/yubi.html`; Yubi has been redrawn since. Values live in `src/design/tokens.ts`, texts in `src/design/copy.ts` (German and English, chosen by the device). Never write raw colors, sizes or sentences into a screen.
 
 ## Rules for every screen
 
@@ -11,7 +11,7 @@ The approved draft is `docs/neustart/yubi.html`. Values live in `src/design/toke
 
 ## Yubi
 
-Yubi the otter speaks on Today and shows up in empty, waiting and good moments (`src/components/otter.tsx`). Five poses: wave, cheer, think, and on the back in the water: float (awake) and sleep. Two otters seen from above, holding paws, stand for friends (`OtterPair`). Paws and feet are dark, only a raised paw shows its pads. Everything stays inside the drawing’s viewBox, because Android cuts off the rest. `public/yubi.svg` is a copy of the waving pose for the answer page; change both together. Yubi says short, friendly, true sentences, never makes anyone feel guilty and never promises something the app does not do, such as a notification.
+Yubi the otter speaks on Today and shows up in empty, waiting and good moments (`src/components/otter.tsx`). Five poses: wave, cheer, think, and on the back in the water: float (awake) and sleep. Two otters in the water, holding paws, stand for friends (`OtterPair`); the second one has golden fur. Yubi is slim, with a big head, a light face that runs down into the belly, dark feet and soft gradients instead of outlines. No whiskers, fur lines or clothes: small details only make the drawing restless. Only a raised paw and the feet in the water show their pads. Everything stays inside the drawing’s viewBox, because Android cuts off the rest. `public/yubi.svg` is a copy of the waving pose for the answer page; change both together. Yubi says short, friendly, true sentences, never makes anyone feel guilty and never promises something the app does not do, such as a notification.
 
 ## Figures
 
