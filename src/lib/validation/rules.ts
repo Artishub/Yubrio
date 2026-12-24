@@ -89,6 +89,14 @@ export function parseLink(value: string) {
   return /^[\w-]+(\.[\w-]+)*\.[a-z]{2,}\/\S*$/i.test(text) ? `https://${text}` : null;
 }
 
+/** Where a notification leads. Only pages of the app, never an address from outside. */
+export function notificationTarget(data: Record<string, unknown> | undefined): { page: 'room'; room: string } | { page: 'friends' | 'today' } | null {
+  const { kind, room } = data ?? {};
+  if (typeof room === 'string') return /^[0-9a-f-]{36}$/i.test(room) ? { page: 'room', room } : null;
+  if (kind === 'friend') return { page: 'friends' };
+  return kind === 'free' ? { page: 'today' } : null;
+}
+
 function toMilliseconds(value: number | Date) {
   return value instanceof Date ? value.getTime() : value;
 }

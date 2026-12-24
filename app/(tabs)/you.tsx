@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Face } from '@/components/figure';
+import { NotificationsSheet, usePushStatus } from '@/components/notifications-sheet';
 import { Sheet } from '@/components/sheet';
 import { Button, ErrorText, Field, Page, Row, tap, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
@@ -20,9 +21,10 @@ export default function YouScreen() {
   const colors = useColors();
   const { me, remoteActive } = useDemo();
   const { session, signOut } = useAuth();
-  const [sheet, setSheet] = useState<'name' | 'blocked' | 'delete' | null>(null);
+  const [sheet, setSheet] = useState<'name' | 'push' | 'blocked' | 'delete' | null>(null);
   const [failed, setFailed] = useState(false);
   const blocked = useQuery({ queryKey: ['blocked-people'], queryFn: fetchBlockedPeople, enabled: remoteActive, staleTime: 60_000 });
+  const push = usePushStatus(remoteActive);
   const leave = async () => { setFailed(false); try { await signOut(); } catch { setFailed(true); } };
   const close = () => setSheet(null);
 
@@ -30,6 +32,7 @@ export default function YouScreen() {
     <Pressable accessibilityRole="button" accessibilityLabel={copy.profile.figure} onPress={() => { tap(); router.push('/figure'); }} style={styles.self}><Face person={me} size={138} /><YText kind="title" center style={styles.name}>{displayName(me.name)}</YText><YText kind="heading" center color={colors.blueText}>{copy.profile.figure}</YText></Pressable>
     <View>
       <Row first title={copy.profile.name} onPress={() => setSheet('name')} />
+      {push !== 'unavailable' ? <Row title={copy.push.title} detail={push === 'on' ? copy.push.on : copy.push.off} onPress={() => setSheet('push')} /> : null}
       {blocked.data?.length ? <Row title={copy.profile.blocked} onPress={() => setSheet('blocked')} /> : null}
       {session ? <Row title={copy.profile.signOut} onPress={() => void leave()} /> : null}
       {session ? <Row title={copy.profile.remove} onPress={() => setSheet('delete')} /> : null}
@@ -37,6 +40,7 @@ export default function YouScreen() {
     <ErrorText>{failed ? copy.failed : ''}</ErrorText>
   </Page>
   {sheet === 'name' ? <NameSheet onClose={close} /> : null}
+  {sheet === 'push' ? <NotificationsSheet onClose={close} /> : null}
   {sheet === 'blocked' ? <BlockedSheet people={blocked.data ?? []} onUnblock={async (person) => { await unblockPerson(person.id); await blocked.refetch(); }} onClose={close} /> : null}
   {sheet === 'delete' ? <DeleteSheet onClose={close} /> : null}</>;
 }

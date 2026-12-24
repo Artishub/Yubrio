@@ -1,8 +1,7 @@
 import { roomDraftSchema } from '@/lib/validation/room';
 import { supabase } from '@/lib/supabase/client';
 import { roomCreationPolicy } from '@/config/policies';
-import { Platform } from 'react-native';
-import { Availability, Circle, FriendRequest, Message, Person, Progress, ReportReason, Room, RoomDraft } from '@/types';
+import { Availability, Circle, FriendRequest, Message, NotificationSettings, Person, Progress, ReportReason, Room, RoomDraft } from '@/types';
 import { activityColors, ActivityType } from '@/design/tokens';
 import { profileNameSchema } from '@/lib/validation/profile';
 
@@ -291,10 +290,27 @@ export async function fetchRoomMessages(roomId: string): Promise<Message[]> {
   return (data ?? []).map((row: any) => ({ id: row.id, body: row.body, author: row.profiles ? toPerson(row.profiles) : { id: row.author_id, name: '' } })).reverse();
 }
 
-export async function persistPushToken(token: string) {
+export async function savePushToken(token: string, platform: string, language: string, timeZone: string) {
+  const { error } = await supabase.rpc('save_push_token', { p_token: token, p_platform: platform, p_locale: language, p_time_zone: timeZone });
+  if (error) throw error;
+}
+
+export async function deletePushToken(token: string) {
+  const { error } = await supabase.from('push_tokens').delete().eq('token', token);
+  if (error) throw error;
+}
+
+/** Nothing saved yet means everything is on. */
+export async function fetchNotificationSettings(): Promise<NotificationSettings> {
+  const { data, error } = await supabase.from('notification_settings').select('plans, free, reminders').maybeSingle();
+  if (error) throw error;
+  return data ?? { plans: true, free: true, reminders: true };
+}
+
+export async function saveNotificationSettings(settings: NotificationSettings) {
   const user = await getSessionUser();
   if (!user) return;
-  const { error } = await supabase.from('push_tokens').upsert({ profile_id: user.id, token, platform: Platform.OS }, { onConflict: 'token' });
+  const { error } = await supabase.from('notification_settings').upsert({ profile_id: user.id, ...settings });
   if (error) throw error;
 }
 

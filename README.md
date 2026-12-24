@@ -67,6 +67,10 @@ Friends without the app answer a room link in the browser. This needs Supabase w
 
 The local demo has no room links.
 
+## Notifications
+
+See `docs/NOTIFICATIONS.md` for what is sent and the steps before it works on phones.
+
 ## Checks
 
 ```bash

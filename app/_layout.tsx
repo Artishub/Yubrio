@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
-import type { NotificationResponse } from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -16,8 +15,8 @@ import { AuthProvider, useAuth } from '@/stores/auth-store';
 import { AuthScreen } from '@/components/auth-screen';
 import { takeFriendLink } from '@/lib/friend-link';
 import { NameScreen } from '@/components/name-screen';
-import { registerForPushNotificationsAsync } from '@/lib/notifications/register';
-import { persistPushToken } from '@/lib/supabase/repositories';
+import { connectDevice } from '@/lib/notifications/device';
+import { useNotificationTaps } from '@/lib/notifications/taps';
 import { locale } from '@/design/copy';
 import { useColors } from '@/design/tokens';
 
@@ -44,24 +43,8 @@ function RootNavigator({ ready }: { ready: boolean }) {
     if (!remoteActive || needsName) return;
     void takeFriendLink().then((handle) => { if (handle) router.push({ pathname: '/add/[handle]', params: { handle } }); });
   }, [needsName, remoteActive, router]);
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-    let cancelled = false;
-    let subscription: { remove: () => void } | undefined;
-    void import('expo-notifications').then((notifications) => {
-      if (cancelled) return;
-      const openFromNotification = (response: NotificationResponse) => { const route = response.notification.request.content.data?.route; if (typeof route === 'string') router.push(route as any); };
-      subscription = notifications.addNotificationResponseReceivedListener(openFromNotification);
-      void notifications.getLastNotificationResponseAsync().then((response) => { if (!cancelled && response) openFromNotification(response); });
-    });
-    return () => { cancelled = true; subscription?.remove(); };
-  }, [router]);
-  useEffect(() => {
-    if (Platform.OS === 'web' || demoMode || !session) return;
-    let cancelled = false;
-    void registerForPushNotificationsAsync({ requestPermission: false }).then((token) => { if (!cancelled && token) void persistPushToken(token).catch(() => undefined); }).catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [demoMode, session]);
+  useNotificationTaps();
+  useEffect(() => { if (remoteActive) void connectDevice().catch(() => undefined); }, [remoteActive]);
   const publicRoute = pathname === '/auth/callback' || pathname.startsWith('/add/');
   if (starting) return <View style={{ flex: 1, backgroundColor: colors.page }} />;
   if (!demoMode && !session && !publicRoute) return <AuthScreen />;

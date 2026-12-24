@@ -11,6 +11,7 @@ const {
   isRoomActive,
   isRoomInArchive,
   isWithinMaxDuration,
+  notificationTarget,
   openTimes,
   parseLink,
   suggestStartTimes,
@@ -103,4 +104,12 @@ test('setting out is offered from two hours before until the end, but not online
   assert.equal(canSetOut(room, 12 * hour), false);
   assert.equal(canSetOut({ ...room, locationMode: 'online' }, 9 * hour), false);
   assert.equal(canSetOut({ ...room, times: [{}] }, 9 * hour), false);
+});
+
+test('a tapped notification only leads to rooms, friends and Today', () => {
+  const room = '00000000-0000-0000-0000-0000000000aa';
+  assert.deepEqual(notificationTarget({ kind: 'ask', room }), { page: 'room', room });
+  assert.deepEqual(notificationTarget({ kind: 'friend' }), { page: 'friends' });
+  assert.deepEqual(notificationTarget({ kind: 'free' }), { page: 'today' });
+  for (const data of [undefined, {}, { route: '/you' }, { kind: 'x' }, { kind: 'ask', room: '../../you' }, { kind: 'friend', room: 'https://example.com' }]) assert.equal(notificationTarget(data), null);
 });

@@ -108,7 +108,7 @@ function RoomPage({ room, justJoined, onBack }: { room: Room; justJoined: boolea
 
   const creator = displayName([...people, ...others].find((person) => person.id === room.creatorId)?.name ?? '');
   const moments = { in: [copy.room.inTitle, copy.room.inText(creator)], voted: [copy.room.votedTitle, copy.room.votedText(creator)], set: [copy.room.isSet, copy.room.isSetText(inSentence(room.startsAt, now))] };
-  if (celebrating) return <Celebration color={fixed.celebrate} title={moments[celebrating][0]} text={moments[celebrating][1]} footer={<Button kind="white" label={copy.next} onPress={() => { setCelebrating(null); router.setParams({ joined: undefined }); }} />} />;
+  if (celebrating) return <Celebration color={fixed.celebrate} title={moments[celebrating][0]} text={moments[celebrating][1]} offer={remoteActive ? copy.push.offerChanges : undefined} footer={<Button kind="white" label={copy.next} onPress={() => { setCelebrating(null); router.setParams({ joined: undefined }); }} />} />;
   const yes = voting ? <Button key="in" kind="green" label={busy ? copy.busy : copy.room.suits} disabled={busy || !chosen.length} onPress={answer} /> : <Button key="in" kind="green" label={busy ? copy.busy : copy.home.join} disabled={busy} onPress={answer} />;
   const footer = over ? null
     : !room.joined ? dismissed.includes(room.id) ? yes : <ButtonPair>{[yes, <Button key="not" kind="outline" label={copy.notNow} disabled={busy} onPress={() => { dismiss(room.id); onBack(); }} />]}</ButtonPair>

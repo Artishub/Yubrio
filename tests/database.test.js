@@ -33,7 +33,7 @@ const send = async (token, cookie, fields) => {
 const reply = (token, name, answer, cookie = '', times = []) => send(token, cookie, [['name', name], ['answer', answer], ...times.map((time) => ['time', time])]);
 const makeLink = async (person, room) => (await as(person, `insert into room_links (room_id, time_zone) values ($1, 'Europe/Berlin') returning token`, [room]))[0].token;
 
-// What Supabase provides before the first migration runs. pg_cron is replaced by a table that records the jobs.
+// What Supabase provides before the first migration runs. pg_cron and pg_net are replaced by tables that record the jobs and requests.
 const supabaseBase = `
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth; create schema cron;
@@ -41,6 +41,11 @@ const supabaseBase = `
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create table cron.job (jobname text primary key, schedule text, command text);
   create function cron.schedule(text, text, text) returns bigint language sql as $$ insert into cron.job values ($1, $2, $3) returning 1::bigint $$;
+  create schema net;
+  create table net.sent (id bigserial, url text, body jsonb);
+  create table net._http_response (id bigint, status_code int, content text);
+  create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{"Content-Type": "application/json"}', timeout_milliseconds int default 5000)
+    returns bigint language sql as $$ insert into net.sent (url, body) values (url, body) returning id $$;
   grant usage on schema auth, public to anon, authenticated, service_role;
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
   alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
@@ -60,7 +65,7 @@ before(async () => {
   db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(supabaseBase);
   for (const file of fs.readdirSync(migrations).sort()) {
-    await db.exec(fs.readFileSync(path.join(migrations, file), 'utf8').replace(/create extension if not exists pg_cron[^;]*;/, ''));
+    await db.exec(fs.readFileSync(path.join(migrations, file), 'utf8').replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/, ''));
   }
   for (const [person, name] of [[anna, 'Anna'], [ben, 'Ben'], [cem, 'Cem'], [dana, 'Dana']]) {
     await db.query('insert into auth.users values ($1, $2)', [person, `${name}@example.com`]);
@@ -184,7 +189,7 @@ test('a report keeps the message, and nobody can read reports through the app', 
   assert.deepEqual(await asServer('select reason, message from reports'), [{ reason: 'threat', message: 'gemein' }]);
   await assert.rejects(as(cem, 'select * from reports'), /permission denied/);
   await asServer(`update reports set created_at = now() - interval '91 days'`);
-  await db.exec((await asServer('select command from cron.job'))[0].command);
+  await db.exec((await asServer(`select command from cron.job where jobname = 'delete-expired'`))[0].command);
   assert.equal((await asServer('select 1 from reports')).length, 0);
 });
 
@@ -210,7 +215,7 @@ test('ended rooms and free time are deleted after 24 hours, everything else stay
   const current = (await asServer('select 1 from rooms where ends_at > now()')).length;
 
   await assert.rejects(as(anna, 'select private.delete_expired()'), /permission denied/);
-  const jobs = await asServer('select command from cron.job');
+  const jobs = await asServer(`select command from cron.job where jobname = 'delete-expired'`);
   assert.equal(jobs.length, 1);
   await db.exec(jobs[0].command);
 
@@ -413,4 +418,178 @@ test('every table has row-level security and no rule compares a column with itse
   assert.deepEqual(await asServer(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`), []);
   const rules = await asServer(`select policyname, coalesce(qual, '') || ' ' || coalesce(with_check, '') as rule from pg_policies where schemaname = 'public'`);
   assert.deepEqual(rules.filter(({ rule }) => /\b(\w+\.\w+) = \1\b/.test(rule)).map(({ policyname }) => policyname), []);
+});
+
+// Push notifications: what the database handed to Expo since the last look.
+const [eva, finn, gina, hugo] = [6, 7, 8, 9].map(id);
+const token = (name) => `ExponentPushToken[${name}]`;
+const device = (person, name, locale = 'de', zone = 'Europe/Berlin') => as(person, 'select save_push_token($1, $2, $3, $4)', [token(name), 'ios', locale, zone]);
+const pushed = async () => (await asServer('delete from net.sent returning body')).flatMap((row) => row.body);
+const lines = (messages) => messages.map(({ to, title, body }) => `${to.slice(18, -1)}: ${title} | ${body}`).sort();
+const forgetPushes = async () => { await asServer('delete from net.sent'); await asServer('delete from private.sent_pushes'); };
+const ask = async (person, title, start, onlyFor) => (await as(person,
+  `select id from create_room_atomic('coffee', $1, $4::timestamptz, $4::timestamptz + interval '2 hours', 'in_person', 'Am See', null, true, true, $2, '{}', $3)`,
+  [title, onlyFor ? 'people' : 'everyone', onlyFor ?? [], start]))[0].id;
+const days = (count, hour) => { const date = new Date(); date.setUTCDate(date.getUTCDate() + count); date.setUTCHours(hour, 0, 0, 0); return date; };
+// The same words the database should find, worked out here on its own, whatever time the tests run.
+const when = (date, german = true) => {
+  const zone = { timeZone: german ? 'Europe/Berlin' : 'America/New_York' };
+  const midnight = (value) => Date.parse(value.toLocaleDateString('en-CA', zone));
+  const away = (midnight(date) - midnight(new Date())) / 86_400_000;
+  const weekday = date.toLocaleDateString(german ? 'de-DE' : 'en-US', { ...zone, weekday: 'long' });
+  if (german) return `${away === 0 ? '' : away === 1 ? 'morgen ' : `am ${weekday} `}um ${date.toLocaleTimeString('de-DE', { ...zone, hour: 'numeric', minute: '2-digit' })}`;
+  return `${away === 0 ? '' : away === 1 ? 'tomorrow ' : `on ${weekday} `}at ${date.toLocaleTimeString('en-US', { ...zone, hour: 'numeric' })}`;
+};
+
+test('friends hear about a new room in their own language and time, and nobody else does', async () => {
+  for (const [person, name] of [[eva, 'Eva'], [finn, 'Finn'], [gina, 'Gina'], [hugo, 'Hugo']]) {
+    await asServer('insert into auth.users values ($1, $2)', [person, `${name}@example.com`]);
+    await asServer('insert into profiles (id, display_name, initials) values ($1, $2, $3)', [person, name, name[0]]);
+  }
+  await asServer(`insert into friendships (requester_id, addressee_id, status) values ($1, $2, 'accepted')`, [eva, finn]);
+  await device(eva, 'eva'); await device(finn, 'finn'); await device(finn, 'finn-tablet', 'en-US', 'America/New_York'); await device(hugo, 'hugo');
+  await forgetPushes();
+  const start = days(1, 17);
+  const room = await ask(eva, 'Auf ein Bier', start);
+  const messages = await pushed();
+  assert.deepEqual(lines(messages), [
+    `finn-tablet: Eva asks | Auf ein Bier ${when(start, false)}?`,
+    `finn: Eva fragt | Auf ein Bier ${when(start)}?`,
+  ]);
+  assert.deepEqual(messages[0].data, { kind: 'ask', room });
+  assert.equal(messages[0].categoryId, 'ask');
+  assert.ok(messages[0].ttl > 3600);
+  assert.ok(!JSON.stringify(messages).includes('Am See'), 'the place is only for people who are in');
+
+  await as(finn, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, finn]);
+  assert.deepEqual(lines(await pushed()), [`eva: Finn ist dabei | Auf ein Bier ${when(start)}`]);
+  await as(finn, 'delete from room_members where room_id = $1 and profile_id = $2', [room, finn]);
+  assert.deepEqual(lines(await pushed()), [`eva: Finn kann doch nicht | Auf ein Bier ${when(start)}`]);
+  await as(finn, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, finn]);
+  await pushed();
+  await asServer('delete from rooms where id = $1', [room]);
+  assert.deepEqual(await pushed(), [], 'a deleted room tells nobody that somebody left');
+});
+
+test('only the people who were asked hear about it', async () => {
+  await asServer(`insert into friendships (requester_id, addressee_id, status) values ($1, $2, 'accepted')`, [eva, hugo]);
+  await forgetPushes();
+  await ask(eva, 'Nur wir', days(1, 17), [hugo]);
+  assert.deepEqual((await pushed()).map((message) => message.to), [token('hugo')]);
+});
+
+test('an open vote asks for times, and the chosen time reaches everybody who voted', async () => {
+  await forgetPushes();
+  const [early, late] = [days(2, 17), days(3, 17)];
+  const [{ id: room }] = await as(eva, `select id from create_room_with_times('food', 'Pizza', $1, interval '2 hours', 'undecided', null, null, 'everyone', '{}')`, [[early, late]]);
+  const asked = await pushed();
+  assert.ok(lines(asked).includes('finn: Eva fragt | Pizza? Sag, wann du kannst.'));
+  assert.ok(asked.every((message) => !('categoryId' in message)), 'one button cannot answer a vote');
+  await as(finn, 'select vote_room_times($1, $2)', [room, [early]]);
+  await as(hugo, 'select vote_room_times($1, $2)', [room, [late]]);
+  await as(hugo, 'select vote_room_times($1, $2)', [room, [early, late]]);
+  await as(finn, 'select vote_room_times($1, $2)', [room, [late]]);
+  await as(finn, 'select vote_room_times($1, $2)', [room, [early]]);
+  assert.deepEqual(lines(await pushed()), ['eva: Finn hat abgestimmt | Pizza', 'eva: Hugo hat abgestimmt | Pizza']);
+  const link = await makeLink(eva, room);
+  await reply(link, 'Mia', 'in', '', [late.toISOString()]);
+  assert.deepEqual(lines(await pushed()), ['eva: Mia hat abgestimmt | Pizza']);
+  await as(eva, 'select pick_room_time($1, $2)', [room, late]);
+  const told = lines(await pushed());
+  assert.ok(told.includes(`hugo: Die Zeit steht | Pizza ${when(late)}`));
+  assert.ok(told.includes(`finn: Eva fragt | Pizza ${when(late)}?`));
+  assert.ok(!told.some((line) => line.startsWith('eva')), 'the creator chose it and knows');
+});
+
+test('answers from the browser reach the creator', async () => {
+  const room = await ask(eva, 'Kaffee', days(1, 17), [hugo]);
+  await forgetPushes();
+  const link = await makeLink(eva, room);
+  const { cookie } = await reply(link, 'Mia', 'no');
+  assert.deepEqual(await pushed(), []);
+  await reply(link, 'Mia', 'later', cookie);
+  await reply(link, 'Mia', 'in', cookie);
+  await reply(link, 'Mia', 'no', cookie);
+  assert.deepEqual((await pushed()).map((message) => message.title), ['Mia ist dabei', 'Mia kann doch nicht']);
+});
+
+test('free friends are mentioned once in two hours, and only to those who may see it', async () => {
+  await as(eva, 'delete from availability where profile_id = $1', [eva]);
+  await forgetPushes();
+  const free = (person, onlyFor) => as(person, `select publish_availability_atomic(now() + interval '3 hours', $1, '{}', $2)`, [onlyFor ? 'people' : 'everyone', onlyFor ?? []]);
+  await free(eva, [hugo]);
+  const messages = await pushed();
+  assert.deepEqual(messages.map((message) => [message.to, message.title]), [[token('hugo'), 'Eva hat Zeit']]);
+  assert.match(messages[0].body, /^Lust auf was\? Bis (morgen )?\d+:\d\d$/);
+  await as(eva, 'delete from availability where profile_id = $1', [eva]);
+  await free(eva);
+  assert.deepEqual((await pushed()).map((message) => message.title), ['Eva hat Zeit', 'Eva is free'], 'only Finn, on both devices');
+});
+
+test('switches and blocks are respected, and nobody can be flooded', async () => {
+  await forgetPushes();
+  await as(finn, 'insert into notification_settings (plans, free, reminders) values (false, true, true)');
+  await ask(eva, 'Leise', days(1, 17), [finn]);
+  assert.deepEqual(await pushed(), []);
+  await as(finn, 'update notification_settings set plans = true');
+  const room = await ask(eva, 'Laut', days(1, 17), [finn]);
+  assert.equal((await pushed()).length, 2);
+  for (let index = 0; index < 40; index += 1) {
+    await as(finn, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, finn]);
+    await as(finn, 'delete from room_members where room_id = $1 and profile_id = $2', [room, finn]);
+  }
+  assert.equal((await pushed()).length, 30);
+  await forgetPushes();
+  await asServer('insert into blocks (blocker_id, blocked_id) values ($1, $2)', [finn, eva]);
+  await ask(eva, 'Blockiert', days(1, 17), [finn]);
+  assert.deepEqual(await pushed(), []);
+  await asServer('delete from blocks');
+  assert.deepEqual(await as(eva, 'select * from notification_settings'), []);
+  await assert.rejects(as(eva, 'insert into notification_settings (profile_id, plans) values ($1, false)', [finn]));
+});
+
+test('a friend request reaches the other person', async () => {
+  await forgetPushes();
+  await asServer('delete from friendships where (requester_id, addressee_id) in (($1, $2), ($2, $1))', [finn, hugo]);
+  await asServer(`insert into friendships (requester_id, addressee_id) values ($1, $2)`, [finn, hugo]);
+  assert.deepEqual(lines(await pushed()), ['hugo: Finn möchte mit dir befreundet sein | Tipp hier, um zu antworten.']);
+});
+
+test('an hour before, everybody who is in is reminded once', async () => {
+  const room = await ask(eva, 'Kino', new Date(Date.now() + 50 * 60_000), [hugo]);
+  await as(hugo, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, hugo]);
+  await forgetPushes();
+  await asServer('select private.push_soon()');
+  assert.deepEqual(await pushed(), [], 'it was only made up now');
+  await asServer(`update rooms set created_at = now() - interval '5 hours' where id = $1`, [room]);
+  await asServer('select private.push_soon()');
+  const messages = await pushed();
+  assert.deepEqual(messages.map((message) => message.to).sort(), [token('eva'), token('hugo')]);
+  assert.ok(messages.every((message) => message.title === 'Bald geht’s los' && message.body.endsWith(', Am See')));
+  await asServer('select private.push_soon()');
+  assert.deepEqual(await pushed(), []);
+});
+
+test('a device belongs to whoever signed in last, stays private and is forgotten when it is gone', async () => {
+  await device(gina, 'hugo');
+  assert.deepEqual(await as(hugo, 'select token from push_tokens'), []);
+  assert.deepEqual(await as(gina, 'select token from push_tokens'), [{ token: token('hugo') }]);
+  await assert.rejects(as(gina, 'insert into push_tokens (profile_id, token, platform) values ($1, $2, $3)', [hugo, token('x'), 'ios']));
+  await assert.rejects(as(gina, 'select save_push_token($1, $2, $3, $4)', ['https://example.com', 'ios', 'de', 'UTC']), /Not a device/);
+  await assert.rejects(as(null, 'select save_push_token($1, $2, $3, $4)', [token('x'), 'ios', 'de', 'UTC']));
+  await assert.rejects(as(gina, `select private.push('friend', array[$1::uuid], $2)`, [eva, gina]));
+  await device(gina, 'hugo', 'fr', 'Mond/Krater');
+  assert.deepEqual(await asServer('select locale, time_zone from push_tokens where token = $1', [token('hugo')]), [{ locale: 'en', time_zone: 'UTC' }]);
+  await asServer(`insert into net._http_response values (1, 200, $1), (2, 500, 'DeviceNotRegistered'), (3, 200, '{"data":[{"status":"ok"}]}')`, [JSON.stringify({ data: [{ status: 'ok', id: '1' }, { status: 'error', message: `"${token('hugo')}" is not a registered push notification recipient`, details: { error: 'DeviceNotRegistered' } }] })]);
+  await asServer(`update push_tokens set used_at = now() - interval '91 days' where token = $1`, [token('finn-tablet')]);
+  await asServer('select private.forget_devices()');
+  assert.deepEqual((await asServer('select token from push_tokens order by token')).map((row) => row.token), [token('eva'), token('finn')]);
+});
+
+test('a notification that cannot be sent does not undo anything', async () => {
+  await asServer('alter table net.sent rename to sent_away');
+  try {
+    const room = await ask(eva, 'Trotzdem', days(1, 17), [finn]);
+    assert.equal((await as(finn, 'select id from rooms where id = $1', [room])).length, 1);
+  } finally { await asServer('alter table net.sent_away rename to sent'); }
 });

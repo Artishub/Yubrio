@@ -1,7 +1,32 @@
 # Notifications
 
-Nothing sends notifications yet. That is why no text in the app may promise one, and why there are no switches for them. They come as a step of their own, see `docs/neustart/BERICHT.md`.
+Only for things that need an answer or change a plan. No reminders to open the app, no advertising, nothing about single chat messages.
 
-What is prepared: `src/lib/notifications/register.ts` returns the Expo push token on a physical device, `app/_layout.tsx` stores it in `push_tokens` if permission was already given, and a tap on a notification opens the `route` it carries, such as `/room/[id]`. Expo push tokens need a build that is linked to an EAS project; web and Expo Go do not have one.
+## What is sent
 
-When they come: only for things that need an answer or change a plan (“Max asks: a beer at 6:30 PM?”, “Drinks moved to 18:30.”), grouped where possible, with a switch per kind, asked for at a moment that explains why. No reminders to open the app.
+| Kind | To whom | Switch |
+|---|---|---|
+| `ask`: “Max asks: Drinks at 6:30 PM?” | whoever is asked or invited, and whoever cannot make the time that was chosen | Plans and requests |
+| `in`, `voted`, `out`: someone answers, votes or drops out | the creator of the room, also for answers from the browser | Plans and requests |
+| `set`: the time is set | everybody who can make it | Plans and requests |
+| `friend`: a friend request | the person who is asked | Plans and requests |
+| `free`: a friend is free | friends who may see it, at most one in two hours | Someone is free |
+| `soon`: an hour before | everybody who is in, unless the room was made less than two hours before it starts | Starting soon |
+
+People who blocked each other hear nothing about each other. Nobody gets more than 30 a day because of the same person. The place is only mentioned to people who are in.
+
+## How it works
+
+- Migration `0019_push_notifications.sql`: triggers call `private.push`, which hands the messages to Expo with `pg_net` after the change is saved. A notification that cannot be sent never undoes the change. The texts (German, English) are in `private.push_text`, because no app runs at that moment. `pg_cron` runs `private.push_soon` every five minutes and `private.forget_devices` every hour.
+- `src/lib/notifications/device.ts` connects the phone, `taps.ts` opens what a tapped notification is about. It only knows rooms, friends and Today, never an address from outside. The button “I’m in” opens the app and answers right away.
+- Yubi offers notifications once, on the page after the first question or the first yes. Whoever says no finds them under Me. The web and the demo have none, so nothing about them is shown there.
+- A phone belongs to the account that signed in last. Signing out removes it.
+- Names and titles pass through Expo and Apple or Google. That belongs in the privacy page.
+
+## Before it works on phones
+
+1. Run migration `0019_push_notifications.sql`, after 0014 to 0018.
+2. `npx eas-cli@latest init` links the app to an Expo project and writes the project id into `app.json`.
+3. iPhone: a paid Apple developer account. `npx eas-cli@latest credentials` creates the key for notifications.
+4. Android: a Firebase project, its `google-services.json` and its service account key, see the Expo guide on FCM credentials.
+5. A new build. Expo Go and simulators receive nothing.

@@ -33,3 +33,6 @@ export type Availability = { id: string; personId: string; expiresAt: number; no
 export type Circle = { id: string; name: string; memberIds: string[] };
 export type ReportReason = 'harassment' | 'threat' | 'spam' | 'other';
 export type FriendRequest = { id: string; direction: 'incoming' | 'outgoing'; person: Person };
+
+/** What people want to hear about. */
+export type NotificationSettings = { plans: boolean; free: boolean; reminders: boolean };

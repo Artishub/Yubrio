@@ -2,7 +2,7 @@
 
 ## Core tables
 
-`profiles`, `friendships`, `friend_links`, `circles`, `circle_members`, `availability`, `availability_audiences`, `rooms`, `room_audiences`, `room_members`, `room_invites`, `room_links`, `room_guests`, `room_times`, `room_time_votes`, `room_items`, `room_suggestions`, `room_messages`, `availability_conversations`, `availability_messages`, `blocks`, `reports`, `games`, `user_game_profiles`, `push_tokens`, `notifications`.
+`profiles`, `friendships`, `friend_links`, `circles`, `circle_members`, `availability`, `availability_audiences`, `rooms`, `room_audiences`, `room_members`, `room_invites`, `room_links`, `room_guests`, `room_times`, `room_time_votes`, `room_items`, `room_suggestions`, `room_messages`, `availability_conversations`, `availability_messages`, `blocks`, `reports`, `games`, `user_game_profiles`, `push_tokens`, `notification_settings`, `notifications`.
 
 Use UUID primary keys, `created_at`/`updated_at`, server-owned timestamps, and unique constraints for reciprocal friendships, room membership, and availability conversation pairs. Store room start/end explicitly; validate end-start ≤ 24h.
 
@@ -21,7 +21,7 @@ Use UUID primary keys, `created_at`/`updated_at`, server-owned timestamps, and u
 - Room links: only the room creator can read, create and delete the link; the token always comes from the database. Room guests (people who answered through the link): readable by everyone who can view the room, deletable only by the creator, never writable directly. The hash of the browser key is not readable by anyone.
 - Room times, votes and items: readable by everyone who can view the room, written only through `create_room_with_times`, `vote_room_times`, `pick_room_time` (creator only), `add_room_item`, `bring_room_item` and `remove_room_item`. These are `SECURITY DEFINER` and check the caller themselves.
 - Without an account, only `resolve_friend_link`, `open_room_link`, `answer_room_link`, `set_guest_progress` and `bring_guest_item` are callable. All need the token, and the room functions do nothing for ended or turned-off links. `open_room_link` leaves out place, names and the list until the caller has said yes. The last two also need the browser key of someone who said yes.
-- Push tokens/notifications: current user only.
+- Push tokens: people read and delete their own; saving goes through `save_push_token`, which moves a phone to the account that signed in last. Notification settings: own row only, without a row everything is on. `private.sent_pushes` remembers for seven days who was told what, without texts, and is not readable by anyone. The table `notifications` is unused.
 - Friend links: direct table access is revoked; the signed-in owner creates a token and a narrow resolver returns only name and figure. Direct friendship inserts/updates are revoked; requests go through `request_friend_by_link`, and incoming requests are handled by `respond_to_friend_request`, which accepts or deletes them.
 
 Complex audience checks use private, narrowly scoped database helpers so private circle membership is not exposed through nested API reads. Document policies beside migrations and test them with an authenticated and unauthorized role. Never rely on client-side filtering.

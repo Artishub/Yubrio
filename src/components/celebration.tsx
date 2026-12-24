@@ -1,14 +1,20 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Otter } from '@/components/otter';
-import { YText } from '@/components/ui';
+import { Button, YText } from '@/components/ui';
+import { copy } from '@/design/copy';
 import { fixed, maxWidth, spacing } from '@/design/tokens';
+import { connectDevice, declinePush, mayOfferPush } from '@/lib/notifications/device';
 
-/** Takes the place of a whole page for one good moment. The confetti falls once. */
-export function Celebration({ color, title, text, footer }: { color: string; title: string; text: string; footer: React.ReactNode }) {
+/** Takes the place of a whole page for one good moment. The confetti falls once. `offer` is Yubi's question whether to send notifications, asked only if nobody answered it before. */
+export function Celebration({ color, title, text, offer, footer }: { color: string; title: string; text: string; offer?: string; footer: React.ReactNode }) {
+  const [offering, setOffering] = useState(false);
+  const canOffer = Boolean(offer);
+  useEffect(() => { if (canOffer) void mayOfferPush().then(setOffering).catch(() => undefined); }, [canOffer]);
+  const answer = (yes: boolean) => { setOffering(false); void (yes ? connectDevice(true) : declinePush()).catch(() => undefined); };
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const still = useReducedMotion();
@@ -22,9 +28,9 @@ export function Celebration({ color, title, text, footer }: { color: string; tit
     <ScrollView contentContainerStyle={styles.content}>
       <Animated.View style={still ? undefined : { animationName: { from: { transform: [{ translateY: 60 }, { scale: 0.5 }] }, '65%': { transform: [{ translateY: -6 }, { scale: 1.06 }] }, to: { transform: [{ translateY: 0 }, { scale: 1 }] } }, animationDuration: '550ms', animationTimingFunction: 'ease-out' }}><Otter pose="cheer" size={240} /></Animated.View>
       <YText kind="celebrate" center color={fixed.white} style={styles.title}>{title}</YText>
-      <YText kind="strong" center color={fixed.white}>{text}</YText>
+      <YText kind="strong" center color={fixed.white}>{offering ? offer : text}</YText>
     </ScrollView>
-    <View style={styles.footer}>{footer}</View>
+    <View style={styles.footer}>{offering ? <><Button kind="white" label={copy.push.yes} onPress={() => answer(true)} /><Button kind="glass" label={copy.push.no} onPress={() => answer(false)} /></> : footer}</View>
   </View>;
 }
 

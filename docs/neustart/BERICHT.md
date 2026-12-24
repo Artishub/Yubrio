@@ -552,6 +552,21 @@ W14 ist erledigt: Das App-Symbol zeigt Yubis Kopf im Wasser, mit eigener Fassung
 
 **Nicht getestet:** echtes iPhone und Android, VoiceOver, große Schrift, das echte Supabase, Live-Aktualisierung zwischen zwei Geräten und die Antwortseite auf dem echten Vercel.
 
+### Schritt 4, erster Teil: Mitteilungen (24.12.2026)
+
+![Mitteilungen](bilder/mitteilungen.jpg)
+
+Vorgezogen, weil Einladungen und Abstimmungen ohne sie liegen bleiben. Die geheime Wahl fehlt noch.
+
+- **Wann:** jemand fragt dich, antwortet, sagt ab oder legt die Zeit fest, eine Freundschaftsanfrage, ein Freund hat Zeit (höchstens alle zwei Stunden) und eine Stunde vor dem Treffen. Nicht bei Chat-Nachrichten.
+- **Knopf „Bin dabei“** direkt an der Mitteilung. Er öffnet die App und sagt sofort zu. Ganz ohne App zu öffnen wäre auf dem iPhone unzuverlässig, wenn die App vorher geschlossen war.
+- **Gefragt wird einmal**, nach der ersten eigenen Frage oder der ersten Zusage. Drei Schalter unter „Ich“.
+- **Behoben:** K4 bis auf die Einrichtung unten, dazu die beiden Verdachtsfälle zu Mitteilungen: Das Handy gehört jetzt immer zum zuletzt angemeldeten Konto, und angetippte Mitteilungen öffnen nur noch Treffen, Freunde oder Heute.
+
+**Gemessen:** zehn neue Datenbank-Tests und 19 Prüfungen in der App mit einem nachgestellten Handy, auch ohne Netz, mit geschlossener App und mit verweigerter Erlaubnis. **Nicht getestet:** Zustellung über Expo und Apple, echtes `pg_net`, echte Handys.
+
+**Damit sie auf Handys ankommen,** braucht es Migration `0019_push_notifications.sql`, ein Expo-Projekt, ein Apple-Entwicklerkonto und für Android ein Firebase-Projekt. Die Schritte stehen in `docs/NOTIFICATIONS.md`. Ohne sie läuft die App weiter wie bisher und zeigt nichts von Mitteilungen.
+
 ### Funktionen, an die du vielleicht nicht gedacht hast
 
 | Idee | Warum | Wann |
