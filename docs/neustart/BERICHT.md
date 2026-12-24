@@ -535,6 +535,10 @@ Alle Seiten sind neu, auch [dunkel](bilder/schritt1-dunkel.jpg) und auf Englisch
 
 ![Yubi in allen Posen](bilder/yubi-posen.jpg)
 
+W14 ist erledigt: Das App-Symbol zeigt Yubis Kopf im Wasser, mit eigener Fassung für dunkel, getönt und Android. Beim Start winkt Yubi auf Blau. Geprüft in den erzeugten iPhone- und Android-Projekten, noch nicht auf einem echten Handy.
+
+![App-Symbol und Startbild](bilder/symbol.jpg)
+
 **Anders als im Entwurf**
 
 - „Die beste gewinnt“ passiert nicht von selbst. Yubi schlägt sie vor, festgelegt wird mit einem Tipp. Sonst stünde eine Zeit fest, von der niemand etwas erfährt, solange es keine Mitteilungen gibt.

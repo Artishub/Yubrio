@@ -7,6 +7,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
     "locales": {
       "de": { "ios": { "NSCameraUsageDescription": "Mit der Kamera scannst du den Code von Freunden." } }
     },
@@ -16,15 +17,21 @@
       "expo-updates",
       "expo-notifications",
       ["expo-camera", { "cameraPermission": "Allow Yubrio to use your camera to add friends." }],
+      ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 200, "backgroundColor": "#3B5BFF", "dark": { "backgroundColor": "#1C2A5E" } }],
       "expo-asset",
       "expo-font"
     ],
     "ios": {
+      "icon": { "light": "./assets/icon.png", "dark": "./assets/icon-dark.png", "tinted": "./assets/icon-tinted.png" },
       "supportsTablet": true,
       "bundleIdentifier": "com.yubrio.app"
     },
     "android": {
+      "adaptiveIcon": { "foregroundImage": "./assets/android-foreground.png", "backgroundImage": "./assets/android-background.png", "monochromeImage": "./assets/android-monochrome.png" },
       "package": "com.yubrio.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
     }
   }
 }

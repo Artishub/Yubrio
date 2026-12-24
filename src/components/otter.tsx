@@ -57,9 +57,9 @@ const brows = { open: 'M-63-32Q-53-41-42-38M42-38Q53-41 63-32', up: 'M-63-30Q-53
 function Head({ paint, eyes, mouth }: Part & { eyes: Eyes; mouth: Mouth }) {
   return <>
     {[-1, 1].map((side) => <G key={side} transform={`scale(${side} 1) translate(83 -45) rotate(28)`}><Ellipse cx="0" cy="0" rx="16.5" ry="19" fill={paint('ear')} /><Ellipse cx="-1" cy="3" rx="9" ry="11.5" fill="#E39A7D" /><Ellipse cx="-1.5" cy="-0.5" rx="9" ry="9.5" fill="#7A4125" opacity={0.25} /></G>)}
-    <Path d="M0-80C47-80 80-56 90-20 94-4 102 8 102 28 102 57 66 73 35 77 23 82-23 82-35 77-66 73-102 57-102 28-102 8-94-4-90-20-80-56-47-80 0-80Z" fill={paint('head')} />
+    <Path d="M0-80C47-80 80-56 90-20 94-4 102 8 102 28 102 60 58 80 0 80S-102 60-102 28C-102 8-94-4-90-20-80-56-47-80 0-80Z" fill={paint('head')} />
     <G transform="rotate(-14 -26 -52)"><Ellipse cx="-26" cy="-52" rx="44" ry="20" fill={paint('shine')} /></G>
-    <Path d="M0 4C9-19 47-24 62-1 70 12 85 21 85 40 85 57 72 66 58 71 50 74 42 76 35 77 23 82-23 82-35 77-42 76-50 74-58 71-72 66-85 57-85 40-85 21-70 12-62-1-47-24-9-19 0 4Z" fill={paint('face')} />
+    <Path d="M0 4C9-19 47-24 62-1 70 12 85 21 85 40 85 62 48 79 0 79S-85 62-85 40C-85 21-70 12-62-1-47-24-9-19 0 4Z" fill={paint('face')} />
     {eyes === 'asleep' ? <Line d="M-66 1Q-49 19-32 1M32 1Q49 19 66 1" width={6.6} /> : <Line d={brows[eyes]} color="#744023" width={5.2} />}
     {eyes === 'happy' ? <Line d="M-67 9Q-49-19-31 9M31 9Q49-19 67 9" width={7.6} /> : null}
     {[-1, 1].map((side) => <G key={side}><Ellipse cx={78 * side} cy="32" rx="18" ry="12" fill={paint('blush')} />{[[40, 33], [48, 40], [38, 43]].map(([x, y]) => <Circle key={x} cx={x * side} cy={y} r="1.9" fill="#DDAA78" />)}</G>)}

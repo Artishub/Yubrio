@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import type { NotificationResponse } from 'expo-notifications';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
@@ -23,6 +24,9 @@ import { useColors } from '@/design/tokens';
 // Tells browsers and screen readers which language they are reading.
 if (Platform.OS === 'web') document.documentElement.lang = locale;
 
+// The start image stays until the first screen can be drawn.
+void SplashScreen.preventAutoHideAsync();
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
   return <SafeAreaProvider><QueryClientProvider client={queryClient}><AuthProvider><DemoProvider><StatusBar style="auto" /><RootNavigator ready={fontsLoaded || Boolean(fontError)} /></DemoProvider></AuthProvider></QueryClientProvider></SafeAreaProvider>;
@@ -34,6 +38,8 @@ function RootNavigator({ ready }: { ready: boolean }) {
   const { needsName, remoteActive } = useDemo();
   const router = useRouter();
   const pathname = usePathname();
+  const starting = loading || !ready;
+  useEffect(() => { if (!starting) SplashScreen.hide(); }, [starting]);
   useEffect(() => {
     if (!remoteActive || needsName) return;
     void takeFriendLink().then((handle) => { if (handle) router.push({ pathname: '/add/[handle]', params: { handle } }); });
@@ -57,7 +63,7 @@ function RootNavigator({ ready }: { ready: boolean }) {
     return () => { cancelled = true; };
   }, [demoMode, session]);
   const publicRoute = pathname === '/auth/callback' || pathname.startsWith('/add/');
-  if (loading || !ready) return <View style={{ flex: 1, backgroundColor: colors.page }} />;
+  if (starting) return <View style={{ flex: 1, backgroundColor: colors.page }} />;
   if (!demoMode && !session && !publicRoute) return <AuthScreen />;
   if (needsName) return <NameScreen />;
   // Not a native modal: these open from sheets, and iOS cannot close one modal while it opens the next.
