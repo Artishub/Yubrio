@@ -48,7 +48,7 @@ create policy "room suggestions participants insert" on public.room_suggestions
 
 -- 2. Nobody can delete a friendship row directly, so a blocked person cannot
 --    lift the block.
-revoke delete on public.friendships from anon, authenticated;
+revoke delete on public.friendships from authenticated;
 
 -- 3. Changing free time updates the current row instead of replacing it.
 --    Replacing it deleted the conversations attached to it.
@@ -66,7 +66,7 @@ security invoker
 set search_path = ''
 as $$
 declare
-  caller_id uuid := (select auth.uid());
+  caller_id uuid := (select public.my_id());
   current_id uuid;
   published public.availability;
 begin
@@ -155,7 +155,4 @@ as $$
   delete from public.rooms where ends_at < now() - interval '24 hours';
   delete from public.availability where expires_at < now() - interval '24 hours';
 $$;
-revoke execute on function private.delete_expired() from public, anon, authenticated, service_role;
-
-create extension if not exists pg_cron with schema pg_catalog;
-select cron.schedule('delete-expired', '*/15 * * * *', 'select private.delete_expired()');
+revoke execute on function private.delete_expired() from public, authenticated;

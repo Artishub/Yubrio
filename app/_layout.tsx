@@ -45,7 +45,7 @@ function RootNavigator({ ready }: { ready: boolean }) {
   }, [needsName, remoteActive, router]);
   useNotificationTaps();
   useEffect(() => { if (remoteActive) void connectDevice().catch(() => undefined); }, [remoteActive]);
-  const publicRoute = pathname === '/auth/callback' || pathname.startsWith('/add/');
+  const publicRoute = pathname.startsWith('/add/');
   if (starting) return <View style={{ flex: 1, backgroundColor: colors.page }} />;
   if (!demoMode && !session && !publicRoute) return <AuthScreen />;
   if (needsName) return <NameScreen />;

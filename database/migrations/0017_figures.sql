@@ -18,5 +18,4 @@ as $$
     and fl.revoked_at is null
   limit 1;
 $$;
-revoke all on function public.resolve_friend_link(text) from public, anon, authenticated;
-grant execute on function public.resolve_friend_link(text) to anon, authenticated;
+revoke all on function public.resolve_friend_link(text) from public, authenticated;

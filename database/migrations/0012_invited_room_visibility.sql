@@ -60,6 +60,6 @@ as $$
 $$;
 
 revoke execute on function private.can_view_room(uuid)
-  from public, anon, authenticated, service_role;
+  from public, authenticated;
 grant execute on function private.can_view_room(uuid)
   to authenticated;

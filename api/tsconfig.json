@@ -1,3 +1,3 @@
 {
-  "compilerOptions": { "target": "ES2022", "module": "node16", "strict": true, "skipLibCheck": true, "noEmit": true, "types": ["node"], "rootDir": "." }
+  "compilerOptions": { "target": "ES2022", "module": "nodenext", "strict": true, "skipLibCheck": true, "noEmit": true, "types": ["node"], "rootDir": "." }
 }

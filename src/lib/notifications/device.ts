@@ -4,7 +4,7 @@ import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 import { copy, locale } from '@/design/copy';
 import { fixed } from '@/design/tokens';
-import { deletePushToken, savePushToken } from '@/lib/supabase/repositories';
+import { deletePushToken, savePushToken } from '@/lib/backend/repositories';
 
 /** "ask" means nobody has been asked yet, "off" that notifications are turned off in the phone's settings. */
 export type PushStatus = 'on' | 'off' | 'ask' | 'unavailable';

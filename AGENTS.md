@@ -16,8 +16,8 @@ This file routes work across the product specification. Read the relevant docume
 - Friends, QR, circles, audiences → `docs/FRIENDS_AND_CIRCLES.md`
 - Temporary conversations and room chat → `docs/MESSAGING.md`
 - Push and in-app alerts → `docs/NOTIFICATIONS.md`
-- Database, RLS, realtime → `docs/DATA_MODEL.md`
-- Expo, Supabase, query/state architecture → `docs/TECH_STACK.md`
+- Database, RLS, realtime → `docs/DATA_MODEL.md` + `database/README.md`
+- Expo, Neon, query/state architecture → `docs/TECH_STACK.md`
 - Any new feature → re-check `docs/MVP_SCOPE.md` first
 
 ## Working rules
@@ -25,6 +25,6 @@ This file routes work across the product specification. Read the relevant docume
 - Prefer feature-oriented code under `src/`; keep copy centralized.
 - Treat friendships as reciprocal; never add public stranger discovery or a feed.
 - Use design tokens instead of raw colors, radii, and magic numbers.
-- Keep demo mode usable when Supabase is not configured.
+- Keep demo mode usable without a database.
 - After meaningful work: run `npm run typecheck`, `npm run lint`, and manually verify the core flows on a narrow mobile viewport.
 

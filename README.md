@@ -9,7 +9,7 @@ npm install
 npm start -- --clear
 ```
 
-The default command targets the Yubrio development build. Use `npm run start:web` to preview the web fallback. Use a physical device with a development build for haptics and native behavior. The app starts with seeded local data when Supabase environment variables are absent.
+The default command targets the Yubrio development build. Use `npm run start:web` to preview the web fallback. Use a physical device with a development build for haptics and native behavior. The app starts with seeded local data.
 
 ## Test on iPhone
 
@@ -52,20 +52,11 @@ npx eas-cli@latest update --branch preview --message "Describe the change"
 
 Install a new development build after native dependency or app-config changes; EAS Update is for JavaScript and bundled assets.
 
-## Supabase
+## Going online
 
-Copy `.env.example` to `.env`, add the project URL and anon key, then apply the migrations in `supabase/migrations/` in order. Add `yubrio://auth/callback` (or your configured redirect URL) to Supabase Auth’s allowed redirect URLs.
+Without `EXPO_PUBLIC_DATA_URL` the app is a demo. For the real thing, set the variables from `.env.example` on Vercel, only for Production, and publish. That build creates or updates the database, see `database/README.md`. Previews stay a demo and never touch it. Builds for phones get their addresses from `eas.json`.
 
-With Supabase configured, the app uses passwordless email sign-in and hydrates active rooms/availability from the remote adapter. Without it, the seeded local demo remains the default.
-
-## Room links
-
-Friends without the app answer a room link in the browser. This needs Supabase with all migrations up to `0018_times_progress_items.sql` and the website on Vercel, with these environment variables:
-
-- `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`, as in `.env`
-- `EXPO_PUBLIC_PUBLIC_URL` in the app build: the address of that website, for example `https://your-project.vercel.app`
-
-The local demo has no room links.
+People sign in with a code from an email. Friends without the app answer a room link in the browser. The demo has neither.
 
 ## Notifications
 

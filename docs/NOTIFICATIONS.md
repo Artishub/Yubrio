@@ -17,7 +17,8 @@ People who blocked each other hear nothing about each other. Nobody gets more th
 
 ## How it works
 
-- Migration `0019_push_notifications.sql`: triggers call `private.push`, which hands the messages to Expo with `pg_net` after the change is saved. A notification that cannot be sent never undoes the change. The texts (German, English) are in `private.push_text`, because no app runs at that moment. `pg_cron` runs `private.push_soon` every five minutes and `private.forget_devices` every hour.
+- Migration `0019_push_notifications.sql`: triggers call `private.push`, which puts the messages into `private.outbox` together with the change. The texts (German, English) are in `private.push_text`, because no app runs at that moment.
+- `api/push.ts` hands them to Expo and then deletes them. The app calls it after every change that others should hear about, and the answer page does it itself. A notification that cannot be sent never undoes the change; it is tried again for an hour. The clock (`database/clock.mjs`) calls it every 30 minutes for reminders, so “an hour before” can also be half an hour.
 - `src/lib/notifications/device.ts` connects the phone, `taps.ts` opens what a tapped notification is about. It only knows rooms, friends and Today, never an address from outside. The button “I’m in” opens the app and answers right away.
 - Yubi offers notifications once, on the page after the first question or the first yes. Whoever says no finds them under Me. The web and the demo have none, so nothing about them is shown there.
 - A phone belongs to the account that signed in last. Signing out removes it.
@@ -25,7 +26,7 @@ People who blocked each other hear nothing about each other. Nobody gets more th
 
 ## Before it works on phones
 
-1. Run migration `0019_push_notifications.sql`, after 0014 to 0018.
+1. The website is online with its database, and the clock runs, see `database/README.md`.
 2. `npx eas-cli@latest init` links the app to an Expo project and writes the project id into `app.json`.
 3. iPhone: a paid Apple developer account. `npx eas-cli@latest credentials` creates the key for notifications.
 4. Android: a Firebase project, its `google-services.json` and its service account key, see the Expo guide on FCM credentials.

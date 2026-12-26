@@ -10,7 +10,7 @@ import { spacing } from '@/design/tokens';
 import { currentUser, people as demoPeople } from '@/data/demo';
 import { rememberFriendLink } from '@/lib/friend-link';
 import { queryClient } from '@/lib/query/client';
-import { requestFriendByLink, resolveFriendLink } from '@/lib/supabase/repositories';
+import { requestFriendByLink, resolveFriendLink } from '@/lib/backend/repositories';
 import { useAuth } from '@/stores/auth-store';
 import { useDemo } from '@/stores/demo-store';
 import { displayName } from '@/utils/names';

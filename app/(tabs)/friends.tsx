@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { Face, Faces } from '@/components/figure';
@@ -11,25 +11,20 @@ import { Button, ButtonPair, ErrorText, Field, IconButton, Loading, Page, Row, S
 import { copy } from '@/design/copy';
 import { spacing, useColors } from '@/design/tokens';
 import { queryClient } from '@/lib/query/client';
-import { subscribeToFriendships } from '@/lib/supabase/realtime';
-import { fetchPendingFriendRequests, removeFriend, respondToFriendRequest } from '@/lib/supabase/repositories';
+import { fetchPendingFriendRequests, removeFriend, respondToFriendRequest } from '@/lib/backend/repositories';
 import { useDemo } from '@/stores/demo-store';
 import { Circle, FriendRequest, Person } from '@/types';
 import { displayName } from '@/utils/names';
 
 export default function FriendsScreen() {
   const colors = useColors();
-  const { me, people, circles, availability, remoteActive, remoteLoading } = useDemo();
+  const { people, circles, availability, remoteActive, remoteLoading } = useDemo();
   const [view, setView] = useState<'people' | 'groups'>('people');
   const [inviting, setInviting] = useState(false);
   const [openPerson, setOpenPerson] = useState<Person | null>(null);
   const [openGroup, setOpenGroup] = useState<Circle | null>(null);
   const isFree = (person: Person) => availability.some((item) => item.personId === person.id);
   const sorted = [...people].sort((a, b) => Number(isFree(b)) - Number(isFree(a)) || a.name.localeCompare(b.name));
-  useEffect(() => {
-    if (!remoteActive) return;
-    return subscribeToFriendships(me.id, () => { void queryClient.invalidateQueries({ queryKey: ['friend-requests'] }); void queryClient.invalidateQueries({ queryKey: ['home'] }); });
-  }, [me.id, remoteActive]);
 
   return <><Page title={copy.friends.title} action={<IconButton filled icon="plus" label={copy.friends.add} color={colors.text} onPress={() => setInviting(true)} />}>
     {remoteActive ? <Requests onOpen={setOpenPerson} /> : null}

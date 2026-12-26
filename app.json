@@ -18,6 +18,7 @@
       ["expo-notifications", { "icon": "./assets/notification.png", "color": "#3B5BFF", "defaultChannel": "default" }],
       ["expo-camera", { "cameraPermission": "Allow Yubrio to use your camera to add friends." }],
       ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 200, "backgroundColor": "#3B5BFF", "dark": { "backgroundColor": "#1C2A5E" } }],
+      ["expo-secure-store", { "faceIDPermission": false }],
       "expo-asset",
       "expo-font"
     ],

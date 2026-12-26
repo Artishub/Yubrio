@@ -7,9 +7,19 @@
     },
     "preview": {
       "distribution": "internal",
-      "channel": "preview"
+      "channel": "preview",
+      "env": {
+        "EXPO_PUBLIC_DATA_URL": "https://ep-damp-voice-bgzpnepa.apirest.c-9.eu-central-1.aws.neon.tech/neondb/rest/v1",
+        "EXPO_PUBLIC_REALTIME_URL": "https://ep-damp-voice-bgzpnepa.rt.c-9.eu-central-1.aws.neon.tech/"
+      }
     },
-    "production": { "channel": "production" }
+    "production": {
+      "channel": "production",
+      "env": {
+        "EXPO_PUBLIC_DATA_URL": "https://ep-damp-voice-bgzpnepa.apirest.c-9.eu-central-1.aws.neon.tech/neondb/rest/v1",
+        "EXPO_PUBLIC_REALTIME_URL": "https://ep-damp-voice-bgzpnepa.rt.c-9.eu-central-1.aws.neon.tech/"
+      }
+    }
   },
   "cli": { "version": ">= 10.0.0", "appVersionSource": "remote" }
 }

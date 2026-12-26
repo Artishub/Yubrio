@@ -7,7 +7,7 @@ import { copy } from '@/design/copy';
 import { fixed, spacing, useColors } from '@/design/tokens';
 import { connectDevice, getPushStatus } from '@/lib/notifications/device';
 import { queryClient } from '@/lib/query/client';
-import { fetchNotificationSettings, saveNotificationSettings } from '@/lib/supabase/repositories';
+import { fetchNotificationSettings, saveNotificationSettings } from '@/lib/backend/repositories';
 import { NotificationSettings } from '@/types';
 
 /** Asks again when the app comes back, because the answer may have changed in the phone's settings. */

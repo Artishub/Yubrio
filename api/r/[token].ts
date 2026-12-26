@@ -1,6 +1,9 @@
 // The page behind a room link: answer in the browser, without the app and without an account.
 // It is plain HTML from a Vercel Function, so it opens fast on slow phones and chat apps can show a preview.
 import { randomBytes } from 'node:crypto';
+import { waitUntil } from '@vercel/functions';
+import { call } from '../_lib/database.js';
+import { deliver } from '../_lib/push.js';
 
 type Answer = 'in' | 'later' | 'no';
 type RoomView = {
@@ -69,7 +72,7 @@ type Copy = typeof copy.de | typeof copy.en;
 export async function GET(request: Request) {
   const { token, browserKey, text } = read(request);
   try {
-    const room = token ? await database<RoomView | null>('open_room_link', { p_token: token, p_browser_key: browserKey }) : null;
+    const room = token ? await call<RoomView | null>('open_room_link', { p_token: token, p_browser_key: browserKey }) : null;
     return room ? roomPage(text, room) : gonePage(text);
   } catch { return failedPage(text); }
 }
@@ -84,16 +87,17 @@ export async function POST(request: Request) {
     const times = form.getAll('time').map(String);
     const guest = { p_token: token, p_browser_key: key };
     try {
-      if (form.has('progress')) await database('set_guest_progress', { ...guest, p_progress: form.get('progress') || null });
-      else if (form.has('item')) await database('bring_guest_item', { ...guest, p_item_id: form.get('item'), p_bring: form.get('bring') === 'yes' });
-      else await database('answer_room_link', { ...guest, p_name: name, p_answer: String(form.get('answer') ?? ''), p_times: times });
+      if (form.has('progress')) await call('set_guest_progress', { ...guest, p_progress: form.get('progress') || null });
+      else if (form.has('item')) await call('bring_guest_item', { ...guest, p_item_id: form.get('item'), p_bring: form.get('bring') === 'yes' });
+      else await call('answer_room_link', { ...guest, p_name: name, p_answer: String(form.get('answer') ?? ''), p_times: times });
     } catch (error) {
-      const room = await database<RoomView | null>('open_room_link', { p_token: token, p_browser_key: browserKey });
+      const room = await call<RoomView | null>('open_room_link', { p_token: token, p_browser_key: browserKey });
       if (!room) return gonePage(text);
       const reason = error instanceof Error ? error.message : '';
       const messages: Record<string, string> = { 'Too many answers': text.full, 'Choose a time': text.chooseTime, 'Time is set': text.timeSet(room.host), 'Item is taken': text.taken };
       return roomPage(text, room, { message: reason.startsWith('Names must') ? text.nameError : messages[reason] ?? text.notSaved, ...(form.has('answer') ? { name, times } : {}) });
     }
+    waitUntil(deliver());
     // The cookie only works for this one link. It keeps the answer changeable and is gone two days after the last answer.
     return new Response(null, { status: 303, headers: { location: `/r/${token}`, 'cache-control': 'no-store', 'set-cookie': `guest=${key}; Path=/r/${token}; Max-Age=172800; HttpOnly; Secure; SameSite=Lax` } });
   } catch { return failedPage(text); }
@@ -106,15 +110,6 @@ function read(request: Request) {
     browserKey: /(?:^|;\s*)guest=([0-9a-f]{48})(?:;|$)/.exec(request.headers.get('cookie') ?? '')?.[1] ?? null,
     text: !language || /^de\b/i.test(language) ? copy.de : copy.en,
   };
-}
-
-async function database<Result>(name: string, body: object): Promise<Result> {
-  const response = await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/rest/v1/rpc/${name}`, {
-    method: 'POST', headers: { apikey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '', 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000),
-  });
-  const answer = await response.text();
-  if (!response.ok) throw new Error((JSON.parse(answer) as { message: string }).message);
-  return (answer ? JSON.parse(answer) : null) as Result;
 }
 
 const twoHours = 2 * 60 * 60 * 1000;

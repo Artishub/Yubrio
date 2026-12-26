@@ -1,6 +1,6 @@
 # Yubrio: Was ist, was fehlt, wie weiter
 
-Stand 24.12.2026. Das neue Aussehen mit Yubi ist in die App eingebaut, siehe [Schritt 1](#schritt-1-eingebaut-24122026), ebenso Zeiten abstimmen, Unterwegs und Mitbringen, siehe [Schritt 2](#schritt-2-eingebaut-24122026). Seit der ersten Fassung sind Paket 1 (Datenbank) und Paket 2 (Link und Antwort im Browser) fertig gebaut, der Entwurf für den Startbildschirm ist überarbeitet, und die Teile aus Paket 4 bis 7, die kein neues Aussehen brauchen, sind vorgezogen.
+Stand 26.12.2026. **Neu: Yubrio läuft auf Neon statt auf Supabase,** siehe [Umzug zu Neon](#umzug-zu-neon-26122026). Was weiter unten über Supabase steht, beschreibt den Stand davor. Das neue Aussehen mit Yubi ist in die App eingebaut, siehe [Schritt 1](#schritt-1-eingebaut-24122026), ebenso Zeiten abstimmen, Unterwegs und Mitbringen, siehe [Schritt 2](#schritt-2-eingebaut-24122026). Seit der ersten Fassung sind Paket 1 (Datenbank) und Paket 2 (Link und Antwort im Browser) fertig gebaut, der Entwurf für den Startbildschirm ist überarbeitet, und die Teile aus Paket 4 bis 7, die kein neues Aussehen brauchen, sind vorgezogen.
 
 **So lese ich Aussagen:** *gesehen* (in der laufenden App), *gemessen* (Test mit Ergebnis), *recherchiert* (mit Link), *vermutet* (meine Einschätzung). „Nur über Suche“ heißt: Die Quelle selbst war von hier nicht abrufbar, ich kenne nur die Suchzusammenfassung. Das gilt für alle Links zu supabase.com und expo.dev.
 
@@ -91,8 +91,8 @@ Es fehlen noch: Freundeslink öffnet die App (braucht die Domain), Datenschutzse
 
 Damit es bei echten Leuten läuft, fehlen noch:
 
-1. Migrationen `0014` bis `0018` der Reihe nach im Supabase-Projekt einspielen, bevor die neue App-Version und die Website laufen. Ohne sie lädt online nichts. `0014` löscht beendete Treffen samt Chat endgültig.
-2. Die Website auf Vercel veröffentlichen, mit den beiden Supabase-Variablen. Die Adresse als `EXPO_PUBLIC_PUBLIC_URL` in den App-Build geben. Eine eigene Domain ist für den Test nicht nötig, die kostenlose Vercel-Adresse reicht.
+1. Die Datenbank kommt beim Veröffentlichen von selbst auf den richtigen Stand.
+2. Die Website auf Vercel veröffentlichen, mit den Variablen aus `.env.example`. Eine eigene Domain ist für den Test nicht nötig, die kostenlose Vercel-Adresse reicht.
 3. Impressum und Datenschutzhinweis auf der Antwortseite, bevor Fremde sie öffnen. Dafür brauche ich deine Angaben.
 4. Ein Weg, wie die Testgruppen die App bekommen, und Anmelde-Mails, die bei ihnen ankommen (W15). Wer nur antwortet, braucht beides nicht.
 
@@ -244,7 +244,7 @@ Yubrio verarbeitet keine Gesundheits- oder Pflegedaten. DSGVO Art. 9 und das Med
 4. Impressum ohne Privatadresse. Ein Postfach reicht vermutlich nicht.
 5. Texte: Datenschutzerklärung, Nutzungsbedingungen, Datenweitergabe in die USA (Expo für Mitteilungen, Apple).
 
-**Technisch dafür nötig:** Server in [Frankfurt](https://supabase.com/docs/guides/platform/regions), [Vertrag zur Auftragsverarbeitung](https://supabase.com/docs/guides/security/gdpr-compliance) mit Supabase, echtes Löschen, Daten auf Anfrage herausgeben, kein Adressbuch-Upload.
+**Technisch dafür nötig:** Server in Frankfurt (bei Neon eingestellt), [Vertrag zur Auftragsverarbeitung](https://neon.com/docs/security/compliance) mit Neon (Vertragspartner ist [Databricks, USA](https://neon.com/faqs/neon-contract-with-databricks); ob er im Gratis-Plan genauso gilt, muss der Anwalt prüfen), dasselbe mit Vercel, echtes Löschen, Daten auf Anfrage herausgeben, kein Adressbuch-Upload.
 
 ---
 
@@ -565,7 +565,37 @@ Vorgezogen, weil Einladungen und Abstimmungen ohne sie liegen bleiben. Die gehei
 
 **Gemessen:** zehn neue Datenbank-Tests und 19 Prüfungen in der App mit einem nachgestellten Handy, auch ohne Netz, mit geschlossener App und mit verweigerter Erlaubnis. **Nicht getestet:** Zustellung über Expo und Apple, echtes `pg_net`, echte Handys.
 
-**Damit sie auf Handys ankommen,** braucht es Migration `0019_push_notifications.sql`, ein Expo-Projekt, ein Apple-Entwicklerkonto und für Android ein Firebase-Projekt. Die Schritte stehen in `docs/NOTIFICATIONS.md`. Ohne sie läuft die App weiter wie bisher und zeigt nichts von Mitteilungen.
+**Damit sie auf Handys ankommen,** braucht es ein Expo-Projekt, ein Apple-Entwicklerkonto und für Android ein Firebase-Projekt. Die Schritte stehen in `docs/NOTIFICATIONS.md`. Ohne sie läuft die App weiter wie bisher und zeigt nichts von Mitteilungen.
+
+### Umzug zu Neon (26.12.2026)
+
+![Anmelden und live dabei](bilder/neon.jpg)
+
+**Warum:** Supabase erlaubt gratis zwei aktive Projekte, danach 25 $ im Monat. Neon erlaubt gratis [100 Projekte](https://neon.com/docs/introduction/plans) in einem Konto. So passen auch deine anderen Webseiten hinein, jede für sich.
+
+**Was sich für dich und deine Freunde ändert**
+
+- Anmelden mit einem sechsstelligen Code statt mit einem Link. Der Link öffnete auf dem Handy oft den Browser statt der App.
+- Wer die App öffnet, sieht sie sofort und wird erst danach geprüft. Ohne Netz bleibt man angemeldet.
+- Alles andere sieht aus wie vorher.
+
+**Gemessen, mit erfundenen Personen**
+
+- 46 Datenbank-Tests: Die Regeln, wer was sehen darf, sind dieselben wie vorher.
+- 64 Prüfungen in der App gegen eine lokale Datenbank: Abläufe, Anmeldung, Mitteilungen, ohne Netz.
+- Drei Personen gleichzeitig auf dem echten Neon, in einer Testkopie: Frage, Zusage, Nachricht und Freundschaftsanfrage sind nach 1,3 bis 2,3 Sekunden beim anderen, ohne Neuladen. Wer nichts damit zu tun hat, lädt nichts nach.
+- Die Pakete für iPhone, Android und Vercel lassen sich bauen.
+
+**Dabei gefunden und behoben:** Neon bekommt eine geänderte Datenbank nicht von selbst mit, die App hätte nach jeder Änderung Fehler gezeigt. Das passiert jetzt bei jedem Veröffentlichen automatisch.
+
+**Grenzen, die du kennen solltest**
+
+- Nach fünf Minuten ohne Besucher schläft die Datenbank. Der nächste Aufruf dauert dann einen Moment länger.
+- Gratis kann man nur sechs Stunden zurück. Vor größeren Änderungen eine Kopie ziehen, siehe `database/README.md`.
+- Die Live-Verbindung ist bei Neon noch [in der Testphase](https://neon.com/docs/realtime/overview) und solange gratis. Fällt sie aus, fragt die App alle 30 Sekunden nach.
+- Erinnerungen kommen 30 bis 60 Minuten vorher statt genau eine Stunde.
+
+**Nicht getestet:** echte E-Mails, das echte Vercel, echte Handys, die Zustellung von Mitteilungen.
 
 ### Funktionen, an die du vielleicht nicht gedacht hast
 
@@ -636,11 +666,11 @@ Jedes einzeln testbar. Geschätzt brauche ich je Paket etwa 15 bis 40 Minuten Ar
 
 **Preis:** Kostenlos, ohne Kauf in 1.0. Später höchstens ein Einmalkauf für eigene Farben und Icons, etwa 4,99 €. Was einmal gratis war, bleibt gratis: Bei Howbout ist das der häufigste Ärger in den US-Rezensionen.
 
-Laufende Kosten: [Supabase Pro](https://github.com/supabase/supabase/blob/master/packages/shared-data/plans.ts) ab 25 $ im Monat, [Apple](https://developer.apple.com/programs/) 99 $ im Jahr, zusammen rund 33 $ im Monat, dazu Domain und Mailversand. [Mitteilungen über Expo](https://docs.expo.dev/push-notifications/faq/) sind gratis. Von 4,99 € bleiben nach Mehrwertsteuer und [15 % für Apple](https://developer.apple.com/app-store/small-business-program/) etwa 3,56 €. Rund 9 Käufe im Monat decken die 33 $ (gerechnet mit 0,90 € je Dollar).
+Laufende Kosten: [Neon](https://neon.com/docs/introduction/plans) am Anfang nichts, [Apple](https://developer.apple.com/programs/) 99 $ im Jahr, also rund 8 $ im Monat, dazu Domain und Mailversand. [Mitteilungen über Expo](https://docs.expo.dev/push-notifications/faq/) sind gratis. Von 4,99 € bleiben nach Mehrwertsteuer und [15 % für Apple](https://developer.apple.com/app-store/small-business-program/) etwa 3,56 €. Rund 3 Käufe im Monat decken die 8 $ (gerechnet mit 0,90 € je Dollar).
 
 **Datenschutzangaben im Store:** Name, E-Mail (nur für die Anmeldung), Nutzerinhalte (Treffen, Chat), Nutzer-ID, Geräteadresse für Mitteilungen. Alles mit dem Konto verknüpft, nichts für Werbung oder Tracking. Kein Standort, keine Kontakte.
 
-**Datenschutzseite:** Muss im Store und in der App verlinkt sein. Inhalt: Wer bist du, was wird gespeichert, wie lange (24 Stunden nach dem Treffen), wo (Frankfurt), wer hilft (Supabase, Expo, Apple, Mailversand), wie löschen, Kontakt. Entwurf kann ich schreiben, freigeben muss ihn ein Anwalt.
+**Datenschutzseite:** Muss im Store und in der App verlinkt sein. Inhalt: Wer bist du, was wird gespeichert, wie lange (24 Stunden nach dem Treffen), wo (Frankfurt), wer hilft (Neon, Vercel, Expo, Apple, Mailversand), wie löschen, Kontakt. Entwurf kann ich schreiben, freigeben muss ihn ein Anwalt.
 
 **Altersfreigabe:** „Messaging and Chat: ja“, „User-Generated Content: ja“. Nach [Apples Tabelle](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions) wäre sonst eine niedrige Stufe möglich. Wenn die Bedingungen ab 16 gelten, muss die [Freigabe angehoben](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating) werden. „Bier“ als Vorschlag kann die Einstufung beeinflussen, im Fragebogen ehrlich angeben.
 
@@ -712,10 +742,10 @@ Für 4 und 5 reicht schon die heutige App als Vergleich. 1 geht nach Paket 4, 3 
 ## Nicht getestet
 
 - Echtes iPhone oder Simulator: Haptik, Kamera, Mitteilungen, Tastatur, VoiceOver, Startzeit, echte große Schrift
-- Live-Aktualisierung zwischen zwei Geräten
+- Live-Aktualisierung zwischen zwei echten Handys (im Browser geprüft)
 - Abbruch mitten im Erstellen: laut Code geht der Entwurf verloren, nicht nachgestellt
 - Abgelehnte Berechtigungen für Kamera und Mitteilungen
-- Deine echte Supabase-Datenbank, die Website yubrio.com und die Antwortseite auf dem echten Vercel (nur der Build dafür lief lokal durch)
+- Die Website yubrio.com und die Antwortseite auf dem echten Vercel (nur der Build dafür lief lokal durch)
 - Wie die Link-Vorschau in WhatsApp wirklich aussieht
 - Die Konkurrenz-Apps selbst, nur Store-Seiten, Rezensionen und Berichte
 - Markenrechte am Namen

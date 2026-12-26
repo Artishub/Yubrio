@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -23,8 +23,7 @@ import { copy } from '@/design/copy';
 import { activityColors, fixed, maxWidth, radius, spacing, useColors, useDark } from '@/design/tokens';
 import { roomMessages as demoMessages } from '@/data/demo';
 import { queryClient } from '@/lib/query/client';
-import { subscribeToRoom } from '@/lib/supabase/realtime';
-import { fetchRoomById, fetchRoomMessages, inviteFriendsToRoom, removeRoomGuest, sendRoomMessage } from '@/lib/supabase/repositories';
+import { fetchRoomById, fetchRoomMessages, inviteFriendsToRoom, removeRoomGuest, sendRoomMessage } from '@/lib/backend/repositories';
 import { canInviteToRoom, canSetOut, filterInvitableFriendIds, nextHalfHour, openTimes, parseLink } from '@/lib/validation/rules';
 import { useDemo } from '@/stores/demo-store';
 import { Guest, Message, Person, Room } from '@/types';
@@ -83,10 +82,6 @@ function RoomPage({ room, justJoined, onBack }: { room: Room; justJoined: boolea
   const canGo = room.joined && canSetOut(room, now);
   const asked = people.filter((person) => room.asked.includes(person.id)).map((person) => displayName(person.name));
   const missing = room.items.filter((item) => !item.by).length;
-  useEffect(() => {
-    if (!remoteActive) return;
-    return subscribeToRoom(room.id, () => { for (const key of [['home'], ['room', room.id], ['room-messages', room.id]]) void queryClient.invalidateQueries({ queryKey: key }); });
-  }, [remoteActive, room.id]);
 
   const run = async (action: () => Promise<unknown>, done?: () => void) => {
     setBusy(true); setFailed(false);

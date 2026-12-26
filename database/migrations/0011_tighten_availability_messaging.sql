@@ -69,7 +69,7 @@ as $$
 $$;
 
 revoke execute on function private.can_message_availability(uuid, uuid)
-  from public, anon, authenticated, service_role;
+  from public, authenticated;
 grant execute on function private.can_message_availability(uuid, uuid)
   to authenticated;
 

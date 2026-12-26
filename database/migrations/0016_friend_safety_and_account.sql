@@ -12,7 +12,7 @@ create table public.blocks (
 );
 create index blocks_blocked_idx on public.blocks (blocked_id);
 alter table public.blocks enable row level security;
-revoke all on table public.blocks from anon, authenticated;
+revoke all on table public.blocks from authenticated;
 grant select, delete on table public.blocks to authenticated;
 create policy "blocks own" on public.blocks
   for select to authenticated using (blocker_id = (select auth.uid()));
@@ -38,7 +38,7 @@ as $$
        or (b.blocker_id = p_person and b.blocked_id = (select auth.uid()))
   );
 $$;
-revoke execute on function private.blocked_with(uuid) from public, anon, authenticated, service_role;
+revoke execute on function private.blocked_with(uuid) from public, authenticated;
 
 -- Same as in 0012, plus the first condition: a block closes the other person's
 -- rooms, even when a common friend sends an invite.
@@ -130,7 +130,7 @@ as $$
   where (c.profile_a_id = (select auth.uid()) and c.profile_b_id = p_person)
      or (c.profile_a_id = p_person and c.profile_b_id = (select auth.uid()));
 $$;
-revoke execute on function private.end_connection(uuid) from public, anon, authenticated, service_role;
+revoke execute on function private.end_connection(uuid) from public, authenticated;
 
 create function public.remove_friend(p_person uuid)
 returns void
@@ -253,7 +253,7 @@ create table public.reports (
   created_at timestamptz not null default now()
 );
 alter table public.reports enable row level security;
-revoke all on table public.reports from anon, authenticated;
+revoke all on table public.reports from authenticated;
 
 create function public.report_person(p_person uuid, p_reason text, p_message_id uuid default null)
 returns void
@@ -320,7 +320,7 @@ security invoker
 set search_path = ''
 as $$
 declare
-  caller_id uuid := (select auth.uid());
+  caller_id uuid := (select public.my_id());
 begin
   update public.circles set name = trim(p_name) where id = p_circle_id and owner_id = caller_id;
   if not found then raise exception 'Circle not found'; end if;
@@ -344,16 +344,16 @@ set search_path = ''
 as $$
 begin
   if (select auth.uid()) is null then raise exception 'Authentication required'; end if;
-  delete from auth.users where id = (select auth.uid());
+  delete from login."user" where id = (select auth.uid());
 end;
 $$;
 
-revoke all on function public.remove_friend(uuid) from public, anon, authenticated;
-revoke all on function public.block_person(uuid) from public, anon, authenticated;
-revoke all on function public.blocked_people() from public, anon, authenticated;
-revoke all on function public.report_person(uuid, text, uuid) from public, anon, authenticated;
-revoke all on function public.update_circle_atomic(uuid, text, uuid[]) from public, anon, authenticated;
-revoke all on function public.delete_account() from public, anon, authenticated;
+revoke all on function public.remove_friend(uuid) from public, authenticated;
+revoke all on function public.block_person(uuid) from public, authenticated;
+revoke all on function public.blocked_people() from public, authenticated;
+revoke all on function public.report_person(uuid, text, uuid) from public, authenticated;
+revoke all on function public.update_circle_atomic(uuid, text, uuid[]) from public, authenticated;
+revoke all on function public.delete_account() from public, authenticated;
 grant execute on function public.remove_friend(uuid) to authenticated;
 grant execute on function public.block_person(uuid) to authenticated;
 grant execute on function public.blocked_people() to authenticated;

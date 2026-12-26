@@ -3,8 +3,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import { availability as seededAvailability, circles as seededCircles, currentUser, people as seededPeople, rooms as seededRooms } from '@/data/demo';
 import { Availability, Circle, Person, Progress, Room, RoomDraft } from '@/types';
-import { isSupabaseConfigured } from '@/lib/supabase/client';
-import { addRoomItem, bringRoomItem, pickRoomTime, removeRoomItem, setRoomProgress, voteRoomTimes, blockPerson as blockRemotePerson, removeFriend as removeRemoteFriend, updateCircle as updateRemoteCircle, deleteCircle as deleteRemoteCircle, createCircle as createRemoteCircle, createRoom as createRemoteRoom, fetchAcceptedFriends, fetchActiveRooms, fetchOwnProfile, fetchOwnedCircles, fetchVisibleAvailability, joinRoom as joinRemoteRoom, leaveRoom as leaveRemoteRoom, publishAvailability as publishRemoteAvailability, clearAvailability as clearRemoteAvailability, saveOwnProfile } from '@/lib/supabase/repositories';
+import { isBackendConfigured } from '@/lib/backend/client';
+import { followNews } from '@/lib/backend/live';
+import { addRoomItem, bringRoomItem, pickRoomTime, removeRoomItem, setRoomProgress, voteRoomTimes, blockPerson as blockRemotePerson, removeFriend as removeRemoteFriend, updateCircle as updateRemoteCircle, deleteCircle as deleteRemoteCircle, createCircle as createRemoteCircle, createRoom as createRemoteRoom, fetchAcceptedFriends, fetchActiveRooms, fetchOwnProfile, fetchOwnedCircles, fetchVisibleAvailability, joinRoom as joinRemoteRoom, leaveRoom as leaveRemoteRoom, publishAvailability as publishRemoteAvailability, clearAvailability as clearRemoteAvailability, saveOwnProfile } from '@/lib/backend/repositories';
 import { useAuth } from '@/stores/auth-store';
 import { queryClient } from '@/lib/query/client';
 import { roomArchivePolicy } from '@/config/policies';
@@ -52,7 +53,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const [ownProfile, setOwnProfile] = useState<Person | null>(null);
   const [loadedFor, setLoadedFor] = useState('');
   const [dismissed, setDismissed] = useState<string[]>([]);
-  const remoteEnabled = isSupabaseConfigured && Boolean(session);
+  const remoteEnabled = isBackendConfigured && Boolean(session);
   const viewerId = session?.user.id ?? currentUser.id;
   const me = useMemo<Person>(() => ownProfile?.id === viewerId ? ownProfile : remoteEnabled ? { id: viewerId, name: '' } : currentUser, [ownProfile, remoteEnabled, viewerId]);
   const remoteHome = useQuery({ queryKey: ['home', session?.user.id], queryFn: async () => Promise.all([fetchActiveRooms(), fetchVisibleAvailability(), fetchAcceptedFriends(), fetchOwnedCircles(), fetchOwnProfile()]), enabled: remoteEnabled, staleTime: 30_000 });
@@ -162,6 +163,10 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
 
   const remoteReady = remoteEnabled && loadedFor === viewerId;
   const visible = !remoteEnabled || remoteReady;
+  useEffect(() => {
+    if (!remoteReady) return;
+    return followNews((kind) => { for (const key of kind === 'messages' ? ['room-messages'] : ['home', 'room', 'friend-requests']) void queryClient.invalidateQueries({ queryKey: [key] }); });
+  }, [remoteReady]);
   const rooms = useMemo(() => allRooms.filter((room) => room.endAt > now).sort((a, b) => a.startsAt - b.startsAt), [allRooms, now]);
   const roomArchive = useMemo(() => allRooms.filter((room) => isRoomInArchive(room.endAt, now, roomArchivePolicy.durationHours)), [allRooms, now]);
   const availability = useMemo(() => allAvailability.filter((item) => item.expiresAt > now), [allAvailability, now]);

@@ -9,8 +9,7 @@ import { Button, ErrorText, Field, Page, Row, tap, YText } from '@/components/ui
 import { copy } from '@/design/copy';
 import { spacing, useColors } from '@/design/tokens';
 import { queryClient } from '@/lib/query/client';
-import { supabase } from '@/lib/supabase/client';
-import { deleteAccount, fetchBlockedPeople, unblockPerson } from '@/lib/supabase/repositories';
+import { deleteAccount, fetchBlockedPeople, unblockPerson } from '@/lib/backend/repositories';
 import { useAuth } from '@/stores/auth-store';
 import { useDemo } from '@/stores/demo-store';
 import { Person } from '@/types';
@@ -73,6 +72,7 @@ function BlockedSheet({ people, onUnblock, onClose }: { people: Person[]; onUnbl
 }
 
 function DeleteSheet({ onClose }: { onClose: () => void }) {
+  const { forgetAccount } = useAuth();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const remove = async () => {
@@ -80,8 +80,7 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
     try {
       await deleteAccount();
       queryClient.clear();
-      // Only this device: the server no longer knows the session.
-      await supabase.auth.signOut({ scope: 'local' });
+      forgetAccount();
     } catch { setFailed(true); setBusy(false); }
   };
   return <Sheet onClose={onClose} footer={<View style={styles.buttons}><Button label={copy.group.keep} disabled={busy} onPress={onClose} /><Button kind="outline" label={busy ? copy.busy : copy.profile.removeConfirm} disabled={busy} onPress={() => void remove()} /></View>}>

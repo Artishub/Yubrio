@@ -1,11 +1,12 @@
--- Yubrio relational foundation. Apply with Supabase migrations; RLS is the privacy boundary.
-create extension if not exists pgcrypto;
+-- Yubrio relational foundation. RLS is the privacy boundary.
+create schema private;
+create extension if not exists pgcrypto with schema private;
 
 create type friendship_status as enum ('pending', 'accepted', 'blocked');
 create type audience_kind as enum ('everyone', 'circle', 'people');
 create type room_location_mode as enum ('in_person', 'online', 'undecided');
 
-create table profiles (id uuid primary key references auth.users(id) on delete cascade, username text unique, display_name text not null, initials text not null, avatar_color text not null default '#D9F96B', created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+create table profiles (id uuid primary key references login."user"(id) on delete cascade, username text unique, display_name text not null, initials text not null, avatar_color text not null default '#D9F96B', created_at timestamptz not null default now(), updated_at timestamptz not null default now());
 create table friendships (id uuid primary key default gen_random_uuid(), requester_id uuid not null references profiles(id) on delete cascade, addressee_id uuid not null references profiles(id) on delete cascade, status friendship_status not null default 'pending', created_at timestamptz not null default now(), updated_at timestamptz not null default now(), check (requester_id <> addressee_id), unique (requester_id, addressee_id));
 create table circles (id uuid primary key default gen_random_uuid(), owner_id uuid not null references profiles(id) on delete cascade, name text not null check (char_length(name) between 1 and 60), created_at timestamptz not null default now());
 create table circle_members (circle_id uuid not null references circles(id) on delete cascade, profile_id uuid not null references profiles(id) on delete cascade, created_at timestamptz not null default now(), primary key (circle_id, profile_id));

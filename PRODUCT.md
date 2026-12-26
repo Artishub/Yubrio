@@ -28,7 +28,7 @@ Mobile-first, usually used in short bursts during the day or before an evening p
 - Temporary “I’m free” availability with duration, audience, and an optional wish.
 - Immediate joining, also with a later arrival.
 - Reciprocal friendships, private circles, chat inside a meetup, and realistic demo seed data.
-- Supabase Auth/Postgres/Realtime are the target backend. Demo-first local state is the fallback when credentials are absent.
+- Neon (Postgres, Data API, Realtime) and a few functions on Vercel are the backend. Demo-first local state is the fallback when credentials are absent.
 - No public discovery, permanent rooms, follower model, streaks, popularity counts, or infinite feed.
 
 ## Brand Commitments

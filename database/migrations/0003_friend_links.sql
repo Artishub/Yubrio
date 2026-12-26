@@ -2,13 +2,13 @@
 -- The token is the capability; profile rows remain protected by profiles RLS.
 create table public.friend_links (
   profile_id uuid primary key references public.profiles(id) on delete cascade,
-  token text not null unique default encode(gen_random_bytes(18), 'hex'),
+  token text not null unique default encode(private.gen_random_bytes(18), 'hex'),
   created_at timestamptz not null default now(),
   revoked_at timestamptz
 );
 
 alter table public.friend_links enable row level security;
-revoke all on table public.friend_links from anon, authenticated;
+revoke all on table public.friend_links from authenticated;
 
 create policy "friend link owner" on public.friend_links
   for all to authenticated
@@ -109,6 +109,5 @@ $$;
 revoke all on function public.get_or_create_friend_link() from public;
 grant execute on function public.get_or_create_friend_link() to authenticated;
 revoke all on function public.resolve_friend_link(text) from public;
-grant execute on function public.resolve_friend_link(text) to anon, authenticated;
 revoke all on function public.request_friend_by_link(text) from public;
 grant execute on function public.request_friend_by_link(text) to authenticated;

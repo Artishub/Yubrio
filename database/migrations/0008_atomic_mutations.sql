@@ -11,7 +11,7 @@ security invoker
 set search_path = ''
 as $$
 declare
-  caller_id uuid := (select auth.uid());
+  caller_id uuid := (select public.my_id());
   created_circle public.circles;
 begin
   if caller_id is null then
@@ -56,7 +56,7 @@ security invoker
 set search_path = ''
 as $$
 declare
-  caller_id uuid := (select auth.uid());
+  caller_id uuid := (select public.my_id());
   created_room public.rooms;
 begin
   if caller_id is null then
@@ -127,7 +127,7 @@ security invoker
 set search_path = ''
 as $$
 declare
-  caller_id uuid := (select auth.uid());
+  caller_id uuid := (select public.my_id());
   published public.availability;
 begin
   if caller_id is null then

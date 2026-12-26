@@ -28,8 +28,6 @@ create index if not exists friendships_lookup_idx
 create index if not exists circle_members_profile_idx
   on public.circle_members (profile_id, circle_id);
 
-create schema if not exists private;
-
 create or replace function private.can_view_availability(target_availability_id uuid)
 returns boolean
 language sql
@@ -130,8 +128,8 @@ as $$
   );
 $$;
 
-revoke execute on function private.can_view_availability(uuid) from public, anon, authenticated, service_role;
-revoke execute on function private.can_view_room(uuid) from public, anon, authenticated, service_role;
+revoke execute on function private.can_view_availability(uuid) from public, authenticated;
+revoke execute on function private.can_view_room(uuid) from public, authenticated;
 grant execute on function private.can_view_availability(uuid) to authenticated;
 grant execute on function private.can_view_room(uuid) to authenticated;
 

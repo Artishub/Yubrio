@@ -1,7 +1,6 @@
--- Push notifications. The database hands them to Expo itself, through pg_net,
--- once the change they talk about is saved. No extra server and no secret key.
+-- Push notifications. The database writes them into an outbox together with the
+-- change they talk about, and api/push.ts hands them to Expo right after.
 -- The texts live here (private.push_text), because no app runs at that moment.
-create extension if not exists pg_net;
 
 -- 1. A device belongs to whoever signed in on it last. It says in which
 --    language and time zone it wants to be spoken to.
@@ -11,7 +10,7 @@ alter table public.push_tokens
   add column used_at timestamptz not null default now();
 create index push_tokens_profile_idx on public.push_tokens (profile_id);
 drop policy "own push tokens" on public.push_tokens;
-revoke all on table public.push_tokens from anon, authenticated;
+revoke all on table public.push_tokens from authenticated;
 grant select, delete on table public.push_tokens to authenticated;
 create policy "own devices read" on public.push_tokens
   for select to authenticated using (profile_id = (select auth.uid()));
@@ -47,7 +46,7 @@ begin
     and t.id not in (select own.id from public.push_tokens own where own.profile_id = caller_id order by own.used_at desc limit 10);
 end;
 $$;
-revoke execute on function public.save_push_token(text, text, text, text) from public, anon, service_role;
+revoke execute on function public.save_push_token(text, text, text, text) from public;
 grant execute on function public.save_push_token(text, text, text, text) to authenticated;
 
 -- 2. Three switches. Without a row, everything is on.
@@ -58,7 +57,7 @@ create table public.notification_settings (
   reminders boolean not null default true
 );
 alter table public.notification_settings enable row level security;
-revoke all on table public.notification_settings from anon, authenticated;
+revoke all on table public.notification_settings from authenticated;
 grant select, insert, update on table public.notification_settings to authenticated;
 create policy "own notification settings" on public.notification_settings
   for all to authenticated using (profile_id = (select auth.uid())) with check (profile_id = (select auth.uid()));
@@ -74,7 +73,14 @@ create table private.sent_pushes (
 create index sent_pushes_profile_idx on private.sent_pushes (profile_id, sent_at);
 create index sent_pushes_room_idx on private.sent_pushes (room_id);
 alter table private.sent_pushes enable row level security;
-revoke all on table private.sent_pushes from public, anon, authenticated, service_role;
+revoke all on table private.sent_pushes from public, authenticated;
+
+-- Ready for Expo, up to 100 messages in one row. Gone as soon as they are sent.
+create table private.outbox (
+  id bigint generated always as identity primary key,
+  messages jsonb not null,
+  created_at timestamptz not null default now()
+);
 
 -- 4. "um 18:30", "morgen um 18:30", "am Samstag um 18:30", as in the app.
 create function private.push_time(p_time timestamptz, p_locale text, p_time_zone text)
@@ -122,8 +128,8 @@ begin
 end;
 $$;
 
--- 5. Sends one kind of news to several people. A notification that cannot be
---    sent must never undo what somebody just did, so errors only warn.
+-- 5. Tells several people one kind of news. A notification that cannot be
+--    written must never undo what somebody just did, so errors only warn.
 create function private.push(p_kind text, p_to uuid[], p_from uuid, p_room_id uuid default null, p_at timestamptz default null, p_guest text default null)
 returns void
 language plpgsql
@@ -135,48 +141,44 @@ declare
   open_times boolean;
   sender text := coalesce(p_guest, (select p.display_name from public.profiles p where p.id = p_from));
   until timestamptz;
-  messages jsonb;
 begin
   select r.* into room from public.rooms r where r.id = p_room_id;
   if (p_room_id is not null and (room.id is null or room.ends_at <= now())) or (sender is null and p_kind not in ('set', 'soon')) then return; end if;
   open_times := exists (select 1 from public.room_times t where t.room_id = p_room_id);
   until := case when p_kind = 'soon' then room.starts_at else coalesce(room.ends_at, p_at, now() + interval '7 days') end;
 
-  for messages in
-    with told as (
-      insert into private.sent_pushes (profile_id, kind, room_id, person_id)
-      select p.id, p_kind, p_room_id, p_from
-      from public.profiles p
-      left join public.notification_settings s on s.profile_id = p.id
-      where p.id = any(p_to) and p.id is distinct from p_from
-        and case p_kind when 'free' then coalesce(s.free, true) when 'soon' then coalesce(s.reminders, true) else coalesce(s.plans, true) end
-        and exists (select 1 from public.push_tokens t where t.profile_id = p.id)
-        and not exists (select 1 from public.blocks b where (b.blocker_id = p.id and b.blocked_id in (p_from, room.creator_id)) or (b.blocked_id = p.id and b.blocker_id in (p_from, room.creator_id)))
-        -- One hint about free friends in two hours is enough, however many there are.
-        and not (p_kind = 'free' and exists (select 1 from private.sent_pushes old where old.profile_id = p.id and old.kind = 'free' and old.sent_at > now() - interval '2 hours'))
-        and not (p_kind = 'soon' and exists (select 1 from private.sent_pushes old where old.profile_id = p.id and old.kind = 'soon' and old.room_id = p_room_id))
-        -- Nobody can flood somebody else, not even by coming and going all day.
-        and (select count(*) from private.sent_pushes old where old.profile_id = p.id and old.sent_at > now() - interval '1 day'
-          and case when p_from is null then old.person_id is null and old.room_id = p_room_id else old.person_id = p_from end) < 30
-      returning profile_id
-    ), written as (
-      select row_number() over () as number, jsonb_strip_nulls(jsonb_build_object(
-        'to', t.token, 'title', text.title, 'body', text.body, 'sound', 'default', 'priority', 'high', 'channelId', 'default',
-        'ttl', greatest(60, extract(epoch from until - now())::int),
-        'categoryId', case when p_kind = 'ask' and not open_times then 'ask' end,
-        'data', jsonb_build_object('kind', p_kind, 'room', p_room_id)
-      )) as message
-      from told
-      join public.push_tokens t on t.profile_id = told.profile_id
-      cross join lateral private.push_text(p_kind, t.locale, t.time_zone, sender, room.title, case when open_times then null else coalesce(p_at, room.starts_at) end, coalesce(room.place_name, room.online_details)) as text
-    )
-    -- Expo takes up to 100 at a time.
-    select jsonb_agg(written.message) from written group by (written.number - 1) / 100
-  loop
-    perform net.http_post(url => 'https://exp.host/--/api/v2/push/send', body => messages, timeout_milliseconds => 10000);
-  end loop;
+  with told as (
+    insert into private.sent_pushes (profile_id, kind, room_id, person_id)
+    select p.id, p_kind, p_room_id, p_from
+    from public.profiles p
+    left join public.notification_settings s on s.profile_id = p.id
+    where p.id = any(p_to) and p.id is distinct from p_from
+      and case p_kind when 'free' then coalesce(s.free, true) when 'soon' then coalesce(s.reminders, true) else coalesce(s.plans, true) end
+      and exists (select 1 from public.push_tokens t where t.profile_id = p.id)
+      and not exists (select 1 from public.blocks b where (b.blocker_id = p.id and b.blocked_id in (p_from, room.creator_id)) or (b.blocked_id = p.id and b.blocker_id in (p_from, room.creator_id)))
+      -- One hint about free friends in two hours is enough, however many there are.
+      and not (p_kind = 'free' and exists (select 1 from private.sent_pushes old where old.profile_id = p.id and old.kind = 'free' and old.sent_at > now() - interval '2 hours'))
+      and not (p_kind = 'soon' and exists (select 1 from private.sent_pushes old where old.profile_id = p.id and old.kind = 'soon' and old.room_id = p_room_id))
+      -- Nobody can flood somebody else, not even by coming and going all day.
+      and (select count(*) from private.sent_pushes old where old.profile_id = p.id and old.sent_at > now() - interval '1 day'
+        and case when p_from is null then old.person_id is null and old.room_id = p_room_id else old.person_id = p_from end) < 30
+    returning profile_id
+  ), written as (
+    select row_number() over () as number, jsonb_strip_nulls(jsonb_build_object(
+      'to', t.token, 'title', text.title, 'body', text.body, 'sound', 'default', 'priority', 'high', 'channelId', 'default',
+      'ttl', greatest(60, extract(epoch from until - now())::int),
+      'categoryId', case when p_kind = 'ask' and not open_times then 'ask' end,
+      'data', jsonb_build_object('kind', p_kind, 'room', p_room_id)
+    )) as message
+    from told
+    join public.push_tokens t on t.profile_id = told.profile_id
+    cross join lateral private.push_text(p_kind, t.locale, t.time_zone, sender, room.title, case when open_times then null else coalesce(p_at, room.starts_at) end, coalesce(room.place_name, room.online_details)) as text
+  )
+  -- Expo takes up to 100 at a time.
+  insert into private.outbox (messages)
+  select jsonb_agg(written.message) from written group by (written.number - 1) / 100;
 exception when others then
-  raise warning 'Notification not sent: %', sqlerrm;
+  raise warning 'Notification not written: %', sqlerrm;
 end;
 $$;
 
@@ -371,8 +373,8 @@ begin
 end;
 $$;
 
--- 8. Forgets devices that are gone: those Expo no longer reaches, and those
---    where the app was not opened for 90 days.
+-- 8. Forgets devices where the app was not opened for 90 days. Those that Expo
+--    no longer reaches are deleted by api/push.ts, which gets to know it first.
 create function private.forget_devices()
 returns void
 language plpgsql
@@ -382,13 +384,6 @@ as $$
 begin
   delete from public.push_tokens t where t.used_at < now() - interval '90 days';
   delete from private.sent_pushes s where s.sent_at < now() - interval '7 days';
-  delete from public.push_tokens t
-  where t.token in (
-    select coalesce(ticket -> 'details' ->> 'expoPushToken', substring(ticket ->> 'message' from 'Expo(?:nent)?PushToken\[[^]]+\]'))
-    from net._http_response answer
-    cross join lateral jsonb_array_elements(case when answer.content like '{"data":[%DeviceNotRegistered%' then answer.content::jsonb -> 'data' else '[]' end) as ticket
-    where ticket -> 'details' ->> 'error' = 'DeviceNotRegistered'
-  );
 end;
 $$;
 
@@ -397,7 +392,4 @@ revoke execute on function
   private.push(text, uuid[], uuid, uuid, timestamptz, text), private.friends_of(uuid),
   private.push_new_room(), private.push_free_time(), private.push_invite(), private.push_friend_request(),
   private.push_member_answer(), private.push_guest_answer(), private.push_soon(), private.forget_devices()
-from public, anon, authenticated, service_role;
-
-select cron.schedule('push-soon', '*/5 * * * *', 'select private.push_soon()');
-select cron.schedule('forget-devices', '7 * * * *', 'select private.forget_devices()');
+from public, authenticated;

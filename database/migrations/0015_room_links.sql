@@ -3,7 +3,7 @@
 
 create table public.room_links (
   room_id uuid primary key references public.rooms(id) on delete cascade,
-  token text not null unique default encode(gen_random_bytes(18), 'hex'),
+  token text not null unique default encode(private.gen_random_bytes(18), 'hex'),
   time_zone text not null check (char_length(time_zone) between 1 and 64),
   created_at timestamptz not null default now()
 );
@@ -11,7 +11,7 @@ alter table public.room_links enable row level security;
 
 -- Only the creator can see, create and turn off the link. The token is always
 -- made by the database, never chosen by the app.
-revoke all on table public.room_links from anon, authenticated;
+revoke all on table public.room_links from authenticated;
 grant select, delete on table public.room_links to authenticated;
 grant insert (room_id, time_zone) on table public.room_links to authenticated;
 create policy "room link creator read" on public.room_links
@@ -37,7 +37,7 @@ create table public.room_guests (
 );
 alter table public.room_guests enable row level security;
 
-revoke all on table public.room_guests from anon, authenticated;
+revoke all on table public.room_guests from authenticated;
 grant select (id, room_id, name, answer, created_at), delete on table public.room_guests to authenticated;
 create policy "room guests read" on public.room_guests
   for select to authenticated
@@ -126,9 +126,6 @@ begin
 end;
 $$;
 
-revoke all on function public.open_room_link(text, text) from public, anon, authenticated;
-revoke all on function public.answer_room_link(text, text, text, text) from public, anon, authenticated;
-grant execute on function public.open_room_link(text, text) to anon;
-grant execute on function public.answer_room_link(text, text, text, text) to anon;
+revoke all on function public.open_room_link(text, text) from public, authenticated;
+revoke all on function public.answer_room_link(text, text, text, text) from public, authenticated;
 
-alter publication supabase_realtime add table public.room_guests;

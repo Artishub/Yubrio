@@ -11,8 +11,8 @@ import { Button, ErrorText, Loading, YText } from '@/components/ui';
 import { friendInviteUrl } from '@/config/links';
 import { copy } from '@/design/copy';
 import { fixed, spacing, useColors } from '@/design/tokens';
-import { isSupabaseConfigured } from '@/lib/supabase/client';
-import { getOrCreateFriendLink } from '@/lib/supabase/repositories';
+import { isBackendConfigured } from '@/lib/backend/client';
+import { getOrCreateFriendLink } from '@/lib/backend/repositories';
 import { useDemo } from '@/stores/demo-store';
 import { shareText } from '@/utils/share';
 
@@ -22,8 +22,8 @@ export function InviteSheet({ onClose }: { onClose: () => void }) {
   const { me } = useDemo();
   const [view, setView] = useState<'start' | 'code' | 'scan'>('start');
   const [notice, setNotice] = useState('');
-  const link = useQuery({ queryKey: ['friend-link', me.id], queryFn: getOrCreateFriendLink, enabled: isSupabaseConfigured, staleTime: 60 * 60 * 1000 });
-  const handle = isSupabaseConfigured ? link.data : me.id;
+  const link = useQuery({ queryKey: ['friend-link', me.id], queryFn: getOrCreateFriendLink, enabled: isBackendConfigured, staleTime: 60 * 60 * 1000 });
+  const handle = isBackendConfigured ? link.data : me.id;
   const url = handle ? friendInviteUrl(handle) : '';
   const send = async () => {
     const result = await shareText(`${copy.friends.linkMessage} ${url}`);

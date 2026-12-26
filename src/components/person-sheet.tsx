@@ -6,7 +6,7 @@ import { Sheet } from '@/components/sheet';
 import { Button, ButtonPair, ErrorText, Row, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
 import { spacing, useColors } from '@/design/tokens';
-import { reportPerson } from '@/lib/supabase/repositories';
+import { reportPerson } from '@/lib/backend/repositories';
 import { useDemo } from '@/stores/demo-store';
 import { Person, ReportReason } from '@/types';
 import { displayName, wishName } from '@/utils/names';

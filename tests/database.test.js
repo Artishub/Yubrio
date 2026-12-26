@@ -6,22 +6,21 @@ const { before, test } = require('node:test');
 const { PGlite } = require('@electric-sql/pglite');
 const { pgcrypto } = require('@electric-sql/pglite/contrib/pgcrypto');
 
-const migrations = path.join(__dirname, '..', 'supabase', 'migrations');
+const migrations = path.join(__dirname, '..', 'database', 'migrations');
 const id = (letter) => `00000000-0000-0000-0000-00000000000${letter}`;
 const [anna, ben, cem, dana] = ['a', 'b', 'c', 'd'].map(id);
 let db;
 
-// The browser page behind a room link, talking to the test database the way Supabase would let it.
+// The server works with the test database instead of the one on Neon.
+const { pool } = require('../.test-build/_lib/database.js');
+const push = require('../.test-build/_lib/push.js');
 const linkPage = require('../.test-build/r/[token].js');
-process.env.EXPO_PUBLIC_SUPABASE_URL = 'http://database.test';
-globalThis.fetch = async (url, { body }) => {
-  const input = JSON.parse(body);
-  const call = `select public.${url.split('/rpc/')[1]}(${Object.keys(input).map((key, index) => `${key} => $${index + 1}`).join(', ')}) as result`;
-  try {
-    const [{ result }] = await as(null, call, Object.values(input));
-    return new Response(result === '' ? '' : JSON.stringify(result));
-  } catch (error) { return new Response(JSON.stringify({ message: error.message }), { status: 400 }); }
-};
+const friendPage = require('../.test-build/friend/[token].js');
+const { deliver } = push;
+pool.query = async (sql, params) => { await asNobody(); return db.query(sql, params); };
+pool.connect = async () => ({ query: pool.query, release() {} });
+// What waits in the outbox is looked at here. Only the tests for sending really send.
+push.deliver = async () => {};
 const visit = async (token, cookie = '', language = 'de-DE') => {
   const response = await linkPage.GET(new Request(`https://yubrio.test/r/${token}`, { headers: { cookie, 'accept-language': language } }));
   return { status: response.status, html: await response.text() };
@@ -31,30 +30,24 @@ const send = async (token, cookie, fields) => {
   return { status: response.status, cookie: response.headers.get('set-cookie')?.split(';')[0], html: await response.text() };
 };
 const reply = (token, name, answer, cookie = '', times = []) => send(token, cookie, [['name', name], ['answer', answer], ...times.map((time) => ['time', time])]);
+const friend = async (token) => (await friendPage.GET(new Request(`https://yubrio.test/api/friend/${token}`))).json();
 const makeLink = async (person, room) => (await as(person, `insert into room_links (room_id, time_zone) values ($1, 'Europe/Berlin') returning token`, [room]))[0].token;
 
-// What Supabase provides before the first migration runs. pg_cron and pg_net are replaced by tables that record the jobs and requests.
-const supabaseBase = `
-  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
-  create schema auth; create schema cron;
-  create table auth.users (id uuid primary key, email text);
-  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-  create table cron.job (jobname text primary key, schedule text, command text);
-  create function cron.schedule(text, text, text) returns bigint language sql as $$ insert into cron.job values ($1, $2, $3) returning 1::bigint $$;
-  create schema net;
-  create table net.sent (id bigserial, url text, body jsonb);
-  create table net._http_response (id bigint, status_code int, content text);
-  create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{"Content-Type": "application/json"}', timeout_milliseconds int default 5000)
-    returns bigint language sql as $$ insert into net.sent (url, body) values (url, body) returning id $$;
-  grant usage on schema auth, public to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-  create publication supabase_realtime;`;
+// What Neon provides once the Data API is on. The app cannot open the schema "auth", only the rules can.
+const neonBase = `
+  create role anonymous nologin; create role authenticated nologin;
+  create schema auth;
+  create function auth.uid() returns uuid language sql stable as $$ select (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;`;
 
+const asNobody = () => db.query(`select set_config('request.jwt.claims', '', false)`);
 const as = async (person, sql, params) => {
-  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [person ?? '']);
-  await db.exec(person ? 'set role authenticated' : 'set role anon');
+  await db.query(`select set_config('request.jwt.claims', $1, false)`, [person ? JSON.stringify({ sub: person, role: 'authenticated' }) : '']);
+  await db.exec(person ? 'set role authenticated' : 'set role anonymous');
   try { return (await db.query(sql, params)).rows; } finally { await db.exec('reset role'); }
+};
+const signUp = async (person, name) => {
+  await db.query('insert into login."user" (id, name, email, "emailVerified") values ($1, $2, $3, true)', [person, '', `${person}@example.com`]);
+  await db.query('insert into profiles (id, display_name, initials) values ($1, $2, $3)', [person, name, name[0]]);
 };
 const asServer = async (sql, params) => (await db.query(sql, params)).rows;
 const openRoom = async (person, title, onlyFor) => (await as(person,
@@ -63,14 +56,9 @@ const openRoom = async (person, title, onlyFor) => (await as(person,
 
 before(async () => {
   db = new PGlite({ extensions: { pgcrypto } });
-  await db.exec(supabaseBase);
-  for (const file of fs.readdirSync(migrations).sort()) {
-    await db.exec(fs.readFileSync(path.join(migrations, file), 'utf8').replace(/create extension if not exists (pg_cron|pg_net)[^;]*;/, ''));
-  }
-  for (const [person, name] of [[anna, 'Anna'], [ben, 'Ben'], [cem, 'Cem'], [dana, 'Dana']]) {
-    await db.query('insert into auth.users values ($1, $2)', [person, `${name}@example.com`]);
-    await db.query('insert into profiles (id, display_name, initials) values ($1, $2, $3)', [person, name, name[0]]);
-  }
+  await db.exec(neonBase);
+  for (const file of fs.readdirSync(migrations).sort()) await db.exec(fs.readFileSync(path.join(migrations, file), 'utf8'));
+  for (const [person, name] of [[anna, 'Anna'], [ben, 'Ben'], [cem, 'Cem'], [dana, 'Dana']]) await signUp(person, name);
   await db.query(`insert into friendships (requester_id, addressee_id, status) values ($1, $2, 'accepted'), ($3, $4, 'accepted')`, [anna, ben, cem, dana]);
 });
 
@@ -104,10 +92,7 @@ test('nobody can write into an ended room', async () => {
 
 test('a block closes everything between two people and only the blocker can lift it', async () => {
   const [ella, finn] = ['e', 'f'].map(id);
-  for (const [person, name] of [[ella, 'Ella'], [finn, 'Finn']]) {
-    await db.query('insert into auth.users values ($1, $2)', [person, `${name}@example.com`]);
-    await db.query('insert into profiles (id, display_name, initials) values ($1, $2, $3)', [person, name, name[0]]);
-  }
+  for (const [person, name] of [[ella, 'Ella'], [finn, 'Finn']]) await signUp(person, name);
   await asServer(`insert into friendships (requester_id, addressee_id, status) values ($1, $2, 'accepted'), ($1, $3, 'accepted'), ($2, $3, 'accepted')`, [ella, finn, ben]);
   const ellasRoom = await openRoom(ella, 'Bei Ella');
   const bensRoom = await openRoom(ben, 'Bei Ben');
@@ -142,10 +127,7 @@ test('a block closes everything between two people and only the blocker can lift
 
 test('a removed friend no longer sees new rooms and leaves the circles', async () => {
   const [gina, hugo] = ['1', '2'].map(id);
-  for (const [person, name] of [[gina, 'Gina'], [hugo, 'Hugo']]) {
-    await db.query('insert into auth.users values ($1, $2)', [person, `${name}@example.com`]);
-    await db.query('insert into profiles (id, display_name, initials) values ($1, $2, $3)', [person, name, name[0]]);
-  }
+  for (const [person, name] of [[gina, 'Gina'], [hugo, 'Hugo']]) await signUp(person, name);
   await asServer(`insert into friendships (requester_id, addressee_id, status) values ($1, $2, 'accepted')`, [gina, hugo]);
   const [{ id: circle }] = await as(gina, `select id from create_circle_atomic('Sport', $1)`, [[hugo]]);
   await as(gina, `select update_circle_atomic($1, 'Laufen', '{}')`, [circle]);
@@ -176,7 +158,9 @@ test('a figure is seven known digits, and friends and the friend link show it', 
   for (const wrong of ['8000000', '103251', '10325100', '<svg>00', '']) await assert.rejects(as(anna, 'update profiles set figure = $2 where id = $1', [anna, wrong]), /profiles_figure_check/);
   await as(ben, `update profiles set figure = '0000000' where id = $1`, [anna]);
   const [{ token }] = await as(anna, 'select get_or_create_friend_link() as token');
-  assert.deepEqual(await as(null, 'select * from resolve_friend_link($1)', [token]), [{ profile_id: anna, display_name: 'Anna', figure: '1032510' }]);
+  assert.deepEqual(await friend(token), { id: anna, display_name: 'Anna', figure: '1032510' });
+  for (const wrong of ['0'.repeat(36), 'x', `${token}'`]) assert.equal(await friend(wrong), null);
+  for (const person of [null, ben]) await assert.rejects(as(person, 'select * from resolve_friend_link($1)', [token]), /permission denied/);
 });
 
 test('a report keeps the message, and nobody can read reports through the app', async () => {
@@ -189,7 +173,7 @@ test('a report keeps the message, and nobody can read reports through the app', 
   assert.deepEqual(await asServer('select reason, message from reports'), [{ reason: 'threat', message: 'gemein' }]);
   await assert.rejects(as(cem, 'select * from reports'), /permission denied/);
   await asServer(`update reports set created_at = now() - interval '91 days'`);
-  await db.exec((await asServer(`select command from cron.job where jobname = 'delete-expired'`))[0].command);
+  await asServer('select private.tidy_up()');
   assert.equal((await asServer('select 1 from reports')).length, 0);
 });
 
@@ -215,9 +199,7 @@ test('ended rooms and free time are deleted after 24 hours, everything else stay
   const current = (await asServer('select 1 from rooms where ends_at > now()')).length;
 
   await assert.rejects(as(anna, 'select private.delete_expired()'), /permission denied/);
-  const jobs = await asServer(`select command from cron.job where jobname = 'delete-expired'`);
-  assert.equal(jobs.length, 1);
-  await db.exec(jobs[0].command);
+  await asServer('select private.tidy_up()');
 
   assert.deepEqual(await asServer('select room_id from room_messages where room_id in ($1, $2)', [gone, kept]), [{ room_id: kept }]);
   assert.equal((await asServer('select 1 from rooms where id = $1', [gone])).length, 0);
@@ -410,7 +392,7 @@ test('after deleting the account no row of that person is left', async () => {
   for (const { table_name: table, column_name: column } of columns) {
     assert.equal((await asServer(`select 1 from "${table}" where "${column}" = $1`, [dana])).length, 0, `${table}.${column}`);
   }
-  assert.equal((await asServer('select 1 from auth.users where id = $1', [dana])).length, 0);
+  assert.equal((await asServer('select 1 from login."user" where id = $1', [dana])).length, 0);
   assert.equal((await asServer('select 1 from profiles where id = $1', [cem])).length, 1);
 });
 
@@ -420,13 +402,13 @@ test('every table has row-level security and no rule compares a column with itse
   assert.deepEqual(rules.filter(({ rule }) => /\b(\w+\.\w+) = \1\b/.test(rule)).map(({ policyname }) => policyname), []);
 });
 
-// Push notifications: what the database handed to Expo since the last look.
+// Push notifications: what the database put into the outbox since the last look.
 const [eva, finn, gina, hugo] = [6, 7, 8, 9].map(id);
 const token = (name) => `ExponentPushToken[${name}]`;
 const device = (person, name, locale = 'de', zone = 'Europe/Berlin') => as(person, 'select save_push_token($1, $2, $3, $4)', [token(name), 'ios', locale, zone]);
-const pushed = async () => (await asServer('delete from net.sent returning body')).flatMap((row) => row.body);
+const pushed = async () => (await asServer('delete from private.outbox returning messages')).flatMap((row) => row.messages);
 const lines = (messages) => messages.map(({ to, title, body }) => `${to.slice(18, -1)}: ${title} | ${body}`).sort();
-const forgetPushes = async () => { await asServer('delete from net.sent'); await asServer('delete from private.sent_pushes'); };
+const forgetPushes = async () => { await asServer('delete from private.outbox'); await asServer('delete from private.sent_pushes'); };
 const ask = async (person, title, start, onlyFor) => (await as(person,
   `select id from create_room_atomic('coffee', $1, $4::timestamptz, $4::timestamptz + interval '2 hours', 'in_person', 'Am See', null, true, true, $2, '{}', $3)`,
   [title, onlyFor ? 'people' : 'everyone', onlyFor ?? [], start]))[0].id;
@@ -442,10 +424,7 @@ const when = (date, german = true) => {
 };
 
 test('friends hear about a new room in their own language and time, and nobody else does', async () => {
-  for (const [person, name] of [[eva, 'Eva'], [finn, 'Finn'], [gina, 'Gina'], [hugo, 'Hugo']]) {
-    await asServer('insert into auth.users values ($1, $2)', [person, `${name}@example.com`]);
-    await asServer('insert into profiles (id, display_name, initials) values ($1, $2, $3)', [person, name, name[0]]);
-  }
+  for (const [person, name] of [[eva, 'Eva'], [finn, 'Finn'], [gina, 'Gina'], [hugo, 'Hugo']]) await signUp(person, name);
   await asServer(`insert into friendships (requester_id, addressee_id, status) values ($1, $2, 'accepted')`, [eva, finn]);
   await device(eva, 'eva'); await device(finn, 'finn'); await device(finn, 'finn-tablet', 'en-US', 'America/New_York'); await device(hugo, 'hugo');
   await forgetPushes();
@@ -580,16 +559,103 @@ test('a device belongs to whoever signed in last, stays private and is forgotten
   await assert.rejects(as(gina, `select private.push('friend', array[$1::uuid], $2)`, [eva, gina]));
   await device(gina, 'hugo', 'fr', 'Mond/Krater');
   assert.deepEqual(await asServer('select locale, time_zone from push_tokens where token = $1', [token('hugo')]), [{ locale: 'en', time_zone: 'UTC' }]);
-  await asServer(`insert into net._http_response values (1, 200, $1), (2, 500, 'DeviceNotRegistered'), (3, 200, '{"data":[{"status":"ok"}]}')`, [JSON.stringify({ data: [{ status: 'ok', id: '1' }, { status: 'error', message: `"${token('hugo')}" is not a registered push notification recipient`, details: { error: 'DeviceNotRegistered' } }] })]);
   await asServer(`update push_tokens set used_at = now() - interval '91 days' where token = $1`, [token('finn-tablet')]);
   await asServer('select private.forget_devices()');
-  assert.deepEqual((await asServer('select token from push_tokens order by token')).map((row) => row.token), [token('eva'), token('finn')]);
+  assert.deepEqual((await asServer('select token from push_tokens order by token')).map((row) => row.token), [token('eva'), token('finn'), token('hugo')]);
 });
 
 test('a notification that cannot be sent does not undo anything', async () => {
-  await asServer('alter table net.sent rename to sent_away');
+  await asServer('alter table private.outbox rename to outbox_away');
   try {
     const room = await ask(eva, 'Trotzdem', days(1, 17), [finn]);
     assert.equal((await as(finn, 'select id from rooms where id = $1', [room])).length, 1);
-  } finally { await asServer('alter table net.sent_away rename to sent'); }
+  } finally { await asServer('alter table private.outbox_away rename to outbox'); }
+});
+
+test('waiting notifications go to Expo once, and devices it no longer knows are forgotten', async () => {
+  await asServer('delete from rooms');
+  await forgetPushes();
+  await device(finn, 'finn-alt');
+  await ask(eva, 'Senden', days(1, 17), [finn]);
+  const sent = [];
+  let answer = () => new Response('', { status: 503 });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, { body }) => { sent.push({ url, messages: JSON.parse(body) }); return answer(JSON.parse(body)); };
+  try {
+    await deliver();
+    assert.equal(sent.length, 1);
+    assert.equal((await asServer('select 1 from private.outbox')).length, 1, 'Expo was down, so it waits');
+    answer = (messages) => Response.json({ data: messages.map((message) => message.to === token('finn-alt') ? { status: 'error', details: { error: 'DeviceNotRegistered' } } : { status: 'ok', id: '1' }) });
+    await deliver();
+    await deliver();
+  } finally { globalThis.fetch = realFetch; }
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1].url, 'https://exp.host/--/api/v2/push/send');
+  assert.deepEqual(sent[1].messages.map((message) => message.to).sort(), [token('finn-alt'), token('finn')]);
+  assert.equal((await asServer('select 1 from private.outbox')).length, 0);
+  assert.deepEqual(await as(finn, 'select token from push_tokens'), [{ token: token('finn') }]);
+});
+
+// Open apps: who learns that something changed for them.
+const names = Object.fromEntries(Object.entries({ anna, ben, cem, eva, finn, gina, hugo }).map(([name, person]) => [person, name]));
+const news = async (kind = 'change') => {
+  const rows = await asServer('delete from private.news returning profile_id, kind');
+  return [...new Set(rows.filter((row) => row.kind === kind).map((row) => names[row.profile_id]))].sort();
+};
+
+test('whoever may see a room hears about changes, and nobody else', async () => {
+  await asServer('delete from rooms'); await asServer('delete from friendships'); await asServer('delete from blocks');
+  await asServer(`insert into friendships (requester_id, addressee_id, status) values ($1, $2, 'accepted'), ($3, $1, 'accepted'), ($4, $1, 'pending')`, [eva, finn, gina, hugo]);
+  await news();
+  const all = await ask(eva, 'Für alle', days(1, 17));
+  assert.deepEqual(await news(), ['eva', 'finn', 'gina']);
+  const few = await ask(eva, 'Nur Finn', days(1, 17), [finn]);
+  assert.deepEqual(await news(), ['eva', 'finn']);
+
+  await as(finn, 'insert into room_members (room_id, profile_id) values ($1, $2)', [few, finn]);
+  assert.deepEqual(await news(), ['eva', 'finn']);
+  await as(finn, 'insert into room_messages (room_id, author_id, body) values ($1, $2, $3)', [few, finn, 'hi']);
+  assert.deepEqual(await asServer('select distinct kind from private.news'), [{ kind: 'message' }]);
+  assert.deepEqual(await news('message'), ['eva', 'finn']);
+  await as(eva, `select add_room_item($1, 'Saft')`, [few]);
+  assert.deepEqual(await news(), ['eva', 'finn']);
+  await reply(await makeLink(eva, few), 'Mia', 'in');
+  assert.deepEqual(await news(), ['eva', 'finn']);
+  await asServer('insert into room_invites (room_id, inviter_id, invitee_id) values ($1, $2, $3)', [few, eva, anna]);
+  assert.deepEqual(await news(), ['anna', 'eva', 'finn']);
+
+  await asServer('insert into blocks (blocker_id, blocked_id) values ($1, $2)', [gina, eva]);
+  for (const room of [all, few]) {
+    const told = (await asServer('select private.viewers_of($1) as id', [room])).map((row) => names[row.id]).sort();
+    const see = [];
+    for (const [person, name] of Object.entries(names)) if ((await as(person, 'select 1 from rooms where id = $1', [room])).length) see.push(name);
+    assert.deepEqual(told, see.sort(), 'the same people as the rule for reading a room');
+  }
+  await asServer('delete from blocks');
+  await as(eva, 'delete from rooms where id = $1', [few]);
+  assert.deepEqual(await news(), ['anna', 'eva', 'finn'], 'also when it is called off');
+});
+
+test('friends hear about free time and friendships, and the news is out of reach for the app', async () => {
+  await news();
+  await as(eva, `select publish_availability_atomic(now() + interval '3 hours')`);
+  assert.deepEqual(await news(), ['eva', 'finn', 'gina']);
+  await as(eva, 'delete from availability where profile_id = $1', [eva]);
+  assert.deepEqual(await news(), ['eva', 'finn', 'gina']);
+  await as(eva, 'select remove_friend($1)', [gina]);
+  assert.deepEqual(await news(), ['eva', 'gina']);
+  for (const table of ['private.news', 'private.outbox', 'login."user"', 'login.session', 'login.verification', 'login.jwks']) await assert.rejects(as(eva, `select 1 from ${table}`), /permission denied/);
+});
+
+test('old news, expired codes and sessions are cleaned up', async () => {
+  await forgetPushes();
+  await asServer(`insert into private.news (profile_id, kind, created_at) values ($1, 'change', now() - interval '2 days'), ($1, 'change', now())`, [eva]);
+  await asServer(`insert into private.outbox (messages, created_at) values ('[]', now() - interval '2 hours')`);
+  await asServer(`insert into login.verification (identifier, value, "expiresAt") values ('alt', 'x', now() - interval '1 minute'), ('neu', 'x', now() + interval '1 minute')`);
+  await asServer(`insert into login.session (token, "userId", "updatedAt", "expiresAt") values ('alt', $1, now(), now() - interval '1 day'), ('neu', $1, now(), now() + interval '1 day')`, [eva]);
+  await asServer(`insert into login."rateLimit" (key, count, "lastRequest") values ('alt', 1, 1000), ('neu', 1, extract(epoch from now())::bigint * 1000)`);
+  await asServer('select private.tidy_up()');
+  assert.equal((await asServer('select 1 from private.news')).length, 1);
+  assert.equal((await asServer('select 1 from private.outbox')).length, 0);
+  for (const [table, column] of [['verification', 'identifier'], ['session', 'token'], ['"rateLimit"', 'key']]) assert.deepEqual(await asServer(`select ${column} as left from login.${table}`), [{ left: 'neu' }]);
 });

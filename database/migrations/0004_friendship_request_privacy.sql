@@ -1,6 +1,6 @@
 -- Friendship requests must come through a shared friend link. This prevents a
 -- client from inserting a request for an arbitrary profile id.
-revoke insert, update on public.friendships from anon, authenticated;
+revoke insert, update on public.friendships from authenticated;
 
 drop policy if exists "own profile or accepted friend" on public.profiles;
 create policy "own profile or friend relationship" on public.profiles

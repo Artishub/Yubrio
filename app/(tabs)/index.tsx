@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Face } from '@/components/figure';
@@ -10,8 +10,6 @@ import { Button, ButtonPair, Chips, ErrorText, refreshing, tap, YText } from '@/
 import { WaterScene } from '@/components/water';
 import { copy } from '@/design/copy';
 import { maxWidth, spacing, useColors } from '@/design/tokens';
-import { queryClient } from '@/lib/query/client';
-import { subscribeToHome } from '@/lib/supabase/realtime';
 import { bestTime, openTimes } from '@/lib/validation/rules';
 import { useDemo } from '@/stores/demo-store';
 import { Person, Room } from '@/types';
@@ -30,10 +28,6 @@ export default function HomeScreen() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pulled, setPulled] = useState(false);
-  useEffect(() => {
-    if (!remoteActive) return;
-    return subscribeToHome(me.id, () => { void queryClient.invalidateQueries({ queryKey: ['home'] }); });
-  }, [me.id, remoteActive]);
 
   const run = async (action: () => Promise<unknown>, done?: () => void) => {
     setBusy(true); setFailed(false);

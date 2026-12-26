@@ -166,9 +166,9 @@ const de = {
   auth: {
     title: 'Hi, ich bin Yubi!', text: 'Ich pass auf, dass du und deine Freunde euch nicht aus den Augen verliert.',
     email: 'Deine E-Mail-Adresse', placeholder: 'du@beispiel.de', send: 'Los geht’s', wrong: 'Schau nochmal auf die E-Mail-Adresse.',
-    hint: 'Du bekommst einen Link zum Anmelden. Kein Passwort nötig.',
-    sentTitle: 'Schau in dein Postfach', sentText: (email: string) => `Der Link zum Anmelden ist unterwegs an ${email}.`, other: 'Andere Adresse nehmen',
-    callbackTitle: 'Anmelden ging nicht', callbackText: 'Der Link ist abgelaufen oder wurde schon benutzt. Hol dir einen neuen.',
+    hint: 'Du bekommst einen Code zum Anmelden. Kein Passwort nötig.',
+    sentTitle: 'Schau in dein Postfach', sentText: (email: string) => `Dein Code ist unterwegs an ${email}. Tipp ihn hier ein.`,
+    code: 'Code aus der E-Mail', codePlaceholder: '6 Ziffern', wrongCode: 'Der Code stimmt nicht oder ist abgelaufen.', later: 'Das waren viele Versuche. Probier es später nochmal.', other: 'Neuer Code oder andere Adresse',
   },
   demo: { groups: ['Enge Freunde', 'Fußball', 'Zocken'], place: 'Kiosk am Ufer', items: ['Kartenspiel', 'Musikbox'], chat: ['Ich hab schon einen Tisch.', 'Bin um halb da!'] },
 };
@@ -334,9 +334,9 @@ const en: typeof de = {
   auth: {
     title: 'Hi, I’m Yubi!', text: 'I make sure you and your friends don’t drift apart.',
     email: 'Your email address', placeholder: 'you@example.com', send: 'Let’s go', wrong: 'Have another look at the email address.',
-    hint: 'You’ll get a link to sign in. No password needed.',
-    sentTitle: 'Check your inbox', sentText: (email) => `Your sign-in link is on its way to ${email}.`, other: 'Use another address',
-    callbackTitle: 'Signing in didn’t work', callbackText: 'The link has expired or was already used. Get a new one.',
+    hint: 'You’ll get a code to sign in. No password needed.',
+    sentTitle: 'Check your inbox', sentText: (email) => `Your code is on its way to ${email}. Type it in here.`,
+    code: 'Code from the email', codePlaceholder: '6 digits', wrongCode: 'That code is wrong or has expired.', later: 'That was a lot of tries. Try again later.', other: 'New code or another address',
   },
   demo: { groups: ['Close friends', 'Football', 'Gaming'], place: 'Riverside kiosk', items: ['Deck of cards', 'Speaker'], chat: ['I already got a table.', 'Be there at half past!'] },
 };

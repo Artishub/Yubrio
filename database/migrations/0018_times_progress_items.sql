@@ -41,7 +41,7 @@ create index room_items_room_idx on public.room_items (room_id);
 alter table public.room_times enable row level security;
 alter table public.room_time_votes enable row level security;
 alter table public.room_items enable row level security;
-revoke all on table public.room_times, public.room_time_votes, public.room_items from anon, authenticated;
+revoke all on table public.room_times, public.room_time_votes, public.room_items from authenticated;
 grant select on table public.room_times, public.room_time_votes, public.room_items to authenticated;
 create policy "room times read" on public.room_times
   for select to authenticated using ((select private.can_view_room(room_times.room_id)));
@@ -63,7 +63,7 @@ begin
   return null;
 end;
 $$;
-revoke execute on function private.forget_room_member() from public, anon, authenticated, service_role;
+revoke execute on function private.forget_room_member() from public, authenticated;
 create trigger forget_room_member after delete on public.room_members
   for each row execute function private.forget_room_member();
 
@@ -172,7 +172,7 @@ as $$
     where m.room_id = p_room_id and m.profile_id = (select auth.uid()) and r.ends_at > now()
   );
 $$;
-revoke execute on function private.is_in_room(uuid) from public, anon, authenticated, service_role;
+revoke execute on function private.is_in_room(uuid) from public, authenticated;
 
 create function public.add_room_item(p_room_id uuid, p_name text)
 returns uuid
@@ -240,7 +240,7 @@ as $$
   join public.room_guests g on g.room_id = r.id and g.browser_key_hash = encode(sha256(convert_to(p_browser_key, 'UTF8')), 'hex')
   where l.token = p_token and r.ends_at > now() and g.answer <> 'no';
 $$;
-revoke execute on function private.link_guest(text, text) from public, anon, authenticated, service_role;
+revoke execute on function private.link_guest(text, text) from public, authenticated;
 
 -- As in 0015, plus the offered times, the list and the guest's own progress.
 create or replace function public.open_room_link(p_token text, p_browser_key text default null)
@@ -391,25 +391,18 @@ begin
 end;
 $$;
 
-revoke all on function public.create_room_with_times(text, text, timestamptz[], interval, public.room_location_mode, text, text, public.audience_kind, uuid[]) from public, anon, authenticated;
-revoke all on function public.vote_room_times(uuid, timestamptz[]) from public, anon, authenticated;
-revoke all on function public.pick_room_time(uuid, timestamptz) from public, anon, authenticated;
-revoke all on function public.add_room_item(uuid, text) from public, anon, authenticated;
-revoke all on function public.bring_room_item(uuid, boolean) from public, anon, authenticated;
-revoke all on function public.remove_room_item(uuid) from public, anon, authenticated;
-revoke all on function public.answer_room_link(text, text, text, text, timestamptz[]) from public, anon, authenticated;
-revoke all on function public.set_guest_progress(text, text, text) from public, anon, authenticated;
-revoke all on function public.bring_guest_item(text, text, uuid, boolean) from public, anon, authenticated;
+revoke all on function public.create_room_with_times(text, text, timestamptz[], interval, public.room_location_mode, text, text, public.audience_kind, uuid[]) from public, authenticated;
+revoke all on function public.vote_room_times(uuid, timestamptz[]) from public, authenticated;
+revoke all on function public.pick_room_time(uuid, timestamptz) from public, authenticated;
+revoke all on function public.add_room_item(uuid, text) from public, authenticated;
+revoke all on function public.bring_room_item(uuid, boolean) from public, authenticated;
+revoke all on function public.remove_room_item(uuid) from public, authenticated;
+revoke all on function public.answer_room_link(text, text, text, text, timestamptz[]) from public, authenticated;
+revoke all on function public.set_guest_progress(text, text, text) from public, authenticated;
+revoke all on function public.bring_guest_item(text, text, uuid, boolean) from public, authenticated;
 grant execute on function public.create_room_with_times(text, text, timestamptz[], interval, public.room_location_mode, text, text, public.audience_kind, uuid[]) to authenticated;
 grant execute on function public.vote_room_times(uuid, timestamptz[]) to authenticated;
 grant execute on function public.pick_room_time(uuid, timestamptz) to authenticated;
 grant execute on function public.add_room_item(uuid, text) to authenticated;
 grant execute on function public.bring_room_item(uuid, boolean) to authenticated;
 grant execute on function public.remove_room_item(uuid) to authenticated;
-grant execute on function public.answer_room_link(text, text, text, text, timestamptz[]) to anon;
-grant execute on function public.set_guest_progress(text, text, text) to anon;
-grant execute on function public.bring_guest_item(text, text, uuid, boolean) to anon;
-
--- Votes and progress also change room_members or room_guests, which are already
--- in the publication.
-alter publication supabase_realtime add table public.room_items;

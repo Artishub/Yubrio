@@ -6,7 +6,7 @@ import { roomLinkUrl } from '@/config/links';
 import { copy } from '@/design/copy';
 import { spacing, useColors } from '@/design/tokens';
 import { queryClient } from '@/lib/query/client';
-import { createRoomLink, deleteRoomLink, fetchRoomLink } from '@/lib/supabase/repositories';
+import { createRoomLink, deleteRoomLink, fetchRoomLink } from '@/lib/backend/repositories';
 import { shareText } from '@/utils/share';
 
 /** Creates the link if there is none yet and opens the share menu. Returns what to tell the person, if anything. */

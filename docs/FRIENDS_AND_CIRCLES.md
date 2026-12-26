@@ -12,7 +12,7 @@ Tapping a friend, a requester, someone in a room or a chat message opens the sam
 
 - Remove: ends the friendship, takes both out of each other’s circles, deletes open invites between them.
 - Block: the same, plus both leave each other’s rooms and cannot send requests. In a mutual friend’s room, the blocked person’s messages and suggestions are hidden from the blocker. Only the blocker can lift it, under Me.
-- Report: one of four reasons. A report from a chat message keeps a copy of the text, because rooms are deleted after a day. Reports land in the `reports` table, are read in the Supabase dashboard and are deleted after 90 days. Someone has to look there; nothing sends an alert yet.
+- Report: one of four reasons. A report from a chat message keeps a copy of the text, because rooms are deleted after a day. Reports land in the `reports` table, are read in the Neon console and are deleted after 90 days. Someone has to look there; nothing sends an alert yet.
 
 ## Circles
 
