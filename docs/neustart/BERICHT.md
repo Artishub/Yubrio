@@ -588,6 +588,8 @@ Vorgezogen, weil Einladungen und Abstimmungen ohne sie liegen bleiben. Die gehei
 
 **Dabei gefunden und behoben:** Neon bekommt eine geänderte Datenbank nicht von selbst mit, die App hätte nach jeder Änderung Fehler gezeigt. Das passiert jetzt bei jedem Veröffentlichen automatisch.
 
+**Auf der Vercel-Vorschau gefunden und behoben:** Anmeldung und Live-Verbindung stürzten dort ab, weil Vercel zwei Pakete strenger lädt als der Rechner beim Testen. Außerdem lief der Server in Washington statt in Frankfurt. Beides muss die nächste Vorschau noch bestätigen. Die Demo selbst lief dort ohne Fehler.
+
 **Grenzen, die du kennen solltest**
 
 - Nach fünf Minuten ohne Besucher schläft die Datenbank. Der nächste Aufruf dauert dann einen Moment länger.
@@ -595,7 +597,7 @@ Vorgezogen, weil Einladungen und Abstimmungen ohne sie liegen bleiben. Die gehei
 - Die Live-Verbindung ist bei Neon noch [in der Testphase](https://neon.com/docs/realtime/overview) und solange gratis. Fällt sie aus, fragt die App alle 30 Sekunden nach.
 - Erinnerungen kommen 30 bis 60 Minuten vorher statt genau eine Stunde.
 
-**Nicht getestet:** echte E-Mails, das echte Vercel, echte Handys, die Zustellung von Mitteilungen.
+**Nicht getestet:** echte E-Mails, der Server auf Vercel mit der echten Datenbank, echte Handys, die Zustellung von Mitteilungen.
 
 ### Funktionen, an die du vielleicht nicht gedacht hast
 

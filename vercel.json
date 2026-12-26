@@ -3,6 +3,7 @@
   "framework": null,
   "buildCommand": "node database/migrate.mjs && expo export -p web",
   "outputDirectory": "dist",
+  "regions": ["fra1"],
   "rewrites": [
     { "source": "/r/:token", "destination": "/api/r/:token" },
     { "source": "/api/auth/(.*)", "destination": "/api/auth" },

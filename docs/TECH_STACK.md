@@ -10,7 +10,7 @@
 
 ## Website
 
-The web build and the answer page are hosted together on Vercel (`vercel.json`). `api/r/[token].ts` is a Vercel Function that returns the answer page as plain HTML, without client JavaScript and without the app bundle, so it opens fast from a chat. `api/` has its own `tsconfig.json` because it runs in Node, not in React Native. Unlike the app, it works as the owner of the database, so every file there checks itself who may do what:
+The web build and the answer page are hosted together on Vercel (`vercel.json`). `api/r/[token].ts` is a Vercel Function that returns the answer page as plain HTML, without client JavaScript and without the app bundle, so it opens fast from a chat. `api/` has its own `tsconfig.json` because it runs in Node, not in React Native, and its own `package.json` that makes it ES modules: Better Auth and Neon Realtime are nothing else, and Vercel refuses to `require` those. The functions run in Frankfurt, next to the database. Unlike the app, it works as the owner of the database, so every file there checks itself who may do what:
 
 - `api/auth.ts`: signing in with a code from an email (Better Auth, tables in the schema `login`) and the token for the Data API, valid for an hour.
 - `api/live.ts`: lets an open app watch its own news.
