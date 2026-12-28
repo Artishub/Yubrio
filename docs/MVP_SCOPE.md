@@ -8,7 +8,7 @@ Today with one moment at a time, new meetup, saying yes, coming later, I’m fre
 
 Room links that friends without the app answer in the browser, regular rounds, adding a meetup to the calendar, finding a time together, being on the way, bringing things, QR friend adding, deep links, push notifications and persistence/realtime.
 
-Next, each only after approval: the answer page and its preview in the new look; a widget and a live activity on iPhone.
+Next, only after approval: a widget and a live activity on iPhone.
 
 ## P2 / later
 

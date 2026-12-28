@@ -19,7 +19,9 @@ Values live in `src/design/tokens.ts`, texts in `src/design/copy.ts` (German and
 
 `ring.tsx`: seats around a circle, you always at the bottom. The part of the ring next to a face is solid when that person is in, faint while they have not answered. From two hours before a meetup it shows who has set out instead: faint at home, in color on the way or there. The middle holds the time. `SmallRing` is the same idea for lists and votes. While a time is still being voted on there is no ring, but the list of times. `seats.ts` decides who sits where.
 
-The app icon is the ring with your seat still free (`assets/icon.svg`; the PNG files next to it are the same drawing: light, dark, tinted, Android layers, start image, notification and browser tab). `public/ring.svg` is the copy for the answer page.
+The app icon is the ring with your seat still free (`assets/icon.svg`; the PNG files next to it are the same drawing: light, dark, tinted, Android layers, start image, notification and browser tab). `public/ring.svg` is the copy the answer page shows when a link is gone.
+
+The answer page and its picture for chats run on the server and cannot use the components of the app. `api/_lib/ring.ts` draws the same ring there, with the same colors. Change both together. `public/` holds the two fonts as small files for it, `assets/preview/` the heads and things as PNG for the picture.
 
 ## Heads and things
 

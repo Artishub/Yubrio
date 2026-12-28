@@ -36,7 +36,8 @@ export function followNews(onNews: (kind: Kind) => void): () => void {
       live = status === 'live';
       const news = data?.[0];
       if (!live || !news) return;
-      for (const kind of kinds) if (known && known[kind] !== news[kind]) onNews(kind);
+      // Nobody knows what happened between loading the app and this first look, so it loads once more.
+      for (const kind of kinds) if (known?.[kind] !== news[kind]) onNews(kind);
       known = news;
     });
     stop = () => { clearInterval(timer); subscription?.unsubscribe(); live = false; stop = undefined; };

@@ -60,9 +60,11 @@ An invited friend can see that room even when they were not part of its original
 
 ## Room link: answering without the app
 
-The creator can send a link. It opens a small page in the browser (`api/r/[token].ts`) where people answer “in”, “later” or “can’t” with a first name, without an account. While the time is open, they tick the times that suit instead. Once in, they can also say that they are on the way and take things from the list.
+The creator can send a link. It opens a small page in the browser (`api/r/[token].ts`) where people answer “in”, “later” or “can’t” with a first name, without an account. It looks like the page in the app: full of color while the question is open, dark once they are in and it takes place. While the time is open, they tick the times that suit instead. Once in, they can also say that they are on the way, take things from the list and put the meetup into their calendar. In a round, the page says how many are still needed and until when.
 
-- Before answering, the page shows the creator’s name, the plan, the time and how many are in. The place and the names show only after “in” or “later”.
+Chats show a picture with the link (`api/_lib/preview.ts`): the question, the day and the ring of who is in at that moment. A chat keeps the picture it loaded first, so it never says “today”.
+
+- Before answering, the page and the picture show the creator’s name, the plan, the time and the heads of those who are in. Whoever has no head is a check mark. The place and the names show only after “in” or “later”.
 - The answer can be changed in the same browser. A cookie that is valid only for this link remembers it.
 - Only the creator can create the link, turn it off or remove someone who answered. A link that was turned off never works again.
 - The link ends with the room and takes at most 50 answers. Names are deleted with the room, 24 hours after it ends.

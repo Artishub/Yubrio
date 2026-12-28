@@ -11,7 +11,7 @@
 
 ## Website
 
-The web build and the answer page are hosted together on Vercel (`vercel.json`). `api/r/[token].ts` is a Vercel Function that returns the answer page as plain HTML, without client JavaScript and without the app bundle, so it opens fast from a chat. `api/` has its own `tsconfig.json` because it runs in Node, not in React Native, and its own `package.json` that makes it ES modules: Better Auth and Neon Realtime are nothing else, and Vercel refuses to `require` those. The functions run in Frankfurt, next to the database. Unlike the app, it works as the owner of the database, so every file there checks itself who may do what:
+The web build and the answer page are hosted together on Vercel (`vercel.json`). `api/r/[token].ts` is a Vercel Function that returns the answer page as plain HTML, without client JavaScript and without the app bundle, so it opens fast from a chat. The same address with `.png` is its picture for chats, drawn with `@resvg/resvg-js`; `vercel.json` puts the font and the pictures for it next to the function and copies the heads and things to the website, where the page loads them. `api/` has its own `tsconfig.json` because it runs in Node, not in React Native, and its own `package.json` that makes it ES modules: Better Auth and Neon Realtime are nothing else, and Vercel refuses to `require` those. The functions run in Frankfurt, next to the database. Unlike the app, it works as the owner of the database, so every file there checks itself who may do what:
 
 - `api/auth.ts`: signing in with a code from an email (Better Auth, tables in the schema `login`) and the token for the Data API, valid for an hour.
 - `api/live.ts`: lets an open app watch its own news.
@@ -30,6 +30,6 @@ Otherwise, demo records are never rendered while the first home query is loading
 
 `src/lib/backend/repositories.ts` is the remote adapter for session lookup, visible rooms/availability, room creation/join/leave, availability publishing, and contextual messages. Multi-table room, availability, and circle writes use authenticated `SECURITY INVOKER` database functions so partial parent/audience writes cannot leak through a failed request.
 
-`src/lib/backend/live.ts` keeps one connection per open app and only learns that something changed, then the queries load again. Without a connection it asks every 30 seconds; in the background it stops.
+`src/lib/backend/live.ts` keeps one connection per open app and only learns that something changed, then the queries load again. They also load once more as soon as the connection stands, because something may have changed since the app opened. Without a connection it asks every 30 seconds; in the background it stops.
 
 `AuthProvider` gates the app behind signing in. The session lies in a cookie on the web and in the key store on phones. Whoever was here last sees the app at once; the server has the last word a moment later.

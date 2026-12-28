@@ -1,9 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "node database/migrate.mjs && expo export -p web",
+  "buildCommand": "node database/migrate.mjs && expo export -p web && cp -r assets/heads assets/things dist/",
   "outputDirectory": "dist",
   "regions": ["fra1"],
+  "functions": { "api/r/*.ts": { "includeFiles": "{assets/preview/**,node_modules/@expo-google-fonts/gabarito/800ExtraBold/*.ttf}" } },
   "rewrites": [
     { "source": "/r/:token", "destination": "/api/r/:token" },
     { "source": "/api/auth/(.*)", "destination": "/api/auth" },

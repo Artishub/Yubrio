@@ -30,6 +30,7 @@ const send = async (token, cookie, fields) => {
   return { status: response.status, cookie: response.headers.get('set-cookie')?.split(';')[0], html: await response.text() };
 };
 const reply = (token, name, answer, cookie = '', times = []) => send(token, cookie, [['name', name], ['answer', answer], ...times.map((time) => ['time', time])]);
+const calendar = async (token, cookie = '') => (await linkPage.GET(new Request(`https://yubrio.test/r/${token}?calendar`, { headers: { cookie } }))).text();
 const friend = async (token) => (await friendPage.GET(new Request(`https://yubrio.test/api/friend/${token}`))).json();
 const makeLink = async (person, room) => (await as(person, `insert into room_links (room_id, time_zone) values ($1, 'Europe/Berlin') returning token`, [room]))[0].token;
 
@@ -213,22 +214,40 @@ test('a link shows the plan, but place and names only after saying yes', async (
   await as(dana, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, dana]);
   const token = await makeLink(cem, room);
 
+  await asServer(`update profiles set figure = '0620' where id = $1`, [dana]);
+
   const before = await visit(token);
   assert.equal(before.status, 200);
-  assert.match(before.html, /Cem fragt: coffee &#60;b&#62;\?/);
+  assert.match(before.html, /Cem fragt: Coffee &#60;b&#62;\?/);
   assert.match(before.html, /2 sind schon dabei/);
+  assert.match(before.html, /heads\/062\.webp/);
   assert.doesNotMatch(before.html, /Geheimgasse|Dana|<b>/);
+  assert.doesNotMatch((await calendar(token)), /Geheimgasse/);
 
   const { status, cookie } = await reply(token, '  Mia \u202e <i> ', 'in');
   assert.equal(status, 303);
   const after = await visit(token, cookie);
-  for (const text of [/Schön, Mia &#60;i&#62;, du bist dabei/, /Geheimgasse 7/, /Dana/, /Cem/]) assert.match(after.html, text);
+  for (const text of [/Schön, Mia &#60;i&#62;, du bist dabei/, /Läuft gerade/, /Geheimgasse 7/, /Cem und Dana sind auch dabei/]) assert.match(after.html, text);
+  assert.match((await calendar(token, cookie)), /SUMMARY:coffee <b>\r\nLOCATION:Geheimgasse 7/);
   assert.deepEqual(await as(cem, 'select name, answer from room_guests where room_id = $1', [room]), [{ name: 'Mia <i>', answer: 'in' }]);
 
   await reply(token, 'Mia', 'no', cookie);
   assert.deepEqual(await as(dana, 'select name, answer from room_guests where room_id = $1', [room]), [{ name: 'Mia', answer: 'no' }]);
   assert.doesNotMatch((await visit(token, cookie)).html, /Geheimgasse|Dana/);
-  assert.match((await visit(token, '', 'en-US')).html, /Cem asks: coffee/);
+  assert.match((await visit(token, '', 'en-US')).html, /Cem asks: Coffee/);
+});
+
+test('chats get a picture with a link, whatever the title is', async () => {
+  for (const title of ['Auf ein Bier', 'Donaudampfschifffahrtsgesellschaftskapitänsgeburtstag 🎉', 'Пицца', '🎉', '<svg onload=x>&"']) {
+    const token = await makeLink(cem, await openRoom(cem, title, [dana]));
+    const address = `https://yubrio.test/r/${token}.png`;
+    assert.ok((await visit(token)).html.includes(`<meta property="og:image" content="${address}">`));
+    const response = await linkPage.GET(new Request(address));
+    const picture = Buffer.from(await response.arrayBuffer());
+    assert.deepEqual([response.status, response.headers.get('content-type'), picture.toString('latin1', 1, 4), picture.readUInt32BE(16), picture.readUInt32BE(20)], [200, 'image/png', 'PNG', 1200, 630]);
+    assert.ok(picture.length < 300_000);
+  }
+  assert.equal((await linkPage.GET(new Request(`https://yubrio.test/r/${'0'.repeat(36)}.png`))).status, 404);
 });
 
 test('a link stops working when it is turned off or the room ends', async () => {
@@ -299,7 +318,7 @@ test('people vote on times, and only those who can make the chosen one stay in',
   await as(dana, 'select vote_room_times($1, $2)', [room, [late]]);
   await as(ben, 'select vote_room_times($1, $2)', [room, [early]]);
   const page = await visit(token);
-  assert.match(page.html, /Welche Zeiten passen dir/);
+  assert.match(page.html, /Wann passt es dir/);
   assert.match(page.html, new RegExp(`value="${late.slice(0, 19)}`));
   assert.match((await reply(token, 'Mia', 'in')).html, /Tipp mindestens eine Zeit an/);
   const mia = await reply(token, 'Mia', 'in', '', [late]);
@@ -727,7 +746,9 @@ test('a round takes place once enough people are in, and not when they are too f
   await come(finn, room);
   assert.deepEqual(await pushed(), [], 'not enough yet, and nobody waits for single answers');
   const token = await makeLink(eva, room);
-  await reply(token, 'Mia', 'in');
+  assert.match((await visit(token)).html, /Noch 1 Zusage bis .* \d\d:00, dann findet es statt/);
+  const { cookie } = await reply(token, 'Mia', 'in');
+  assert.match((await visit(token, cookie)).html, / steht\./);
   assert.deepEqual(lines(await pushed()), [
     `eva: Es findet statt, du bist dran | Donnerstagsrunde ${when(date)}. Such den Ort aus.`,
     `finn: Es findet statt | Donnerstagsrunde ${when(date)}`,
