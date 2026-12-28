@@ -6,13 +6,13 @@ Today with one moment at a time, new meetup, saying yes, coming later, I’m fre
 
 ## P1
 
-Room links that friends without the app answer in the browser, finding a time together, being on the way, bringing things, QR friend adding, deep links, push notifications and persistence/realtime.
+Room links that friends without the app answer in the browser, regular rounds, adding a meetup to the calendar, finding a time together, being on the way, bringing things, QR friend adding, deep links, push notifications and persistence/realtime.
 
-Next, in this order and each only after approval (`docs/neustart/BERICHT.md`): memories of past meetups; a secret choice; a widget.
+Next, each only after approval: the answer page and its preview in the new look; a widget and a live activity on iPhone.
 
 ## P2 / later
 
-Creation scarcity experiments, permanent gaming communities, nearby strangers, public discovery, public profiles, recommendation algorithms, recurrence, calendar integration, AI features, social feed, and a desktop/web product beyond the answer page.
+Creation scarcity experiments, permanent gaming communities, nearby strangers, public discovery, public profiles, recommendation algorithms, reading calendars, AI features, social feed, and a desktop/web product beyond the answer page.
 
 ## Guardrails
 

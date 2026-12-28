@@ -139,10 +139,10 @@ const column = { width: '100%' as const, maxWidth, alignSelf: 'center' as const 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
-  button: { minHeight: 60, borderRadius: radius.round, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 60, borderRadius: radius.round, paddingHorizontal: spacing.md, paddingVertical: spacing.md, alignItems: 'center', justifyContent: 'center' },
   smallButton: { minHeight: 44, paddingVertical: spacing.sm }, plainButton: { minHeight: 50 },
   pressed: { opacity: 0.75, transform: [{ scale: 0.97 }] },
-  pair: { flexDirection: 'row', gap: spacing.sm }, wide: { flex: 1.2 }, narrow: { flex: 1 },
+  pair: { flexDirection: 'row', gap: spacing.sm }, wide: { flex: 1.1 }, narrow: { flex: 1 },
   iconButton: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   topBar: { ...column, flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingLeft: spacing.xl, paddingRight: spacing.md, gap: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md + 2, minHeight: 66, paddingVertical: spacing.md }, rowText: { flex: 1, gap: 1 },

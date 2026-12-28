@@ -2,24 +2,32 @@ import { roomDraftSchema } from '@/lib/validation/room';
 import { publicUrl } from '@/config/links';
 import { database, getToken, sendNotifications } from '@/lib/backend/client';
 import { roomCreationPolicy } from '@/config/policies';
-import { Availability, Circle, FriendRequest, Message, NotificationSettings, Person, Progress, ReportReason, Room, RoomDraft } from '@/types';
+import { Availability, Circle, FriendRequest, Message, NotificationSettings, Person, Progress, ReportReason, Room, RoomDraft, Round, RoundDraft } from '@/types';
 import { activityColors, ActivityType } from '@/design/tokens';
 import { profileNameSchema } from '@/lib/validation/profile';
 
 const personColumns = 'id, display_name, figure';
-const roomColumns = `*, room_members(profile_id, arrival_at, progress, profiles(${personColumns})), room_guests(id, name, answer, progress), room_times(starts_at, room_time_votes(profile_id, guest_id)), room_items(id, name, profile_id, guest_id, created_at), room_audiences(profile_id), room_invites(invitee_id)`;
+const roomColumns = `*, room_members(profile_id, arrival_at, progress, profiles(${personColumns})), room_guests(id, name, answer, progress), room_times(starts_at, room_time_votes(profile_id, guest_id)), room_items(id, name, profile_id, guest_id, created_at), room_audiences(profile_id), room_invites(invitee_id), room_declines(profile_id), round_meetups(round_id, minimum, host_id, answer_by, called_off)`;
+const roundColumns = `*, round_members(profile_id, joined, last_turn, created_at, profiles(${personColumns})), round_meetups(starts_at, coming, called_off)`;
 
 function toPerson(row: any): Person {
   return { id: row.id, name: row.display_name, figure: row.figure ?? undefined };
+}
+
+function toActivity(value: string): ActivityType {
+  return Object.hasOwn(activityColors, value) ? value as ActivityType : 'custom';
 }
 
 function toRoom(row: any, viewerId?: string): Room {
   const members: any[] = row.room_members ?? [];
   const people: string[] = members.map((member) => member.profile_id);
   const asked: string[] = [...(row.room_audiences ?? []).map((audience: any) => audience.profile_id), ...(row.room_invites ?? []).map((invite: any) => invite.invitee_id)];
+  const declined: string[] = (row.room_declines ?? []).map((decline: any) => decline.profile_id);
+  // At most one, but not every version of the Data API unpacks the list for that.
+  const [round] = [row.round_meetups].flat();
   return {
     id: row.id,
-    activity: Object.hasOwn(activityColors, row.activity) ? row.activity as ActivityType : 'custom',
+    activity: toActivity(row.activity),
     title: row.title,
     startsAt: new Date(row.starts_at).getTime(),
     endAt: new Date(row.ends_at).getTime(),
@@ -32,12 +40,28 @@ function toRoom(row: any, viewerId?: string): Room {
     progressByPerson: Object.fromEntries(members.flatMap((member) => member.progress ? [[member.profile_id, member.progress]] : [])),
     times: (row.room_times ?? []).map((time: any) => ({ startsAt: new Date(time.starts_at).getTime(), votes: time.room_time_votes.map((vote: any) => vote.profile_id ?? vote.guest_id) })).sort((a: any, b: any) => a.startsAt - b.startsAt),
     items: [...(row.room_items ?? [])].sort((a: any, b: any) => a.created_at.localeCompare(b.created_at)).map((item: any) => ({ id: item.id, name: item.name, by: item.profile_id ?? item.guest_id ?? undefined })),
-    asked: [...new Set(asked)].filter((id) => id && !people.includes(id)),
+    asked: [...new Set(asked)].filter((id) => id && !people.includes(id) && !declined.includes(id)),
+    declined,
+    round: round ? { id: round.round_id, minimum: round.minimum, hostId: round.host_id ?? undefined, answerBy: round.answer_by ? new Date(round.answer_by).getTime() : undefined, calledOff: round.called_off } : undefined,
     locationMode: row.location_mode,
     placeName: row.place_name ?? undefined,
     onlineDetails: row.online_details ?? undefined,
     chatEnabled: row.chat_enabled,
     participantsCanInvite: row.participants_can_invite,
+  };
+}
+
+/** The people in the order in which they pick the place, the same way the database does it (migration 0022). */
+function toRound(row: any): Round {
+  const turn = (member: any) => [member.joined ? '0' : '1', member.last_turn ?? '', member.created_at, member.profile_id].join(' ');
+  const [hours, minutes] = row.lasts.split(':').map(Number);
+  return {
+    id: row.id, activity: toActivity(row.activity), title: row.title, creatorId: row.creator_id,
+    members: [...row.round_members].sort((a: any, b: any) => turn(a) < turn(b) ? -1 : 1).flatMap((member: any) => member.profiles ? [{ ...toPerson(member.profiles), joined: member.joined }] : []),
+    minimum: row.minimum, weeks: row.weeks, length: (hours * 60 + minutes) * 60 * 1000,
+    regularAt: new Date(row.regular_at).getTime(), nextAt: new Date(row.next_at).getTime(),
+    locationMode: row.location_mode, placeName: row.place_name ?? undefined, onlineDetails: row.online_details ?? undefined,
+    history: row.round_meetups.filter((meetup: any) => meetup.called_off || meetup.coming !== null).map((meetup: any) => ({ startsAt: new Date(meetup.starts_at).getTime(), coming: meetup.coming ?? 0, calledOff: meetup.called_off })).sort((a: any, b: any) => a.startsAt - b.startsAt),
   };
 }
 
@@ -202,11 +226,58 @@ export async function joinRoom(roomId: string, arrivalAt?: Date) {
   sendNotifications();
 }
 
-export async function leaveRoom(roomId: string) {
-  const user = await getSessionUser();
-  const { error } = await database.from('room_members').delete().eq('room_id', roomId).eq('profile_id', user.id);
+/** Says no, also after a yes. */
+export async function declineRoom(roomId: string) {
+  const { error } = await database.rpc('decline_room', { p_room_id: roomId });
   if (error) throw error;
   sendNotifications();
+}
+
+export async function fetchRounds(): Promise<Round[]> {
+  const { data, error } = await database.from('rounds').select(roundColumns).order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map(toRound);
+}
+
+export async function saveRound(draft: RoundDraft) {
+  const { data, error } = await database.rpc('save_round', {
+    p_round_id: draft.id ?? null, p_activity: draft.activity, p_title: draft.title, p_starts_at: new Date(draft.startsAt).toISOString(), p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    p_weeks: draft.weeks, p_length: `${draft.length / 1000} seconds`, p_minimum: draft.minimum, p_location_mode: draft.locationMode, p_place_name: draft.placeName ?? null, p_online_details: draft.onlineDetails ?? null, p_profile_ids: draft.profileIds,
+  });
+  if (error) throw error;
+  sendNotifications();
+  return data as string;
+}
+
+export async function moveRound(roundId: string, startsAt: number) {
+  const { error } = await database.rpc('move_round', { p_round_id: roundId, p_starts_at: new Date(startsAt).toISOString() });
+  if (error) throw error;
+  sendNotifications();
+}
+
+export async function skipRound(roundId: string) {
+  const { error } = await database.rpc('skip_round', { p_round_id: roundId });
+  if (error) throw error;
+  sendNotifications();
+}
+
+export async function pickRoundPlace(roomId: string, place: Pick<Room, 'locationMode' | 'placeName' | 'onlineDetails'>) {
+  const { error } = await database.rpc('pick_round_place', { p_room_id: roomId, p_location_mode: place.locationMode, p_place_name: place.placeName ?? null, p_online_details: place.onlineDetails ?? null });
+  if (error) throw error;
+  sendNotifications();
+}
+
+export async function leaveRound(roundId: string) {
+  const user = await getSessionUser();
+  const { error } = await database.from('round_members').delete().eq('round_id', roundId).eq('profile_id', user.id);
+  if (error) throw error;
+  sendNotifications();
+}
+
+/** For everyone. What is already arranged stays. */
+export async function endRound(roundId: string) {
+  const { error } = await database.from('rounds').delete().eq('id', roundId);
+  if (error) throw error;
 }
 
 export async function inviteFriendsToRoom(roomId: string, inviteeIds: string[]) {

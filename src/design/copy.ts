@@ -25,6 +25,7 @@ const de = {
     from: (start: string, end: string) => `${start} bis ${end}`, runningUntil: 'Läuft bis',
     in: { minutes: (count: number) => count === 1 ? 'in 1 Minute' : `in ${count} Minuten`, hours: (count: number) => count === 1 ? 'in 1 Stunde' : `in ${count} Stunden`, days: (count: number) => `in ${count} Tagen` },
     at: { today: (clock: string) => `um ${clock}`, tomorrow: (clock: string) => `morgen um ${clock}`, day: (day: string, clock: string) => `am ${day} um ${clock}` },
+    by: (day: string, clock: string, days: number) => `bis ${days < 2 ? day.toLowerCase() : day} ${clock}`, on: (day: string, days: number) => days < 2 ? day.toLowerCase() : `am ${day}`,
   },
   home: {
     offline: 'Gerade keine Verbindung.',
@@ -37,7 +38,7 @@ const de = {
     ask: (name: string) => `${name} fragen`,
     emptyTitle: 'Wen holst du dazu?', emptyText: 'Lade Freunde ein, oder schick nur einen Link.', inviteFriends: 'Freunde einladen', planWithLink: 'Treffen mit Link anlegen',
     quietTitle: 'Noch nichts vor?', quietText: 'Frag jemanden, oder zeig, dass du Zeit hast.', askSomeone: 'Jemanden fragen',
-    maybe: 'Vielleicht später',
+    decline: 'Diesmal nicht', declined: 'Ohne dich', question: (when: string) => `Frage kommt ${when}`,
   },
   create: {
     label: 'Neues Treffen', what: 'Was?', when: 'Wann?', who: 'Mit wem?', withWhom: (names: string) => `mit ${names}`, everyoneIn: 'allen Freunden', andMore: (name: string, count: number) => `${name} und ${count} weiteren`,
@@ -52,6 +53,32 @@ const de = {
     sentTo: (names: string, plural: boolean) => `Ist raus! ${names} ${plural ? 'sehen' : 'sieht'} es in der App.`,
     sentToEveryone: 'Ist raus! Deine Freunde sehen es in der App.',
     sentAlone: 'Schick jetzt den Link in eure Gruppe. Antworten geht ohne App.',
+  },
+  round: {
+    once: 'Einmal', regular: 'Immer wieder', label: 'Neue Runde', change: 'Runde ändern',
+    named: (weekday: string) => `${weekday}srunde`, name: 'Eigener Name für die Runde',
+    rhythm: (weeks: number, weekday: string, clock: string) => weeks === 1 ? `Jeden ${weekday} um ${clock}` : `Alle ${weeks} Wochen am ${weekday} um ${clock}`,
+    every: (weeks: number) => weeks === 1 ? 'Jede Woche' : `Alle ${weeks} Wochen`, weekday: 'Welcher Tag?',
+    first: (when: string) => `Das erste Mal ${when}.`, next: 'Das nächste Mal', nextTime: (when: string) => `Das nächste Mal: ${when}`, yours: 'Eure Runde',
+    minimum: 'Ab wie vielen?', from: (count: number) => `ab ${count} Leuten`, minimumTitle: 'Ab wie vielen findet es statt?', takes: (count: number) => `Findet ab ${count} Leuten statt`,
+    asks: 'Die App fragt zwei Tage vorher alle. Niemand muss den Anfang machen.',
+    place: 'Reihum sucht jemand den Ort aus. Oder es ist immer derselbe:', placeField: 'Fester Ort oder Link',
+    start: 'Runde starten', save: 'Speichern',
+    asUsual: (day: string) => `${day} wie immer?`, moved: (when: string) => `Diesmal ${when}?`,
+    on: 'Es findet statt', off: 'Fällt diesmal aus', offTitle: 'Diesmal fällt es aus.',
+    missing: (count: number, until?: string) => `Noch ${count} ${count === 1 ? 'Zusage' : 'Zusagen'}${until ? ` ${until}` : ''}, dann findet es statt`,
+    turn: (name: string) => `${name} sucht diesmal den Ort aus`, yourTurn: 'Du suchst diesmal den Ort aus', isTurn: (name: string) => `${name} ist diesmal dran`,
+    pick: 'Ort aussuchen', repick: 'Ort ändern', pickTitle: 'Wo trefft ihr euch?', pickField: 'Ort oder Link', pickSave: 'Das nehmen wir',
+    order: 'Wer sucht den Ort aus?', now: 'dran', always: (place: string) => `Immer hier: ${place}`, waiting: 'noch keine Zusage',
+    met: (count: number) => count === 1 ? 'Einmal getroffen' : `${count} Mal getroffen`, metNone: 'Noch nicht getroffen', since: (off: number, month: string) => `${off === 0 ? 'Nie' : off === 1 ? 'Einmal' : `${off} Mal`} ausgefallen seit ${month}`,
+    historyEmpty: 'Hier siehst du nach jedem Mal, wie viele da waren.', evening: (date: string, count: number) => `${date}: ${count} dabei`, eveningOff: (date: string) => `${date}: ausgefallen`,
+    otherTime: 'Diesmal verlegen', otherTimeTitle: 'Wann stattdessen?', move: (when: string) => `Auf ${when} verlegen`, moveHint: 'Wer schon geantwortet hat, wird nochmal gefragt.',
+    skip: 'Diesmal ausfallen lassen', skipQuestion: 'Beim nächsten Mal fragt die App wieder alle.', skipConfirm: 'Fällt aus', keep: 'Doch nicht',
+    leave: 'Aus der Runde gehen', leaveQuestion: 'Du wirst dann nicht mehr gefragt.', leaveConfirm: 'Rausgehen',
+    end: 'Runde beenden', endQuestion: 'Dann fragt die App niemanden mehr. Was schon verabredet ist, bleibt.', endConfirm: 'Beenden',
+    started: (when: string) => `Läuft! Die App fragt ${when} alle.`, startedNow: 'Läuft! Alle sind gefragt.',
+    goneTitle: 'Diese Runde gibt es nicht mehr', goneText: 'Vielleicht wurde sie beendet, oder du bist nicht mehr dabei.',
+    again: 'Das machen wir öfter',
   },
   free: {
     title: 'Ich hab Zeit bis', slider: 'Zeit bis', wish: 'Lust auf', own: 'Oder was anderes',
@@ -124,6 +151,7 @@ const de = {
     link: 'Link schicken', linkText: 'Wer ihn bekommt, sagt im Browser zu. Ohne App, ohne Konto.', linkOff: 'Link abschalten',
     linkOffQuestion: 'Link für alle abschalten? Er geht danach nie wieder.', linkOffConfirm: 'Abschalten', linkIsOff: 'Der Link ist aus. Wer schon geantwortet hat, bleibt dabei.',
     linkMessage: 'Bist du dabei? Antworten geht hier, ohne App:',
+    calendar: 'In den Kalender', calendarFailed: 'Der Kalender ließ sich nicht öffnen.', declined: 'Du hast abgesagt. Du kannst es dir noch anders überlegen.', cannot: 'Kann diesmal nicht',
     leave: 'Doch nicht dabei', leaveQuestion: 'Doch nicht dabei? Du kannst jederzeit wieder zusagen.',
   },
   profile: {
@@ -138,7 +166,7 @@ const de = {
     yes: 'Ja, gern', no: 'Nein danke',
     askText: 'Du erfährst, wenn dich jemand fragt, wenn jemand antwortet und bevor es losgeht.', turnOn: 'Einschalten',
     offText: 'In den Einstellungen deines Handys sind Mitteilungen für Yubrio aus.', openSettings: 'Einstellungen öffnen',
-    plans: ['Treffen und Anfragen', 'Jemand fragt dich, antwortet oder legt die Zeit fest'], free: ['Jemand hat Zeit', 'Höchstens alle zwei Stunden'], reminders: ['Bald geht’s los', 'Eine Stunde vorher'],
+    plans: ['Treffen, Runden und Anfragen', 'Jemand fragt dich oder antwortet, oder etwas ändert sich'], free: ['Jemand hat Zeit', 'Höchstens alle zwei Stunden'], reminders: ['Bald geht’s los', 'Eine Stunde vorher'],
   },
   figure: {
     title: 'Dein Kopf', titleFirst: (name: string) => `Hallo ${name}!`, hintFirst: 'So sehen dich deine Freunde.', shuffle: 'Würfeln', save: 'Fertig', skip: 'Lieber nur der Buchstabe',
@@ -154,7 +182,7 @@ const de = {
     sentTitle: 'Schau in dein Postfach', sentText: (email: string) => `Dein Code ist unterwegs an ${email}. Tipp ihn hier ein.`,
     code: 'Code aus der E-Mail', codePlaceholder: '6 Ziffern', wrongCode: 'Der Code stimmt nicht oder ist abgelaufen.', later: 'Das waren viele Versuche. Probier es später nochmal.', other: 'Neuer Code oder andere Adresse',
   },
-  demo: { groups: ['Enge Freunde', 'Fußball', 'Zocken'], place: 'Kiosk am Ufer', items: ['Kartenspiel', 'Musikbox'], chat: ['Ich hab schon einen Tisch.', 'Bin um halb da!'] },
+  demo: { groups: ['Enge Freunde', 'Fußball', 'Zocken'], place: 'Kiosk am Ufer', items: ['Kartenspiel', 'Musikbox'], chat: ['Ich hab schon einen Tisch.', 'Bin um halb da!'], round: 'Spieleabend' },
 };
 
 const en: typeof de = {
@@ -177,6 +205,7 @@ const en: typeof de = {
     from: (start, end) => `${start} to ${end}`, runningUntil: 'On until',
     in: { minutes: (count) => count === 1 ? 'in 1 minute' : `in ${count} minutes`, hours: (count) => count === 1 ? 'in 1 hour' : `in ${count} hours`, days: (count) => `in ${count} days` },
     at: { today: (clock) => `at ${clock}`, tomorrow: (clock) => `tomorrow at ${clock}`, day: (day, clock) => `on ${day} at ${clock}` },
+    by: (day, clock, days) => days < 2 ? `by ${clock} ${day.toLowerCase()}` : `by ${clock} on ${day}`, on: (day, days) => days < 2 ? day.toLowerCase() : `on ${day}`,
   },
   home: {
     offline: 'No connection right now.',
@@ -189,7 +218,7 @@ const en: typeof de = {
     ask: (name) => `Ask ${name}`,
     emptyTitle: 'Who are you bringing?', emptyText: 'Invite friends, or just send a link.', inviteFriends: 'Invite friends', planWithLink: 'Make a plan with a link',
     quietTitle: 'Nothing on yet?', quietText: 'Ask someone, or show that you’re free.', askSomeone: 'Ask someone',
-    maybe: 'Maybe later',
+    decline: 'Not this time', declined: 'Without you', question: (when) => `Everyone gets asked ${when}`,
   },
   create: {
     label: 'New plan', what: 'What?', when: 'When?', who: 'With whom?', withWhom: (names) => `with ${names}`, everyoneIn: 'all friends', andMore: (name, count) => `${name} and ${count} more`,
@@ -204,6 +233,32 @@ const en: typeof de = {
     sentTo: (names) => `It’s out! ${names} will see it in the app.`,
     sentToEveryone: 'It’s out! Your friends will see it in the app.',
     sentAlone: 'Now send the link to your group. They can answer without the app.',
+  },
+  round: {
+    once: 'Once', regular: 'Regularly', label: 'New regular plan', change: 'Change regular plan',
+    named: (weekday) => `${weekday} crew`, name: 'A name of your own',
+    rhythm: (weeks, weekday, clock) => weeks === 1 ? `Every ${weekday} at ${clock}` : `Every ${weeks} weeks on ${weekday} at ${clock}`,
+    every: (weeks) => weeks === 1 ? 'Every week' : `Every ${weeks} weeks`, weekday: 'Which day?',
+    first: (when) => `The first time is ${when}.`, next: 'Next time', nextTime: (when) => `Next time: ${when}`, yours: 'Your regular plan',
+    minimum: 'From how many?', from: (count) => `from ${count} people on`, minimumTitle: 'How many does it take?', takes: (count) => `Takes at least ${count} people`,
+    asks: 'The app asks everyone two days before. Nobody has to make the first move.',
+    place: 'You take turns picking the place. Or it’s always the same:', placeField: 'Fixed place or link',
+    start: 'Start it', save: 'Save',
+    asUsual: (day) => `${day} as usual?`, moved: (when) => `This time ${when}?`,
+    on: 'It’s happening', off: 'Off this time', offTitle: 'It’s off this time.',
+    missing: (count, until) => `${count} more ${until ? `${until} ` : ''}and it’s happening`,
+    turn: (name) => `${name} picks the place this time`, yourTurn: 'You pick the place this time', isTurn: (name) => `It’s ${name}’s turn`,
+    pick: 'Pick the place', repick: 'Change the place', pickTitle: 'Where are you meeting?', pickField: 'Place or link', pickSave: 'Let’s go there',
+    order: 'Who picks the place?', now: 'next up', always: (place) => `Always here: ${place}`, waiting: 'no yes yet',
+    met: (count) => count === 1 ? 'Met once' : `Met ${count} times`, metNone: 'Not met yet', since: (off, month) => `${off === 0 ? 'Never' : off === 1 ? 'Once' : `${off} times`} off since ${month}`,
+    historyEmpty: 'After every time, you’ll see here how many came.', evening: (date, count) => `${date}: ${count} came`, eveningOff: (date) => `${date}: off`,
+    otherTime: 'Move this time', otherTimeTitle: 'When instead?', move: (when) => `Move to ${when}`, moveHint: 'Everyone who answered gets asked again.',
+    skip: 'Skip this time', skipQuestion: 'Next time, the app asks everyone again.', skipConfirm: 'Skip it', keep: 'Never mind',
+    leave: 'Leave', leaveQuestion: 'You won’t be asked anymore.', leaveConfirm: 'Leave',
+    end: 'End this for good', endQuestion: 'The app stops asking everyone. What’s already arranged stays.', endConfirm: 'End it',
+    started: (when) => `Done! The app asks everyone ${when}.`, startedNow: 'Done! Everyone has been asked.',
+    goneTitle: 'This regular plan is gone', goneText: 'Maybe it ended, or you’re not part of it anymore.',
+    again: 'Let’s do this more often',
   },
   free: {
     title: 'I’m free until', slider: 'Free until', wish: 'Up for', own: 'Or something else',
@@ -276,6 +331,7 @@ const en: typeof de = {
     link: 'Send link', linkText: 'Whoever gets it answers in the browser. No app, no account.', linkOff: 'Turn off link',
     linkOffQuestion: 'Turn the link off for everyone? It will never work again.', linkOffConfirm: 'Turn off', linkIsOff: 'The link is off. Everyone who already answered stays in.',
     linkMessage: 'Are you in? Answer here, no app needed:',
+    calendar: 'Add to calendar', calendarFailed: 'The calendar didn’t open.', declined: 'You said no. You can still change your mind.', cannot: 'Can’t make it this time',
     leave: 'Not coming after all', leaveQuestion: 'Not coming after all? You can say yes again anytime.',
   },
   profile: {
@@ -290,7 +346,7 @@ const en: typeof de = {
     yes: 'Yes, please', no: 'No thanks',
     askText: 'You’ll hear when someone asks you, when someone answers and before it starts.', turnOn: 'Turn on',
     offText: 'Notifications for Yubrio are off in your phone’s settings.', openSettings: 'Open settings',
-    plans: ['Plans and requests', 'Someone asks you, answers or sets the time'], free: ['Someone is free', 'Every two hours at most'], reminders: ['Starting soon', 'An hour before'],
+    plans: ['Plans and requests', 'Someone asks you or answers, or something changes'], free: ['Someone is free', 'Every two hours at most'], reminders: ['Starting soon', 'An hour before'],
   },
   figure: {
     title: 'Your head', titleFirst: (name) => `Hi ${name}!`, hintFirst: 'This is how your friends see you.', shuffle: 'Shuffle', save: 'Done', skip: 'Just the letter for me',
@@ -306,7 +362,7 @@ const en: typeof de = {
     sentTitle: 'Check your inbox', sentText: (email) => `Your code is on its way to ${email}. Type it in here.`,
     code: 'Code from the email', codePlaceholder: '6 digits', wrongCode: 'That code is wrong or has expired.', later: 'That was a lot of tries. Try again later.', other: 'New code or another address',
   },
-  demo: { groups: ['Close friends', 'Football', 'Gaming'], place: 'Riverside kiosk', items: ['Deck of cards', 'Speaker'], chat: ['I already got a table.', 'Be there at half past!'] },
+  demo: { groups: ['Close friends', 'Football', 'Gaming'], place: 'Riverside kiosk', items: ['Deck of cards', 'Speaker'], chat: ['I already got a table.', 'Be there at half past!'], round: 'Game night' },
 };
 
 export const copy = german ? de : en;

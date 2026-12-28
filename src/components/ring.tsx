@@ -68,7 +68,7 @@ export function Ring({ seats, size, closing = false, children }: { seats: Seat[]
 
 /** What stands inside the ring: the time as large as it fits, with a word above or below. */
 export function RingTime({ size, time, above, below, activity }: { size: number; time: string; above?: string; below?: string; activity?: ActivityType }) {
-  const fontSize = Math.min(size * (activity ? 0.13 : 0.18), size * 0.42 / (time.length * 0.56));
+  const fontSize = Math.min(size * (activity ? 0.13 : 0.18), size * (time.length > 5 ? 0.38 : 0.42) / (time.length * 0.56));
   const note = { fontSize: Math.max(13, size * 0.05), lineHeight: Math.max(17, size * 0.066) };
   return <>
     {activity ? <ActivityIcon activity={activity} size={size * 0.2} /> : null}
@@ -79,13 +79,13 @@ export function RingTime({ size, time, above, below, activity }: { size: number;
 }
 
 /** The ring without faces, for a small card or one of several times: how many are in. */
-export function SmallRing({ filled, of, size }: { filled: number; of: number; size: number }) {
+export function SmallRing({ filled, of, size, text }: { filled: number; of: number; size: number; text?: string }) {
   const colors = useColors();
   const width = size * 0.15;
   const line = (size - width) / 2;
   return <View aria-hidden style={{ width: size, height: size }}>
     <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={StyleSheet.absoluteFill}><G transform={`rotate(-90 ${size / 2} ${size / 2})`}><Circle cx={size / 2} cy={size / 2} r={line} fill="none" stroke={colors.main} strokeOpacity={0.2} strokeWidth={width} />{filled ? <Circle cx={size / 2} cy={size / 2} r={line} fill="none" stroke={colors.main} strokeWidth={width} strokeDasharray={[turn * line * Math.min(1, filled / of), turn * line]} /> : null}</G></Svg>
-    <View style={styles.middle}><YText allowFontScaling={false} kind="label">{filled}</YText></View>
+    <View style={styles.middle}><YText allowFontScaling={false} kind="label">{text ?? filled}</YText></View>
   </View>;
 }
 

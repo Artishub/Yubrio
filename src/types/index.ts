@@ -1,6 +1,6 @@
 import { ActivityType } from '@/design/tokens';
 
-/** `figure` is the seven-digit code from `components/figure.tsx`. Without one, the first letter of the name shows. */
+/** `figure` is the four-digit code from `components/figure.tsx`. Without one, the first letter of the name shows. */
 export type Person = { id: string; name: string; figure?: string };
 export type Audience = 'everyone' | 'circle' | 'people';
 export type Room = {
@@ -13,11 +13,31 @@ export type Room = {
   /** The times on offer while the time is still open, otherwise empty. `startsAt` is then the latest of them. */
   times: RoomTime[];
   items: RoomItem[];
-  /** Friends this person asked by name who are not in. */
+  /** Friends this person asked by name who have not answered. */
   asked: string[];
+  /** People who said no, as far as this person may know. */
+  declined: string[];
+  /** Only when it belongs to a round. */
+  round?: RoundMeetup;
   locationMode: 'in_person' | 'online' | 'undecided'; placeName?: string; onlineDetails?: string;
   chatEnabled: boolean; participantsCanInvite: boolean;
 };
+/** It takes place from `minimum` people on. Once `answerBy` is empty, that is decided. `hostId` picks the place this time. */
+export type RoundMeetup = { id: string; minimum: number; answerBy?: number; calledOff: boolean; hostId?: string };
+/** The same people on the same day, again and again. The database asks everyone two days before. */
+export type Round = {
+  id: string; activity: ActivityType; title: string; creatorId: string;
+  /** Everyone this person may see in it, in the order in which they pick the place. Until the first yes, only the creator sees someone here. */
+  members: (Person & { joined: boolean })[];
+  minimum: number; weeks: number; length: number;
+  /** The next date by the usual rhythm, and when it really is. They differ when this one time was moved. */
+  regularAt: number; nextAt: number;
+  /** With a place, it is always there. Without one, people take turns picking it. */
+  locationMode: Room['locationMode']; placeName?: string; onlineDetails?: string;
+  /** Past dates, oldest first. Only how many came, not who. */
+  history: { startsAt: number; coming: number; calledOff: boolean }[];
+};
+export type RoundDraft = Pick<Round, 'activity' | 'title' | 'minimum' | 'weeks' | 'length' | 'locationMode' | 'placeName' | 'onlineDetails'> & { id?: string; startsAt: number; profileIds: string[] };
 /** With more than one time in `times`, people vote. */
 export type RoomDraft = Pick<Room, 'activity' | 'title' | 'locationMode' | 'placeName' | 'onlineDetails'> & { times: number[]; length: number; audience: 'everyone' | 'people'; profileIds: string[] };
 /** `votes` are the ids of the people and link guests this time suits. */

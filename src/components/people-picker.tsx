@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Face } from '@/components/figure';
 import { Icon } from '@/components/icons';
-import { tap, YText } from '@/components/ui';
+import { Chip, Chips, tap, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
 import { spacing, useColors } from '@/design/tokens';
 import { useDemo } from '@/stores/demo-store';
@@ -24,6 +24,19 @@ export function PeoplePicker({ people, selected, onChange }: { people: Person[];
       <YText kind="heading" center numberOfLines={1} style={styles.name}>{name}</YText>{until ? <YText kind="small" center numberOfLines={1} style={styles.name}>{until}</YText> : null}
     </Pressable>;
   })}</View>;
+}
+
+/** Groups as a shortcut, and below them everyone, those who have time first. */
+export function PeopleAndGroups({ everyone, chosen, onChange }: { everyone: boolean; chosen: string[]; onChange: (ids: string[], everyone: boolean) => void }) {
+  const { people, circles, availability } = useDemo();
+  const groups = circles.filter((circle) => circle.memberIds.length);
+  const inGroup = (ids: string[]) => !everyone && ids.every((id) => chosen.includes(id));
+  const isFree = (id: string) => Number(availability.some((item) => item.personId === id));
+  return <>
+    <Chips><Chip label={copy.create.everyone} selected={everyone} onPress={() => onChange(everyone ? [] : people.map((person) => person.id), !everyone)} />
+      {groups.map((group) => <Chip key={group.id} label={group.name} selected={inGroup(group.memberIds)} onPress={() => onChange(inGroup(group.memberIds) ? chosen.filter((id) => !group.memberIds.includes(id)) : [...new Set([...(everyone ? [] : chosen), ...group.memberIds])], false)} />)}</Chips>
+    <PeoplePicker people={[...people].sort((a, b) => isFree(b.id) - isFree(a.id))} selected={chosen} onChange={(ids) => onChange(ids, false)} />
+  </>;
 }
 
 const styles = StyleSheet.create({

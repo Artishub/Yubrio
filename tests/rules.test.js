@@ -11,10 +11,15 @@ const {
   isRoomActive,
   isRoomInArchive,
   isWithinMaxDuration,
+  nextOn,
   notificationTarget,
   openTimes,
   parseLink,
+  roundState,
+  sameSlot,
   suggestStartTimes,
+  usualMinimum,
+  weeksLater,
 } = require('../.test-build/rules.js');
 
 const hour = 60 * 60 * 1000;
@@ -106,10 +111,30 @@ test('setting out is offered from two hours before until the end, but not online
   assert.equal(canSetOut({ ...room, times: [{}] }, 9 * hour), false);
 });
 
-test('a tapped notification only leads to rooms, friends and Today', () => {
+test('the next date of a round keeps weekday and time, also when the clocks change', () => {
+  const wednesday = new Date(2026, 11, 30, 12, 0);
+  assert.equal(nextOn(4, 19 * 60 + 30, wednesday), new Date(2026, 11, 31, 19, 30).getTime());
+  assert.equal(nextOn(3, 12 * 60 + 30, wednesday), new Date(2027, 0, 6, 12, 30).getTime(), 'less than an hour away is too soon');
+  assert.equal(nextOn(3, 13 * 60, wednesday), new Date(2026, 11, 30, 13, 0).getTime());
+  assert.equal(weeksLater(new Date(2027, 2, 25, 19, 30).getTime(), 1), new Date(2027, 3, 1, 19, 30).getTime());
+  assert.equal(sameSlot(new Date(2027, 2, 25, 19, 30).getTime(), new Date(2027, 3, 1, 19, 30).getTime()), true);
+  assert.equal(sameSlot(new Date(2027, 2, 25, 19, 30).getTime(), new Date(2027, 2, 26, 19, 30).getTime()), false);
+});
+
+test('a round takes place once enough are in, and what is decided stays', () => {
+  assert.deepEqual([2, 3, 4, 5, 6].map(usualMinimum), [2, 2, 3, 3, 4]);
+  const round = { minimum: 4, answerBy: 1, calledOff: false };
+  assert.equal(roundState(round, 1), 3);
+  assert.equal(roundState(round, 4), 'on');
+  assert.equal(roundState({ ...round, answerBy: undefined }, 3), 'on');
+  assert.equal(roundState({ ...round, answerBy: undefined, calledOff: true }, 5), 'off');
+});
+
+test('a tapped notification only leads to rooms, rounds, friends and Today', () => {
   const room = '00000000-0000-0000-0000-0000000000aa';
-  assert.deepEqual(notificationTarget({ kind: 'ask', room }), { page: 'room', room });
+  assert.deepEqual(notificationTarget({ kind: 'ask', room }), { page: 'room', id: room });
+  assert.deepEqual(notificationTarget({ kind: 'added', round: room }), { page: 'round', id: room });
   assert.deepEqual(notificationTarget({ kind: 'friend' }), { page: 'friends' });
   assert.deepEqual(notificationTarget({ kind: 'free' }), { page: 'today' });
-  for (const data of [undefined, {}, { route: '/you' }, { kind: 'x' }, { kind: 'ask', room: '../../you' }, { kind: 'friend', room: 'https://example.com' }]) assert.equal(notificationTarget(data), null);
+  for (const data of [undefined, {}, { route: '/you' }, { kind: 'x' }, { kind: 'ask', room: '../../you' }, { kind: 'added', round: '../you' }, { kind: 'ask', room: 7 }, { kind: 'friend', room: 'https://example.com' }]) assert.equal(notificationTarget(data), null);
 });

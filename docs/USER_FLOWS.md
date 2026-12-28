@@ -6,7 +6,7 @@ Two pages, Today and People, and a plus button that opens a new meetup on top of
 
 ## Today
 
-On top: “I’m free” and the friends who are free right now. Below, one big card with what matters most, then all other meetups as small cards. The order for the big card: an open question from a friend → your own meetup where votes came in → a friend who wants the same as you → the next settled meetup → another friend who is free → your own meetup nobody has joined yet → nothing to do. “Not now” moves on to the next one and is remembered only on this device; nobody is told. What you said “not now” to stays under “Maybe later” until it ends.
+On top: “I’m free” and the friends who are free right now. Below, one big card with what matters most, then all other meetups as small cards. The order for the big card: an open question from a friend or a round → your own meetup where votes came in → a friend who wants the same as you → the next settled meetup → another friend who is free → your own meetup nobody has joined yet, or a round that still needs people → nothing to do. “Not this time” is an answer; the meetup then stays under “Without you” until it ends. “Not now”, for a friend who is free or votes that came in, is remembered only on this device. Rounds nobody has been asked about yet stand at the end of the list, with the day on which the question comes.
 
 Without friends, the card suggests inviting some, or creating a meetup and sending the link.
 
@@ -14,13 +14,19 @@ Without friends, the card suggests inviting some, or creating a meetup and sendi
 
 Plus → one page with a sentence to fill in: what, when, with whom → the page of the meetup, which says that it is out. The choices for the tapped blank appear below the sentence, and every blank can be changed at any time. Coming from a friend who is free, that friend and what they want are already chosen. Groups are shortcuts that tick several people. Without friends, the third blank is left out and the meetup offers the link instead. Tapping several times lets everyone vote. If saving fails, everything stays filled in.
 
+## Regular round
+
+Plus → “Regularly” → what, which weekday and time, with whom, from how many people on → the page of the round, which says when everyone will be asked. What was already filled in stays when switching between “Once” and “Regularly”. After a meetup that is over, “Let’s do this more often” opens the same page with the same people.
+
+Two days before: “Thursday as usual?” → “I’m in” or “Not this time” → once enough are in, “Thursday is on.” The meetup leads to the page of the round, where one time can be moved or skipped.
+
 ## Answering
 
 Today → “I’m in” → the page of the meetup, where the ring closes. If the time is still open: “See the times” → tap what suits → “Works for me” → the creator sets the time.
 
 ## In a meetup
 
-Who is in, then one line each for: chat, things to bring, coming later, bringing friends, sending the link (creator only), not coming after all. From two hours before, the big button is “I’m leaving now”, then “I’m here”, and the ring shows who has set out. A meetup that is over can only be read.
+Who is in, then one line each for: chat, things to bring, coming later, bringing friends, sending the link (creator only), the calendar once it is settled, the round it belongs to, not coming after all. From two hours before, the big button is “I’m leaving now”, then “I’m here”, and the ring shows who has set out. A meetup that is over can only be read.
 
 ## Answer without the app
 

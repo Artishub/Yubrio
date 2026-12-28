@@ -12,7 +12,7 @@ export function MomentCard({ colors, label, title, text, picture, onOpen, childr
   const content = <>
     <View style={styles.words}>
       {label ? <YText kind="label" color={colors.main} numberOfLines={2}>{label}</YText> : null}
-      <BigText kind="title" letters={(width - size - spacing.sm) / 18.5}>{title}</BigText>
+      <BigText kind="title" letters={(width - size - spacing.sm) / 20.5}>{title}</BigText>
       <YText>{text}</YText>
     </View>
     {picture(size)}

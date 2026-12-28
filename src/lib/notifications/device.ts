@@ -8,8 +8,8 @@ import { deletePushToken, savePushToken } from '@/lib/backend/repositories';
 
 /** "ask" means nobody has been asked yet, "off" that notifications are turned off in the phone's settings. */
 export type PushStatus = 'on' | 'off' | 'ask' | 'unavailable';
-/** The button on "Max asks: a beer at 6:30 PM?". */
-export const joinAction = 'join';
+/** The buttons on "Max asks: a beer at 6:30 PM?". */
+export const joinAction = 'join', declineAction = 'decline';
 const deviceKey = '@yubrio/push-device', declinedKey = '@yubrio/push-declined';
 
 const projectId = () => Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
@@ -30,7 +30,10 @@ export async function connectDevice(ask = false): Promise<PushStatus> {
   if (Platform.OS === 'android') await notifications.setNotificationChannelAsync('default', { name: 'Yubrio', importance: notifications.AndroidImportance.HIGH, vibrationPattern: [0, 180], lightColor: brand });
   if (status === 'ask' && ask) status = toStatus((await notifications.requestPermissionsAsync()).status);
   if (status !== 'on') return status;
-  await notifications.setNotificationCategoryAsync('ask', [{ identifier: joinAction, buttonTitle: copy.home.join, options: { opensAppToForeground: true } }]);
+  await notifications.setNotificationCategoryAsync('ask', [
+    { identifier: joinAction, buttonTitle: copy.home.join, options: { opensAppToForeground: true } },
+    { identifier: declineAction, buttonTitle: copy.home.decline, options: { opensAppToForeground: true } },
+  ]);
   const { data: token } = await notifications.getExpoPushTokenAsync({ projectId: projectId() });
   await savePushToken(token, Platform.OS, locale.slice(0, 2), Intl.DateTimeFormat().resolvedOptions().timeZone);
   await AsyncStorage.setItem(deviceKey, token);

@@ -27,6 +27,7 @@ Mobile-first, usually used in short bursts during the day or before an evening p
 - Temporary rooms: activity, time (maximum 24 hours), place/online details, audience, chat, and invite permission.
 - Temporary “I’m free” availability with duration, audience, and an optional wish.
 - Immediate joining, also with a later arrival.
+- Regular rounds: the app asks the same people again and again, and it takes place once enough say yes.
 - Reciprocal friendships, private circles, chat inside a meetup, and realistic demo seed data.
 - Neon (Postgres, Data API, Realtime) and a few functions on Vercel are the backend. Demo-first local state is the fallback when credentials are absent.
 - No public discovery, permanent rooms, follower model, streaks, popularity counts, or infinite feed.

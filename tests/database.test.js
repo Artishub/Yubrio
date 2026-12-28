@@ -374,6 +374,12 @@ test('everyone says for themselves that they are on the way', async () => {
   assert.doesNotMatch((await visit(token, cookie)).html, /Ich bin da/);
 });
 
+const saveRound = async (person, people, { round = null, title = 'Donnerstagsrunde', first, weeks = 1, minimum = 2, place = null } = {}) => (await as(person,
+  `select save_round($1, 'drinks', $2, $3, 'Europe/Berlin', $4, interval '3 hours', $5, $6, $7, null, $8) as id`,
+  [round, title, first, weeks, minimum, place ? 'in_person' : 'undecided', place, people]))[0].id;
+/** The date of a round that people were asked about last. */
+const meetupOf = async (round) => (await asServer('select * from round_meetups where round_id = $1 order by coming is null desc, called_off, starts_at desc limit 1', [round]))[0];
+
 test('after deleting the account no row of that person is left', async () => {
   const room = await openRoom(dana, 'Letzter Raum');
   await as(cem, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, cem]);
@@ -385,6 +391,11 @@ test('after deleting the account no row of that person is left', async () => {
   await as(dana, 'select add_room_item($1, $2)', [room, 'Kuchen']);
   await as(dana, 'select bring_room_item((select id from room_items where room_id = $1), true)', [room]);
   await openVote(dana, 'Letzte Wahl', [inHours(5), inHours(9)], [cem]);
+  await saveRound(dana, [cem], { first: inHours(30) });
+  const cems = await saveRound(cem, [dana], { first: inHours(30) });
+  await as(dana, 'insert into room_members (room_id, profile_id) values ($1, $2)', [(await meetupOf(cems)).room_id, dana]);
+  await as(cem, 'select decline_room($1)', [(await meetupOf(cems)).room_id]);
+  assert.equal((await meetupOf(cems)).host_id, dana);
   await assert.rejects(as(null, 'select delete_account()'), /permission denied/);
   await as(dana, 'select delete_account()');
 
@@ -394,6 +405,7 @@ test('after deleting the account no row of that person is left', async () => {
   }
   assert.equal((await asServer('select 1 from login."user" where id = $1', [dana])).length, 0);
   assert.equal((await asServer('select 1 from profiles where id = $1', [cem])).length, 1);
+  assert.deepEqual(await as(cem, 'select id from rounds'), [{ id: cems }]);
 });
 
 test('every table has row-level security and no rule compares a column with itself', async () => {
@@ -658,4 +670,248 @@ test('old news, expired codes and sessions are cleaned up', async () => {
   assert.equal((await asServer('select 1 from private.news')).length, 1);
   assert.equal((await asServer('select 1 from private.outbox')).length, 0);
   for (const [table, column] of [['verification', 'identifier'], ['session', 'token'], ['"rateLimit"', 'key']]) assert.deepEqual(await asServer(`select ${column} as left from login.${table}`), [{ left: 'neu' }]);
+});
+
+// Rounds. Time does not pass here, so the tests move the dates instead.
+const come = (person, room) => as(person, 'insert into room_members (room_id, profile_id) values ($1, $2)', [room, person]);
+const tidy = () => asServer('select private.tidy_up()');
+const nextDate = async (round, date) => { await asServer('update rounds set regular_at = $2, next_at = $2 where id = $1', [round, date]); await tidy(); return (await asServer('select * from round_meetups where round_id = $1 and starts_at = $2 and coming is null and not called_off', [round, date]))[0]; };
+const finish = async (room) => { await asServer(`update rooms set starts_at = now() - interval '4 hours', ends_at = now() - interval '1 hour' where id = $1`, [room]); await tidy(); };
+const answersOver = async (round) => { await asServer(`update round_meetups set answer_by = now() - interval '1 minute' where round_id = $1 and answer_by is not null`, [round]); await tidy(); };
+const roundPeople = async () => {
+  for (const table of ['rounds', 'rooms', 'friendships', 'blocks', 'push_tokens']) await asServer(`delete from ${table}`);
+  await asServer(`insert into friendships (requester_id, addressee_id, status) values ($1, $2, 'accepted'), ($1, $3, 'accepted'), ($4, $1, 'pending')`, [eva, finn, gina, hugo]);
+  for (const [person, name] of [[eva, 'eva'], [finn, 'finn'], [gina, 'gina'], [hugo, 'hugo']]) await device(person, name);
+  await forgetPushes();
+};
+
+test('a round asks everyone two days before, once, and then plans the next date', async () => {
+  await roundPeople();
+  const first = days(5, 17);
+  const round = await saveRound(eva, [finn, gina, hugo, dana], { first });
+  assert.deepEqual(lines(await pushed()), ['finn', 'gina'].map((name) => `${name}: Eva holt dich in eine Runde | Donnerstagsrunde, das nächste Mal ${when(first)}`), 'only friends');
+  await tidy();
+  assert.equal(await meetupOf(round), undefined, 'too early to ask');
+
+  const date = days(1, 17);
+  const { room_id: room, host_id: host, starts_at: starts } = await nextDate(round, date);
+  await tidy();
+  const asked = await pushed();
+  assert.deepEqual(lines(asked), ['eva', 'finn', 'gina'].map((name) => `${name}: Donnerstagsrunde | Bist du ${when(date)} dabei?`));
+  assert.ok(asked.every((message) => message.categoryId === 'ask' && message.data.room === room));
+  assert.equal(starts.getTime(), date.getTime());
+  assert.equal(host, eva, 'nobody else has said yes yet');
+  assert.deepEqual(await as(finn, 'select title from rooms'), [{ title: 'Donnerstagsrunde' }]);
+  assert.deepEqual(await as(hugo, 'select id from rooms'), []);
+  assert.equal((await asServer('select 1 from room_members where room_id = $1', [room])).length, 0, 'the creator is asked like everyone else');
+  const [next] = await asServer('select regular_at, next_at from rounds where id = $1', [round]);
+  assert.equal(next.next_at.getTime(), next.regular_at.getTime());
+  assert.equal(next.next_at.toLocaleString('de-DE', { timeZone: 'Europe/Berlin', timeStyle: 'short' }), date.toLocaleString('de-DE', { timeZone: 'Europe/Berlin', timeStyle: 'short' }));
+  assert.equal(Math.round((next.next_at - date) / 86_400_000), 7);
+
+  // The clock stood still for three weeks: nobody is asked about dates that have passed.
+  await asServer(`update rounds set regular_at = now() - interval '18 days', next_at = now() - interval '18 days' where id = $1`, [round]);
+  await tidy();
+  assert.equal((await asServer('select 1 from round_meetups where round_id = $1', [round])).length, 1);
+  const [{ next_at: later }] = await asServer('select next_at from rounds where id = $1', [round]);
+  assert.ok(later > new Date() && later - Date.now() < 7 * 86_400_000 + 3_600_000);
+});
+
+test('a round takes place once enough people are in, and not when they are too few', async () => {
+  await roundPeople();
+  const round = await saveRound(eva, [finn, gina], { first: days(5, 17), minimum: 3 });
+  const date = days(1, 17);
+  const { room_id: room } = await nextDate(round, date);
+  await pushed();
+  await come(eva, room);
+  await come(finn, room);
+  assert.deepEqual(await pushed(), [], 'not enough yet, and nobody waits for single answers');
+  const token = await makeLink(eva, room);
+  await reply(token, 'Mia', 'in');
+  assert.deepEqual(lines(await pushed()), [
+    `eva: Es findet statt, du bist dran | Donnerstagsrunde ${when(date)}. Such den Ort aus.`,
+    `finn: Es findet statt | Donnerstagsrunde ${when(date)}`,
+  ]);
+  await come(gina, room);
+  assert.deepEqual(await pushed(), []);
+  await as(gina, 'select decline_room($1)', [room]);
+  assert.deepEqual(lines(await pushed()), [`eva: Gina kann doch nicht | Donnerstagsrunde ${when(date)}`]);
+  await answersOver(round);
+  assert.deepEqual([(await meetupOf(round)).called_off, (await meetupOf(round)).answer_by], [false, null]);
+  await as(finn, 'select decline_room($1)', [room]);
+  await tidy();
+  assert.equal((await meetupOf(round)).called_off, false, 'decided is decided');
+
+  await finish(room);
+  assert.equal((await meetupOf(round)).coming, 2);
+  const second = await nextDate(round, days(1, 17));
+  await come(eva, second.room_id);
+  await come(finn, second.room_id);
+  const link = await makeLink(eva, second.room_id);
+  await pushed();
+  await answersOver(round);
+  assert.deepEqual(lines(await pushed()), ['eva', 'finn'].map((name) => `${name}: Donnerstagsrunde fällt diesmal aus | Es sind zu wenige dabei.`));
+  assert.equal((await meetupOf(round)).called_off, true);
+  assert.equal((await visit(link)).status, 404, 'nobody says yes through the link anymore');
+  await asServer(`update rooms set starts_at = now() + interval '50 minutes', ends_at = now() + interval '2 hours', created_at = now() - interval '1 day' where id = $1`, [second.room_id]);
+  await tidy();
+  assert.deepEqual(await pushed(), [], 'no reminder for something that is off');
+});
+
+test('the time to answer ends three hours before, but never at night or in the past', async () => {
+  const until = async (starts) => (await asServer(`select private.answer_by($1, 'Europe/Berlin') as at`, [starts]))[0].at;
+  const at = (count, time) => new Date(`${new Date(Date.now() + count * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Europe/Berlin' })}T${time}:00+0${new Date().toLocaleString('en', { timeZone: 'Europe/Berlin', timeZoneName: 'shortOffset' }).slice(-1)}:00`);
+  assert.equal((await until(at(3, '19:30'))).getTime(), at(3, '16:30').getTime());
+  assert.equal((await until(at(3, '08:00'))).getTime(), at(2, '20:00').getTime());
+  const minutes = (await until(new Date(Date.now() + 2 * 3_600_000)) - Date.now()) / 60_000;
+  assert.ok(minutes > 59 && minutes < 61, 'halfway from now');
+});
+
+test('people in a round see each other from their first yes on, and nobody else sees anything', async () => {
+  await roundPeople();
+  const round = await saveRound(eva, [finn, gina], { first: days(1, 17) });
+  const see = async (person) => (await as(person, 'select profile_id from round_members where round_id = $1', [round])).map((row) => names[row.profile_id]).sort();
+  const known = async (person) => (await as(person, 'select id from profiles')).map((row) => names[row.id]).sort();
+  assert.deepEqual(await see(eva), ['eva', 'finn', 'gina']);
+  assert.deepEqual(await see(finn), ['eva', 'finn']);
+  assert.deepEqual(await known(finn), ['eva', 'finn']);
+  const { room_id: room } = await meetupOf(round);
+  await as(gina, 'select decline_room($1)', [room]);
+  assert.deepEqual(await as(finn, 'select profile_id from room_declines'), [], 'a no does not give anyone away');
+  assert.deepEqual(await as(eva, 'select profile_id from room_declines'), [{ profile_id: gina }]);
+  await come(gina, room);
+  assert.deepEqual(await as(eva, 'select profile_id from room_declines'), [], 'a yes takes back the no');
+  assert.deepEqual(await see(finn), ['eva', 'finn', 'gina']);
+  assert.deepEqual(await known(finn), ['eva', 'finn', 'gina']);
+  await as(gina, 'select decline_room($1)', [room]);
+  assert.deepEqual(await as(finn, 'select profile_id from room_declines'), [{ profile_id: gina }]);
+
+  for (const table of ['rounds', 'round_members', 'round_meetups', 'room_declines']) assert.deepEqual(await as(hugo, `select * from ${table}`), [], table);
+  await assert.rejects(as(hugo, 'select decline_room($1)', [room]), /Room not found/);
+  for (const change of ['move_round($1, now() + interval \'1 day\')', 'skip_round($1)']) {
+    await assert.rejects(as(hugo, `select ${change}`, [round]), /Round not found/);
+    await assert.rejects(as(finn, `select ${change}`, [round]), /Round not found/);
+    await assert.rejects(as(null, `select ${change}`, [round]), /permission denied/);
+  }
+  await assert.rejects(saveRound(finn, [eva], { round, first: days(1, 17) }), /Round not found/);
+  await assert.rejects(saveRound(eva, [hugo], { first: days(1, 17) }), /at least one friend/);
+  await assert.rejects(as(finn, `update rounds set title = 'x'`), /permission denied/);
+  await assert.rejects(as(finn, 'insert into round_members (round_id, profile_id) values ($1, $2)', [round, hugo]), /permission denied/);
+  await as(finn, 'delete from rounds'); await as(finn, 'delete from round_members where profile_id = $1', [gina]); await as(eva, 'delete from round_members where profile_id = $1', [eva]);
+  assert.deepEqual(await see(eva), ['eva', 'finn', 'gina'], 'nobody throws others out, and the creator stays');
+
+  await as(gina, 'select block_person($1)', [eva]);
+  assert.deepEqual(await as(gina, 'select id from rounds'), []);
+  assert.deepEqual(await see(eva), ['eva', 'finn']);
+});
+
+test('the turn to pick the place goes around', async () => {
+  await roundPeople();
+  const round = await saveRound(eva, [finn, gina], { first: days(1, 17) });
+  let { room_id: room, host_id: host } = await meetupOf(round);
+  assert.equal(host, eva);
+  for (const person of [eva, finn, gina]) await come(person, room);
+  await pushed();
+  const pick = (person, place = 'Nudelbar') => as(person, `select pick_round_place($1, 'in_person', $2, null)`, [room, place]);
+  await assert.rejects(pick(finn), /Room not found/);
+  await assert.rejects(pick(eva, ' '), /Name a place/);
+  await pick(eva);
+  assert.deepEqual(lines(await pushed()), ['finn', 'gina'].map((name) => `${name}: Eva hat den Ort ausgesucht | Donnerstagsrunde: Nudelbar`));
+  await finish(room);
+
+  ({ room_id: room, host_id: host } = await nextDate(round, days(1, 17)));
+  assert.notEqual(host, eva);
+  const other = host === finn ? gina : finn;
+  await as(host, 'select decline_room($1)', [room]);
+  assert.equal((await meetupOf(round)).host_id, other, 'whoever cannot come passes it on');
+  await pushed();
+  await come(eva, room); await come(host, room);
+  assert.equal((await meetupOf(round)).host_id, host, 'once it takes place, the turn goes to the next one who is in');
+  await come(other, room);
+  assert.equal((await meetupOf(round)).host_id, host, 'and stays there');
+  await as(other, 'select decline_room($1)', [room]);
+  await as(host, 'select decline_room($1)', [room]);
+  assert.equal((await meetupOf(round)).host_id, eva);
+
+  const fixed = await saveRound(eva, [finn], { title: 'Klettern', first: days(1, 17), place: 'Halle' });
+  const { room_id: hall, host_id: nobody } = await meetupOf(fixed);
+  assert.equal(nobody, null);
+  await pushed();
+  for (const person of [eva, finn]) await come(person, hall);
+  assert.deepEqual((await pushed()).map((message) => message.title), ['Es findet statt'], 'nobody has to pick a place that is fixed');
+});
+
+test('one time can be moved or skipped without changing the rhythm', async () => {
+  await roundPeople();
+  const usual = days(5, 17);
+  const round = await saveRound(eva, [finn, gina], { first: usual });
+  const plan = async () => (await asServer('select regular_at, next_at from rounds where id = $1', [round]))[0];
+  await as(eva, 'select move_round($1, $2)', [round, days(6, 18)]);
+  assert.deepEqual([(await plan()).regular_at, (await plan()).next_at].map(Number), [usual, days(6, 18)].map(Number));
+  await saveRound(eva, [finn, gina], { round, title: 'Stammtisch', first: usual });
+  assert.equal(Number((await plan()).next_at), Number(days(6, 18)), 'a new name keeps the moved date');
+  await assert.rejects(as(eva, 'select move_round($1, $2)', [round, days(13, 18)]), /before the next date/);
+  await assert.rejects(as(eva, `select move_round($1, now())`, [round]), /before the next date/);
+  await as(eva, 'select skip_round($1)', [round]);
+  assert.deepEqual([(await meetupOf(round)).called_off, (await meetupOf(round)).room_id], [true, null]);
+  assert.equal(Math.round((await plan()).next_at - usual) / 86_400_000 > 6.9, true);
+
+  const { room_id: room } = await nextDate(round, days(1, 17));
+  for (const person of [eva, finn]) await come(person, room);
+  await as(gina, 'select decline_room($1)', [room]);
+  await pushed();
+  const moved = days(2, 18);
+  await as(eva, 'select move_round($1, $2)', [round, moved]);
+  assert.deepEqual(lines(await pushed()), ['finn', 'gina'].map((name) => `${name}: Stammtisch diesmal anders | Bist du ${when(moved)} dabei?`));
+  assert.deepEqual(await asServer('select profile_id from room_members where room_id = $1', [room]), [{ profile_id: eva }]);
+  assert.equal((await asServer('select 1 from room_declines where room_id = $1', [room])).length, 0, 'everyone is asked again');
+  await as(gina, 'select decline_room($1)', [room]);
+  await as(eva, 'select skip_round($1)', [round]);
+  assert.deepEqual(lines(await pushed()), ['finn: Stammtisch fällt diesmal aus | Eva hat abgesagt.']);
+  assert.equal(await asServer('select 1 from rooms where id = $1', [room]).then((rows) => rows.length), 1, 'the chat stays until it is over');
+});
+
+test('leaving a round also leaves the open question, and an ended round keeps what is arranged', async () => {
+  await roundPeople();
+  const round = await saveRound(eva, [finn], { first: days(1, 17) });
+  const { room_id: room } = await meetupOf(round);
+  await pushed();
+  await saveRound(eva, [finn, gina], { round, first: (await asServer('select regular_at from rounds'))[0].regular_at });
+  assert.deepEqual((await pushed()).map((message) => message.to), [token('gina')], 'whoever comes later is still asked');
+  await come(gina, room); await come(finn, room);
+  await as(finn, 'delete from round_members where round_id = $1 and profile_id = $2', [round, finn]);
+  assert.deepEqual(await as(finn, 'select id from rooms'), []);
+  assert.deepEqual(await asServer('select profile_id from room_members where room_id = $1', [room]), [{ profile_id: gina }]);
+  await as(eva, 'delete from rounds where id = $1', [round]);
+  assert.equal((await as(gina, 'select id from rooms')).length, 1);
+  assert.equal((await asServer('select 1 from room_members where room_id = $1', [room])).length, 1);
+  const again = await saveRound(eva, [finn, gina], { first: days(5, 17) });
+  await as(eva, 'select remove_friend($1)', [gina]);
+  assert.deepEqual((await asServer('select profile_id from round_members where round_id = $1 and profile_id <> $2', [again, eva])).map((row) => row.profile_id), [finn]);
+});
+
+test('everyone in a round hears about changes', async () => {
+  await roundPeople();
+  await news();
+  const round = await saveRound(eva, [finn, gina], { first: days(5, 17) });
+  assert.deepEqual(await news(), ['eva', 'finn', 'gina']);
+  await as(eva, 'select skip_round($1)', [round]);
+  assert.deepEqual(await news(), ['eva', 'finn', 'gina']);
+  const { room_id: room } = await nextDate(round, days(1, 17));
+  await news();
+  await as(gina, 'select decline_room($1)', [room]);
+  assert.deepEqual(await news(), ['eva', 'finn', 'gina']);
+  await as(eva, 'delete from rounds where id = $1', [round]);
+  assert.deepEqual(await news(), ['eva', 'finn', 'gina']);
+});
+
+test('a no counts in every room, and whoever asked sees it', async () => {
+  await roundPeople();
+  const room = await ask(eva, 'Kino', days(1, 17));
+  await as(finn, 'select decline_room($1)', [room]);
+  assert.deepEqual(await as(eva, 'select profile_id from room_declines'), [{ profile_id: finn }]);
+  assert.deepEqual(await as(gina, 'select profile_id from room_declines'), [], 'others do not learn who else was asked');
+  await assert.rejects(as(gina, 'insert into room_declines (room_id, profile_id) values ($1, $2)', [room, finn]), /permission denied/);
+  await finish(room);
+  await assert.rejects(as(gina, 'select decline_room($1)', [room]), /Room not found/);
 });

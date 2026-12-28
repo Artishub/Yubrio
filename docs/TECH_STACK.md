@@ -6,6 +6,7 @@
 - Zod for input and API validation.
 - Reanimated CSS animations for motion, `react-native-svg` for the ring, the dial and icons, heads and activity pictures as WebP files, Gabarito and Figtree from `@expo-google-fonts`, `expo-localization` for the language, Expo Haptics for tactile feedback, Expo Notifications for push.
 - EAS Build and EAS Update; prefer physical iPhone testing with development builds and cloud native builds on an 8 GB M1 Mac.
+- `expo-calendar` only opens the calendar’s own page for a new entry. Its config plugin is left out on purpose: it would ask Android for permission to read the calendar.
 - `expo-camera` is used only for scanning Yubrio friend QR links; camera access is requested at the scanner, not at app launch.
 
 ## Website

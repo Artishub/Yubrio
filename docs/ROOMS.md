@@ -1,6 +1,6 @@
 # Rooms
 
-Rooms are temporary, activity-centered social spaces. They expire after their end time and never become permanent groups.
+Rooms are temporary, activity-centered social spaces. They expire after their end time and never become permanent groups. A round makes a new room every time.
 
 ## Creation
 
@@ -28,7 +28,25 @@ People who are in share one list of up to 30 things. A free thing can be taken b
 
 ## Who has not answered
 
-Whoever asked people by name sees which of them are not in yet. Others do not see this. “Not now” stays on the device, so it never says that somebody declined.
+Whoever asked people by name sees which of them are not in yet. Others do not see this.
+
+“Not this time” (`decline_room`) is an answer like a yes. It can be changed until the end, moves the meetup to “Without you” on Today, and also takes back a yes. Whoever asked sees it in the list of people. There is no notification about it, unless that person was in before.
+
+## Rounds
+
+The same people on the same day, again and again (migration `0022_rounds.sql`). In the plus page: “Regularly” instead of “Once”. The app says “Runde” in German and “regular plan” in English, code and database say round.
+
+- Whoever starts it chooses the people (accepted friends only), the weekday and time, every one, two or four weeks, and from how many people on it takes place. Only they can change that or end it. Nobody is added in public: people learn who else is in it once those have said yes for the first time. Until then only the creator sees them.
+- Two days before, the app asks everyone, the creator included. That makes an ordinary meetup with chat, list and link. Nobody has to make the first move, and nobody is in without having said so.
+- Once enough people are in, it takes place, and that stays so even if someone drops out. If they are too few three hours before (the evening before, when that would be at night), it is called off for everyone and the link stops working. Answers through the link count.
+- With a fixed place, it is always there. Without one, people take turns picking it: whoever has not done it for the longest time, among those who have said yes before. Whoever cannot come passes it on. The creator can step in.
+- This one time can be moved (before the following date) or skipped, by the creator or whoever picks the place. After moving, everyone is asked again. The rhythm stays as it is.
+- The page of a round shows the people in their order, the next date, and one small ring for each past date with how many came. It never says who was missing, and there are no streaks.
+- Leaving a round also leaves the open question. Removing or blocking somebody takes both out of each other’s rounds. When the creator ends the round or deletes the account, it is gone; what was already arranged stays when a round ends.
+
+## Calendar
+
+A settled meetup can be put into the calendar of the phone. The app opens the calendar’s own page with everything filled in and never reads the calendar, so it needs no permission. In a browser it is an `.ics` file.
 
 ## Joining later
 

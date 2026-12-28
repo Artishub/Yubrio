@@ -34,6 +34,16 @@ export function inSentence(time: number, now: number) {
   return copy.time.at.day(day(time, now), clock(time));
 }
 
+/** "bis heute 16:30", "bis Donnerstag 16:30". */
+export function byThen(time: number, now: number) {
+  return copy.time.by(day(time, now), clock(time), daysAway(new Date(time), new Date(now)));
+}
+
+/** "heute", "morgen", "am Samstag". */
+export function onDay(time: number, now: number) {
+  return copy.time.on(day(time, now), daysAway(new Date(time), new Date(now)));
+}
+
 /** "in 45 Minuten", "in 3 Stunden", "in 2 Tagen". */
 export function countdown(time: number, now: number) {
   const days = daysAway(new Date(time), new Date(now));

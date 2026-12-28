@@ -69,6 +69,39 @@ export function canSetOut(room: { startsAt: number; endAt: number; times: unknow
   return !room.times.length && room.locationMode !== 'online' && room.startsAt - 4 * halfHour <= now && room.endAt > now;
 }
 
+const hour = 2 * halfHour;
+
+/** The next time this weekday and time of day come up, at least an hour away. 0 is Sunday. */
+export function nextOn(weekday: number, minutes: number, now: Date) {
+  const date = new Date(now);
+  date.setDate(date.getDate() + (weekday - date.getDay() + 7) % 7);
+  date.setHours(0, minutes, 0, 0);
+  if (date.getTime() < now.getTime() + hour) { date.setDate(date.getDate() + 7); date.setHours(0, minutes, 0, 0); }
+  return date.getTime();
+}
+
+/** The same weekday and time of day, some weeks later. */
+export function weeksLater(time: number, weeks: number) {
+  const date = new Date(time);
+  return date.setDate(date.getDate() + 7 * weeks);
+}
+
+export function sameSlot(one: number, other: number) {
+  const slot = (time: number) => { const date = new Date(time); return [date.getDay(), date.getHours(), date.getMinutes()].join(); };
+  return slot(one) === slot(other);
+}
+
+/** From how many people on a round takes place, unless someone changes it: more than half. */
+export function usualMinimum(people: number) {
+  return Math.max(2, Math.floor(people / 2) + 1);
+}
+
+/** Whether a meetup of a round takes place. A number says how many are still missing. */
+export function roundState(round: { minimum: number; answerBy?: number; calledOff: boolean }, coming: number) {
+  if (round.calledOff) return 'off' as const;
+  return coming >= round.minimum || !round.answerBy ? 'on' as const : round.minimum - coming;
+}
+
 /** How far "I’m free until" reaches: midnight, or six hours when it is already late. */
 export function freeUntilRange(now: Date) {
   const min = nextHalfHour(now);
@@ -90,9 +123,10 @@ export function parseLink(value: string) {
 }
 
 /** Where a notification leads. Only pages of the app, never an address from outside. */
-export function notificationTarget(data: Record<string, unknown> | undefined): { page: 'room'; room: string } | { page: 'friends' | 'today' } | null {
-  const { kind, room } = data ?? {};
-  if (typeof room === 'string') return /^[0-9a-f-]{36}$/i.test(room) ? { page: 'room', room } : null;
+export function notificationTarget(data: Record<string, unknown> | undefined): { page: 'room' | 'round'; id: string } | { page: 'friends' | 'today' } | null {
+  const { kind, room, round } = data ?? {};
+  const id = room ?? round;
+  if (id) return typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? { page: room ? 'room' : 'round', id } : null;
   if (kind === 'friend') return { page: 'friends' };
   return kind === 'free' ? { page: 'today' } : null;
 }

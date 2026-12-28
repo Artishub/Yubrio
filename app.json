@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "locales": {
-      "de": { "ios": { "NSCameraUsageDescription": "Mit der Kamera scannst du den Code von Freunden." } }
+      "de": { "ios": { "NSCameraUsageDescription": "Mit der Kamera scannst du den Code von Freunden.", "NSCalendarsUsageDescription": "Damit trägst du ein Treffen in deinen Kalender ein.", "NSCalendarsFullAccessUsageDescription": "Damit trägst du ein Treffen in deinen Kalender ein.", "NSRemindersUsageDescription": "Yubrio benutzt deine Erinnerungen nicht.", "NSRemindersFullAccessUsageDescription": "Yubrio benutzt deine Erinnerungen nicht." } }
     },
     "newArchEnabled": true,
     "plugins": [
@@ -25,7 +25,8 @@
     "ios": {
       "icon": { "light": "./assets/icon.png", "dark": "./assets/icon-dark.png", "tinted": "./assets/icon-tinted.png" },
       "supportsTablet": true,
-      "bundleIdentifier": "com.yubrio.app"
+      "bundleIdentifier": "com.yubrio.app",
+      "infoPlist": { "NSCalendarsUsageDescription": "This adds a meetup to your calendar.", "NSCalendarsFullAccessUsageDescription": "This adds a meetup to your calendar.", "NSRemindersUsageDescription": "Yubrio does not use your reminders.", "NSRemindersFullAccessUsageDescription": "Yubrio does not use your reminders." }
     },
     "android": {
       "adaptiveIcon": { "foregroundImage": "./assets/android-foreground.png", "backgroundImage": "./assets/android-background.png", "monochromeImage": "./assets/android-monochrome.png" },
