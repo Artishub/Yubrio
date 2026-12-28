@@ -16,6 +16,7 @@ This file routes work across the product specification. Read the relevant docume
 - Friends, QR, circles, audiences → `docs/FRIENDS_AND_CIRCLES.md`
 - Temporary conversations and room chat → `docs/MESSAGING.md`
 - Push and in-app alerts → `docs/NOTIFICATIONS.md`
+- Widget and live activity → `docs/TECH_STACK.md` + `docs/USER_FLOWS.md`
 - Database, RLS, realtime → `docs/DATA_MODEL.md` + `database/README.md`
 - Expo, Neon, query/state architecture → `docs/TECH_STACK.md`
 - Any new feature → re-check `docs/MVP_SCOPE.md` first

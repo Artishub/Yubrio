@@ -35,3 +35,5 @@ People who blocked each other hear nothing about each other. Nobody gets more th
 3. iPhone: a paid Apple developer account. `npx eas-cli@latest credentials` creates the key for notifications.
 4. Android: a Firebase project, its `google-services.json` and its service account key, see the Expo guide on FCM credentials.
 5. A new build. Expo Go and simulators receive nothing.
+
+The same build brings the widget and the live activity, see `docs/TECH_STACK.md`. Apple then needs a second app id, `com.yubrio.app.widget`, and the app group `group.com.yubrio.app`. EAS or Xcode create both.

@@ -19,6 +19,7 @@ import { takeFriendLink } from '@/lib/friend-link';
 import { NameScreen } from '@/components/name-screen';
 import { connectDevice } from '@/lib/notifications/device';
 import { useNotificationTaps } from '@/lib/notifications/taps';
+import { useWidgetUpdates } from '@/lib/widget/updates';
 import { locale } from '@/design/copy';
 import { useColors } from '@/design/tokens';
 
@@ -46,6 +47,7 @@ function RootNavigator({ ready }: { ready: boolean }) {
     void takeFriendLink().then((handle) => { if (handle) router.push({ pathname: '/add/[handle]', params: { handle } }); });
   }, [needsName, remoteActive, router]);
   useNotificationTaps();
+  useWidgetUpdates();
   useEffect(() => { if (remoteActive) void connectDevice().catch(() => undefined); }, [remoteActive]);
   const publicRoute = pathname.startsWith('/add/');
   if (starting) return <View style={{ flex: 1, backgroundColor: colors.page }} />;

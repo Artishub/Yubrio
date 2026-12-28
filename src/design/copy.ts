@@ -174,6 +174,7 @@ const de = {
     names: ['Lange Haare', 'Lange Locken', 'Lange rote Haare', 'Lange blonde Haare', 'Zöpfe', 'Bob', 'Kopftuch', 'Lange graue Haare', 'Kurze Haare', 'Lockenkopf', 'Kurzer Schnitt', 'Kurze Locken', 'Kurze rote Haare', 'Glatze', 'Vollbart', 'Turban'],
     choice: (part: string, number: number) => `${part} ${number}`,
   },
+  widget: { haveTime: (count: number) => `${count} haben gerade Zeit`, no: 'Nein', there: 'da', moving: 'unterwegs', asOf: (clock: string) => `Stand ${clock}` },
   name: { title: 'Wie nennen dich deine Freunde?', hint: 'Der Vorname reicht. Ihn sehen nur Freunde und Leute im selben Treffen.', placeholder: 'Dein Name' },
   auth: {
     title: 'Seht euch öfter.', text: 'Frag deine Leute und sag mit einem Tipp zu. Mehr braucht es nicht.',
@@ -354,6 +355,7 @@ const en: typeof de = {
     names: ['Long hair', 'Long curls', 'Long red hair', 'Long blond hair', 'Pigtails', 'Bob', 'Headscarf', 'Long gray hair', 'Short hair', 'Curly head', 'Short cut', 'Short curls', 'Short red hair', 'Bald', 'Full beard', 'Turban'],
     choice: (part, number) => `${part} ${number}`,
   },
+  widget: { haveTime: (count) => `${count} are free now`, no: 'No', there: 'here', moving: 'on the way', asOf: (clock) => `As of ${clock}` },
   name: { title: 'What do your friends call you?', hint: 'A first name is enough. Only friends and people in the same plan see it.', placeholder: 'Your name' },
   auth: {
     title: 'See each other more.', text: 'Ask your people and say yes with one tap. That’s all it takes.',

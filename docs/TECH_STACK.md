@@ -18,6 +18,19 @@ The web build and the answer page are hosted together on Vercel (`vercel.json`).
 - `api/push.ts`: sends waiting notifications, reminds, deletes what is over.
 - `api/friend/[token].ts`: who is behind a friend link, before signing in.
 
+## Widget and live activity
+
+Only on iPhone, with `expo-widgets`. Everything is in `src/lib/widget/`:
+
+- `content.ts` decides what is shown and when it changes, `layouts.tsx` how it looks, `updates.ios.ts` hands both to iOS while the app is open.
+- iOS keeps the functions in `layouts.tsx` as text and runs them without the app. They cannot use anything from our code, and no network.
+- The widget knows what the app last knew. It gets the whole timeline at once, so a start, an end or midnight change it by themselves, but an answer from a friend only shows after the app was open again. The live activity says how old it is after 15 minutes. Updating it from outside needs a key from Apple on our server, because Expo’s push service is not made for it.
+- A button is a link to `app/answer.tsx`. It only answers with the key this phone made up for its own widget (`key.ts`), otherwise anyone could send a link that says yes for someone else. Without the key it just opens the meetup.
+- Signing out empties the widget and ends the live activity.
+- `TodayWidget` in `app.json` and `layouts.tsx` is how iOS recognizes a widget someone has already placed. Do not rename it once the app is out.
+
+The versions of `expo-widgets` and `@expo/ui` have to match the Expo SDK. It needs a development build, Expo Go does not have it.
+
 ## Structure
 
 `app/` routes; `src/components/` building blocks and Yubrio UI; `src/design/` tokens and texts; `src/lib/` backend/query/validation; `src/stores/`; `src/types/`; `src/utils/`.

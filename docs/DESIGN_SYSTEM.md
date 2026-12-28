@@ -23,6 +23,8 @@ The app icon is the ring with your seat still free (`assets/icon.svg`; the PNG f
 
 The answer page and its picture for chats run on the server and cannot use the components of the app. `api/_lib/ring.ts` draws the same ring there, with the same colors. Change both together. `public/` holds the two fonts as small files for it, `assets/preview/` the heads and things as PNG for the picture.
 
+The widget and the live activity on iPhone (`src/lib/widget/layouts.tsx`) are drawn by iOS and draw the ring a third time, with the same places and colors. They use the rounded system font, because a widget cannot load ours. On a tinted home screen and on the lock screen iOS keeps only how opaque something is, so everything there is white in different strengths, and the heads keep their colors.
+
 ## Heads and things
 
 People pick a head, a skin color and a background instead of uploading a photo (`figure.tsx`, `figure-builder.tsx`). It is stored as four digits: two for the head, one for the skin, one for the background. Without a head, the first letter of the name shows. Heads and activity pictures are Microsoft Fluent Emoji (MIT license, see `assets/heads/LICENSE`), listed in `src/design/pictures.ts`. The order of the heads is stored in the database, so only add new ones at the end.

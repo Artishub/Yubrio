@@ -32,6 +32,12 @@ Who is in, then one line each for: chat, things to bring, coming later, bringing
 
 Link in a group chat → page in the browser → first name → in / later / can’t → place and names → the answer appears in the meetup.
 
+## Widget and live activity (iPhone)
+
+The widget shows what matters most, in this order: an open question → the next settled meetup → who has time → your own meetup that still waits → nothing to do. The medium size has buttons: “I’m in” and “No” open the app and answer right away, like the buttons on a notification. On the lock screen there is a ring with the number of people who are in, and a small text.
+
+From two hours before a meetup that takes place somewhere, opening the app starts a live activity: who is there, who is on the way, who comes later, and the buttons “I’m leaving now” and “I’m here”. It starts once per meetup and does not come back when it is swiped away.
+
 ## I’m free
 
 Today → one page: turn the dial to until when, optionally what for and who sees it → done. The time disappears by itself or with “Not free after all”.

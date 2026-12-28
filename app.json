@@ -20,7 +20,8 @@
       ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 200, "backgroundColor": "#FF6A3D", "dark": { "image": "./assets/splash-dark.png", "backgroundColor": "#17120F" } }],
       ["expo-secure-store", { "faceIDPermission": false }],
       "expo-asset",
-      "expo-font"
+      "expo-font",
+      ["expo-widgets", { "bundleIdentifier": "com.yubrio.app.widget", "groupIdentifier": "group.com.yubrio.app", "widgets": [{ "name": "TodayWidget", "displayName": "Yubrio", "description": "Was ansteht, wer fragt und wer gerade Zeit hat.", "supportedFamilies": ["systemSmall", "systemMedium", "accessoryCircular", "accessoryRectangular"], "contentMarginsDisabled": false }] }]
     ],
     "ios": {
       "icon": { "light": "./assets/icon.png", "dark": "./assets/icon-dark.png", "tinted": "./assets/icon-tinted.png" },
