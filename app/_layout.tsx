@@ -4,9 +4,11 @@ import { Stack, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
-import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
-import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
+import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
+import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
+import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
+import { Gabarito_700Bold } from '@expo-google-fonts/gabarito/700Bold';
+import { Gabarito_800ExtraBold } from '@expo-google-fonts/gabarito/800ExtraBold';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DemoProvider, useDemo } from '@/stores/demo-store';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -27,7 +29,7 @@ if (Platform.OS === 'web') document.documentElement.lang = locale;
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
+  const [fontsLoaded, fontError] = useFonts({ Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Gabarito_700Bold, Gabarito_800ExtraBold });
   return <SafeAreaProvider><QueryClientProvider client={queryClient}><AuthProvider><DemoProvider><StatusBar style="auto" /><RootNavigator ready={fontsLoaded || Boolean(fontError)} /></DemoProvider></AuthProvider></QueryClientProvider></SafeAreaProvider>;
 }
 

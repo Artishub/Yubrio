@@ -152,13 +152,13 @@ test('people in the same room see each other’s names, strangers do not', async
   assert.deepEqual(await as(cem, 'select display_name from profiles where id = $1', [ella]), []);
 });
 
-test('a figure is seven known digits, and friends and the friend link show it', async () => {
-  await as(anna, `update profiles set figure = '1032510' where id = $1`, [anna]);
-  assert.deepEqual(await as(ben, 'select figure from profiles where id = $1', [anna]), [{ figure: '1032510' }]);
-  for (const wrong of ['8000000', '103251', '10325100', '<svg>00', '']) await assert.rejects(as(anna, 'update profiles set figure = $2 where id = $1', [anna, wrong]), /profiles_figure_check/);
-  await as(ben, `update profiles set figure = '0000000' where id = $1`, [anna]);
+test('a figure is a known head, skin and color, and friends and the friend link show it', async () => {
+  await as(anna, `update profiles set figure = '1442' where id = $1`, [anna]);
+  assert.deepEqual(await as(ben, 'select figure from profiles where id = $1', [anna]), [{ figure: '1442' }]);
+  for (const wrong of ['8000000', '103251', '14420', '<svg>00', '']) await assert.rejects(as(anna, 'update profiles set figure = $2 where id = $1', [anna, wrong]), /profiles_figure_check/);
+  await as(ben, `update profiles set figure = '0000' where id = $1`, [anna]);
   const [{ token }] = await as(anna, 'select get_or_create_friend_link() as token');
-  assert.deepEqual(await friend(token), { id: anna, display_name: 'Anna', figure: '1032510' });
+  assert.deepEqual(await friend(token), { id: anna, display_name: 'Anna', figure: '1442' });
   for (const wrong of ['0'.repeat(36), 'x', `${token}'`]) assert.equal(await friend(wrong), null);
   for (const person of [null, ben]) await assert.rejects(as(person, 'select * from resolve_friend_link($1)', [token]), /permission denied/);
 });

@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 import { copy, locale } from '@/design/copy';
-import { fixed } from '@/design/tokens';
+import { brand } from '@/design/tokens';
 import { deletePushToken, savePushToken } from '@/lib/backend/repositories';
 
 /** "ask" means nobody has been asked yet, "off" that notifications are turned off in the phone's settings. */
@@ -27,7 +27,7 @@ export async function connectDevice(ask = false): Promise<PushStatus> {
   let status = await getPushStatus();
   if (status === 'unavailable') return status;
   const notifications = await import('expo-notifications');
-  if (Platform.OS === 'android') await notifications.setNotificationChannelAsync('default', { name: 'Yubrio', importance: notifications.AndroidImportance.HIGH, vibrationPattern: [0, 180], lightColor: fixed.sun });
+  if (Platform.OS === 'android') await notifications.setNotificationChannelAsync('default', { name: 'Yubrio', importance: notifications.AndroidImportance.HIGH, vibrationPattern: [0, 180], lightColor: brand });
   if (status === 'ask' && ask) status = toStatus((await notifications.requestPermissionsAsync()).status);
   if (status !== 'on') return status;
   await notifications.setNotificationCategoryAsync('ask', [{ identifier: joinAction, buttonTitle: copy.home.join, options: { opensAppToForeground: true } }]);
@@ -45,7 +45,7 @@ export async function disconnectDevice() {
   await AsyncStorage.removeItem(deviceKey);
 }
 
-/** Yubi offers it once. Whoever says no finds the switch on their own page. */
+/** The app offers it once. Whoever says no finds the switch on their own page. */
 export async function mayOfferPush() {
   return await getPushStatus() === 'ask' && !await AsyncStorage.getItem(declinedKey);
 }

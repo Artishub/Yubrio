@@ -1,60 +1,70 @@
+import { createContext, useContext } from 'react';
 import { useColorScheme } from 'react-native';
 
+const ink = '#17120F';
+
 const light = {
-  page: '#FFFFFF', text: '#23263A', soft: '#5F6580', line: '#E4E8F3', field: '#F3F6FD',
-  blue: '#3B5BFF', blueEdge: '#2740C9', blueText: '#3150F0', bluePale: '#E9EDFF',
-  green: '#127C46', greenEdge: '#0B5A32', redText: '#C6282C', free: '#1FB27A',
-  waveBack: '#A5DAFF', waveFront: '#5DB7F8', sand: '#FFE3A6', bar: '#5DB7F8', icon: '#AEB5CC', iconSecond: '#CDD3E3',
+  page: '#FFFFFF', text: ink, soft: '#6A605A', line: '#EAE5E1', field: '#F6F3F0',
+  /** The one main button or choice, and what stands on it. */
+  main: ink, onMain: '#FFFFFF',
+  /** Behind everything quieter than that. */
+  quiet: '#F1EDE9', link: ink, redText: '#C6282C', free: '#2FC27F',
+  /** A settled meetup lying on a page. */
+  card: ink,
 };
 export type Colors = typeof light;
 const dark: Colors = {
-  page: '#141829', text: '#F1F3FB', soft: '#AAB1CD', line: '#2F3653', field: '#1D2338',
-  blue: '#3B5BFF', blueEdge: '#2740C9', blueText: '#A3B4FF', bluePale: '#28335F',
-  green: '#127C46', greenEdge: '#0B5A32', redText: '#FF9A9C', free: '#1FB27A',
-  waveBack: '#2B4C8C', waveFront: '#1D3568', sand: '#6A5638', bar: '#6E93E6', icon: '#6B7396', iconSecond: '#4A5174',
+  page: ink, text: '#FFFFFF', soft: '#BDB3AC', line: '#38302B', field: '#27201C',
+  main: '#FF6A3D', onMain: ink, quiet: '#302823', link: '#FF8A63', redText: '#FF9A9C', free: '#4FD08A', card: '#27201C',
 };
 
-/** Follows the light or dark setting of the phone. */
+/** A page in a color of its own: a question that is still open. The same in light and dark. */
+export function openPage(color: string): Colors {
+  return { page: color, text: ink, soft: 'rgba(23, 18, 15, 0.8)', line: 'rgba(23, 18, 15, 0.18)', field: '#FFFFFF', main: ink, onMain: '#FFFFFF', quiet: 'rgba(23, 18, 15, 0.11)', link: ink, redText: ink, free: ink, card: ink };
+}
+/** The same page once it is settled: dark, with the color left in the ring and the button. */
+export function settledPage(color: string, page = ink): Colors {
+  return { ...dark, page, main: color, link: color };
+}
+
+/** Everything inside takes these colors instead of the light or dark setting of the phone. */
+export const PageColors = createContext<Colors | null>(null);
 export function useDark() { return useColorScheme() === 'dark'; }
-export function useColors() { return useDark() ? dark : light; }
+export function useColors() {
+  const own = useContext(PageColors);
+  const standard = useDark() ? dark : light;
+  return own ?? standard;
+}
 
-/** The same in light and dark. */
-export const fixed = {
-  white: '#FFFFFF', ink: '#23263A', inkSoft: '#4E546E', night: '#1C2A5E', wordmark: '#173A8C', whiteEdge: 'rgba(0, 0, 0, 0.18)', glass: 'rgba(255, 255, 255, 0.14)',
-  backdrop: 'rgba(13, 20, 48, 0.5)', sun: '#FFAE1A', sunlight: '#FFD76A', moon: '#FFF1C9', coral: '#FF7A5C', treeGreen: '#1FB27A', treeGreenDark: '#0F7F54',
-  celebrate: '#12805A', sent: '#3B5BFF', confetti: ['#FFC93C', '#FFFFFF', '#FF7A5C', '#7FE3C4', '#FFB3D0'],
-};
+export const fixed = { white: '#FFFFFF', ink, placeholder: '#756B65', backdrop: 'rgba(23, 18, 15, 0.55)', shadow: '0px 8px 28px rgba(23, 18, 15, 0.18)' };
 
-/** Yubi's sky, by time of day. */
-export const sky = {
-  day: { top: '#D6F0FF', bottom: '#F1FAFF' },
-  morning: { top: '#FFD9C4', bottom: '#FFF1DC' },
-  night: { top: '#1C2A5E', bottom: '#3C5AA6' },
-  dark: { top: '#0E1430', bottom: '#24376F' },
-};
-export const nightWaves = { back: '#4B78CF', front: '#2F56A8' };
+export const brand = '#FF6A3D';
+export const freeColor = '#4FD08A';
+/** A new meetup before anything is chosen. */
+export const newColor = '#FFC933';
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, huge: 40 };
-export const radius = { button: 18, field: 18, card: 24, sheet: 32, stage: 36 };
+export const radius = { field: 22, panel: 28, card: 34, sheet: 36, round: 999 };
 /** Content stays readable on tablets and in a wide browser. */
 export const maxWidth = 560;
 
 // One family per weight: Android ignores fontWeight for loaded fonts.
+const heavy = 'Gabarito_800ExtraBold';
 export const type = {
-  huge: { fontFamily: 'Nunito_800ExtraBold', fontSize: 48, lineHeight: 56 },
-  celebrate: { fontFamily: 'Nunito_800ExtraBold', fontSize: 35, lineHeight: 41 },
-  title: { fontFamily: 'Nunito_800ExtraBold', fontSize: 29, lineHeight: 35 },
-  strong: { fontFamily: 'Nunito_700Bold', fontSize: 18, lineHeight: 24 },
-  heading: { fontFamily: 'Nunito_700Bold', fontSize: 17, lineHeight: 23 },
-  button: { fontFamily: 'Nunito_800ExtraBold', fontSize: 18, lineHeight: 23 },
-  body: { fontFamily: 'Nunito_600SemiBold', fontSize: 17, lineHeight: 24 },
-  small: { fontFamily: 'Nunito_600SemiBold', fontSize: 15, lineHeight: 20 },
-  tab: { fontFamily: 'Nunito_700Bold', fontSize: 13, lineHeight: 17 },
+  clock: { fontFamily: heavy, fontSize: 66, lineHeight: 72, letterSpacing: -2 },
+  hero: { fontFamily: heavy, fontSize: 48, lineHeight: 50, letterSpacing: -1.2 },
+  title: { fontFamily: heavy, fontSize: 34, lineHeight: 38, letterSpacing: -0.7 },
+  strong: { fontFamily: heavy, fontSize: 20, lineHeight: 25, letterSpacing: -0.1 },
+  button: { fontFamily: heavy, fontSize: 19, lineHeight: 24 },
+  label: { fontFamily: 'Gabarito_700Bold', fontSize: 17, lineHeight: 22 },
+  heading: { fontFamily: 'Figtree_700Bold', fontSize: 16, lineHeight: 21 },
+  body: { fontFamily: 'Figtree_600SemiBold', fontSize: 17, lineHeight: 24 },
+  small: { fontFamily: 'Figtree_500Medium', fontSize: 15, lineHeight: 20 },
 };
 
-/** The pale color behind each activity in light mode. */
+/** Every activity has its own color, on the card and on the page of the meetup. */
 export const activityColors = {
-  drinks: '#FFF3D6', coffee: '#E8EEFF', food: '#FFE9E2', gaming: '#F0E8FF', gym: '#DFF7F0', walk: '#E6F6D8', custom: '#FFEDE8',
+  drinks: brand, coffee: '#6FB6FF', food: '#B9A2FF', gaming: '#FFC933', gym: '#5FD6C0', walk: '#B7DD4F', custom: '#FF9CCB',
 };
 export type ActivityType = keyof typeof activityColors;
 export const activityChoices = ['drinks', 'coffee', 'food', 'gaming', 'gym', 'walk'] as const;

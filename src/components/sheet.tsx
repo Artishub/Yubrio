@@ -3,10 +3,16 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copy } from '@/design/copy';
-import { fixed, maxWidth, radius, spacing, useColors } from '@/design/tokens';
+import { fixed, maxWidth, PageColors, radius, spacing, useColors } from '@/design/tokens';
 
-/** Slides up from the bottom. `footer` stays visible while the content scrolls, `startAtEnd` keeps the newest message in view. */
-export function Sheet({ onClose, footer, startAtEnd, children }: { onClose: () => void; footer?: React.ReactNode; startAtEnd?: boolean; children: React.ReactNode }) {
+/** Slides up from the bottom, always in the standard colors. `footer` stays visible while the content scrolls, `startAtEnd` keeps the newest message in view. */
+type SheetProps = { onClose: () => void; footer?: React.ReactNode; startAtEnd?: boolean; children: React.ReactNode };
+
+export function Sheet(props: SheetProps) {
+  return <PageColors value={null}><SheetContent {...props} /></PageColors>;
+}
+
+function SheetContent({ onClose, footer, startAtEnd, children }: SheetProps) {
   const scroll = useRef<ScrollView>(null);
   const colors = useColors();
   const still = useReducedMotion();

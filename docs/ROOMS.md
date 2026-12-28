@@ -4,7 +4,7 @@ Rooms are temporary, activity-centered social spaces. They expire after their en
 
 ## Creation
 
-Three questions: what (an activity or own words), who (people, with groups as shortcuts, or everyone) and when (now, a few times for today and tomorrow, or any half hour of the next week). Two to six times start a vote. The last page also has how long (3 hours by default, max 24h) and one optional field for a place or a link. If saving fails, everything stays filled in. Chat and participant invites are on.
+One page with a sentence to fill in: what (an activity or own words), when (now, a few times for today and tomorrow, or any half hour of the next week) and with whom (people, with groups as shortcuts, or everyone). Two to six times start a vote. Under “when” is also how long (3 hours by default, max 24h) and one optional field for a place or a link. If saving fails, everything stays filled in. Chat and participant invites are on.
 
 ## Detail
 

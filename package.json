@@ -17,7 +17,8 @@
   },
   "dependencies": {
     "@better-auth/expo": "^1.7.32",
-    "@expo-google-fonts/nunito": "^0.4.2",
+    "@expo-google-fonts/figtree": "^0.4.1",
+    "@expo-google-fonts/gabarito": "^0.4.2",
     "@expo/cli": "^57.0.20",
     "@expo/metro-runtime": "~57.0.14",
     "@neon/realtime": "0.3.1",

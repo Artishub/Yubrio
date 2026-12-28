@@ -2,11 +2,10 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { Face } from '@/components/figure';
-import { Otter } from '@/components/otter';
-import { Button, ErrorText, LoadingPage, Question } from '@/components/ui';
+import { Face, faceColor } from '@/components/figure';
+import { Button, Colored, ErrorText, LoadingPage, Question } from '@/components/ui';
 import { copy } from '@/design/copy';
-import { spacing } from '@/design/tokens';
+import { openPage, spacing } from '@/design/tokens';
 import { currentUser, people as demoPeople } from '@/data/demo';
 import { rememberFriendLink } from '@/lib/friend-link';
 import { queryClient } from '@/lib/query/client';
@@ -39,13 +38,14 @@ export default function AddFriendScreen() {
 
   if (link.isPending) return <LoadingPage />;
   const close = () => router.canGoBack() ? router.back() : router.replace('/');
-  if (link.isError) return <Question title={copy.add.failed} onBack={close} footer={<Button label={copy.again} onPress={() => void link.refetch()} />}><View style={styles.picture}><Otter pose="think" size={190} /></View></Question>;
-  if (!person) return <Question title={copy.add.gone} hint={copy.add.goneText} onBack={close} footer={toFriends}><View style={styles.picture}><Otter pose="think" size={190} /></View></Question>;
-  if (person.id === me.id) return <Question title={copy.add.self} hint={copy.add.selfText} onBack={close} footer={toFriends}><View style={styles.picture}><Face person={person} size={150} /></View></Question>;
+  if (link.isError) return <Question title={copy.add.failed} onClose={close} footer={<Button label={copy.again} onPress={() => void link.refetch()} />}></Question>;
+  if (!person) return <Question title={copy.add.gone} hint={copy.add.goneText} onClose={close} footer={toFriends} />;
+  const picture = <View style={styles.picture}><Face person={person} size={200} /></View>;
+  const colors = openPage(faceColor(person));
+  if (person.id === me.id) return <Colored page colors={colors}><Question title={copy.add.self} hint={copy.add.selfText} onClose={close} footer={toFriends}>{picture}</Question></Colored>;
   const connected = people.some((item) => item.id === person.id);
-  const picture = <View style={styles.picture}><Face person={person} size={150} /></View>;
-  if (connected || requested) return <Question title={connected ? copy.add.connected(name) : copy.add.sent(name)} onBack={close} footer={toFriends}>{picture}</Question>;
-  return <Question title={copy.add.title(name)} hint={copy.add.text} onBack={close} footer={<><ErrorText>{failed ? copy.failed : ''}</ErrorText><Button label={busy ? copy.busy : session || demoMode ? copy.add.button(name) : copy.add.signIn} disabled={busy} onPress={() => void add()} /></>}>{picture}</Question>;
+  if (connected || requested) return <Colored page colors={colors}><Question title={connected ? copy.add.connected(name) : copy.add.sent(name)} onClose={close} footer={toFriends}>{picture}</Question></Colored>;
+  return <Colored page colors={colors}><Question title={copy.add.title(name)} hint={copy.add.text} onClose={close} footer={<><ErrorText>{failed ? copy.failed : ''}</ErrorText><Button label={busy ? copy.busy : session || demoMode ? copy.add.button(name) : copy.add.signIn} disabled={busy} onPress={() => void add()} /></>}>{picture}</Question></Colored>;
 }
 
 const styles = StyleSheet.create({ picture: { alignItems: 'center', gap: spacing.xl, paddingTop: spacing.lg } });

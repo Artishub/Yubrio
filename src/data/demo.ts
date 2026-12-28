@@ -6,17 +6,17 @@ const now = Date.now();
 const hour = 60 * 60 * 1000;
 const soon = nextHalfHour(new Date(now));
 
-export const currentUser: Person = { id: 'toni', name: 'Toni', figure: '0112100' };
+export const currentUser: Person = { id: 'toni', name: 'Toni', figure: '0813' };
 
 export const people: Person[] = [
-  { id: 'max', name: 'Max', figure: '0204310' },
-  { id: 'lisa', name: 'Lisa', figure: '1300600' },
-  { id: 'deniz', name: 'Deniz', figure: '2021000' },
-  { id: 'jonas', name: 'Jonas', figure: '5015400' },
-  { id: 'sarah', name: 'Sarah', figure: '4023500' },
-  { id: 'alex', name: 'Alex', figure: '6040101' },
-  { id: 'nora', name: 'Nora', figure: '3036000' },
-  { id: 'amira', name: 'Amira', figure: '7014300' },
+  { id: 'max', name: 'Max', figure: '1401' },
+  { id: 'lisa', name: 'Lisa', figure: '0202' },
+  { id: 'deniz', name: 'Deniz', figure: '1130' },
+  { id: 'jonas', name: 'Jonas', figure: '1005' },
+  { id: 'sarah', name: 'Sarah', figure: '0114' },
+  { id: 'alex', name: 'Alex', figure: '1343' },
+  { id: 'nora', name: 'Nora', figure: '0406' },
+  { id: 'amira', name: 'Amira', figure: '0630' },
 ];
 
 export const circles: Circle[] = [
@@ -28,7 +28,7 @@ export const circles: Circle[] = [
 const inDays = (days: number, hours: number) => { const time = new Date(now); time.setDate(time.getDate() + days); return time.setHours(hours, 0, 0, 0); };
 const room = { guests: [], arrivalByPerson: {}, progressByPerson: {}, times: [], items: [], asked: [], joined: false, chatEnabled: true, participantsCanInvite: true };
 export const rooms: Room[] = [
-  { ...room, id: 'beer', activity: 'drinks', title: copy.activities.drinks.title, startsAt: soon, endAt: soon + 4 * hour, creatorId: 'max', people: ['max', 'lisa'], locationMode: 'in_person', placeName: copy.demo.place, arrivalByPerson: { lisa: soon + hour }, progressByPerson: { max: 'on_the_way' }, items: [{ id: 'cards', name: copy.demo.items[0], by: 'lisa' }, { id: 'speaker', name: copy.demo.items[1] }] },
+  { ...room, id: 'beer', activity: 'drinks', title: copy.activities.drinks.title, startsAt: soon, endAt: soon + 4 * hour, creatorId: 'max', people: ['max', 'lisa', 'deniz', 'nora'], locationMode: 'in_person', placeName: copy.demo.place, arrivalByPerson: { lisa: soon + hour }, progressByPerson: { max: 'on_the_way' }, items: [{ id: 'cards', name: copy.demo.items[0], by: 'lisa' }, { id: 'speaker', name: copy.demo.items[1] }] },
   { ...room, id: 'gaming', activity: 'gaming', title: copy.activities.gaming.title, startsAt: inDays(1, 20), endAt: inDays(1, 23), creatorId: 'jonas', people: ['jonas', 'deniz', 'amira', 'toni'], joined: true, locationMode: 'online', onlineDetails: 'https://meet.example.com/zocken' },
   { ...room, id: 'pizza', activity: 'food', title: copy.activities.food.title, startsAt: inDays(3, 19), endAt: inDays(3, 22), creatorId: 'sarah', people: ['sarah', 'nora', 'max'], locationMode: 'undecided', times: [{ startsAt: inDays(1, 18), votes: ['sarah'] }, { startsAt: inDays(2, 19), votes: ['sarah', 'nora', 'max'] }, { startsAt: inDays(3, 19), votes: ['sarah', 'nora'] }] },
 ];

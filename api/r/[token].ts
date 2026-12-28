@@ -138,8 +138,8 @@ function roomPage(text: Copy, room: RoomView, problem?: Problem) {
   const preview = { title: question, description: `${open ? text.which : `${weekday(start)}, ${clock(start)}.`} ${text.preview}` };
   const alert = problem ? `<p class="problem" role="alert">${escape(problem.message)}</p>` : '';
   const status = problem ? 422 : 200;
-  const yubi = '<img src="/yubi.svg" alt="" width="150" height="147">';
-  if (!room.answer) return page(text, status, preview, `${yubi}<h1>${escape(question)}</h1>${when}<p>${text.coming(room.coming)}</p><p class="quiet">${text.hint}</p>${alert}${form}<p class="quiet small">${text.privacy}</p>`);
+  const ring = '<img src="/ring.svg" alt="" width="72" height="72">';
+  if (!room.answer) return page(text, status, preview, `${ring}<h1>${escape(question)}</h1>${when}<p>${text.coming(room.coming)}</p><p class="quiet">${text.hint}</p>${alert}${form}<p class="quiet small">${text.privacy}</p>`);
 
   const name = room.name ?? '';
   const soon = !open && !room.online && start.getTime() - twoHours <= Date.now();
@@ -149,7 +149,7 @@ function roomPage(text: Copy, room: RoomView, problem?: Problem) {
   const details = room.answer === 'no' ? '' : `${progress}${items}<h2>${text.where}</h2><p>${room.place ? place(room.place) : text.noPlace}</p><h2>${text.who}</h2>${room.names?.length ? `<ul>${room.names.map((other) => `<li>${escape(other)}</li>`).join('')}</ul>` : `<p>${text.nobody}</p>`}`;
   const thanks = open && room.answer !== 'no' ? text.voted(name) : text.done[room.answer](name);
   const told = open && room.answer !== 'no' ? text.waiting(room.host) : text.told(room.host);
-  return page(text, status, preview, `${yubi}<h1>${escape(thanks)}</h1><p class="quiet">${escape(told)}</p>${alert}<p class="what">${escape(what)}</p>${when}${details}<details${problem?.name === undefined ? '' : ' open'}><summary>${text.change}</summary>${form}</details><p class="quiet small">${text.privacy}</p>`);
+  return page(text, status, preview, `${ring}<h1>${escape(thanks)}</h1><p class="quiet">${escape(told)}</p>${alert}<p class="what">${escape(what)}</p>${when}${details}<details${problem?.name === undefined ? '' : ' open'}><summary>${text.change}</summary>${form}</details><p class="quiet small">${text.privacy}</p>`);
 }
 
 function gonePage(text: Copy) { return page(text, 404, { title: text.goneTitle, description: '' }, `<h1>${text.goneTitle}</h1><p>${text.gone}</p>`); }
@@ -164,19 +164,19 @@ function page(text: Copy, status: number, preview: { title: string; description:
 <html lang="${text.locale.slice(0, 2)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escape(preview.title)}</title><meta property="og:title" content="${escape(preview.title)}"><meta property="og:description" content="${escape(preview.description)}"><meta property="og:site_name" content="Yubrio"><meta name="robots" content="noindex">
 <style>
-:root{color-scheme:light dark;--page:light-dark(#fff,#141829);--ink:light-dark(#23263a,#f1f3fb);--quiet:light-dark(#5f6580,#aab1cd);--field:light-dark(#f3f6fd,#1d2338);--line:light-dark(#e4e8f3,#2f3653);--edge:light-dark(#858ca8,#7a83a6);--blue:#3b5bff;--blue-edge:#2740c9;--blue-text:light-dark(#3150f0,#a3b4ff);--pale:light-dark(#e9edff,#28335f);--green:#127c46;--green-edge:#0b5a32;--problem:light-dark(#c6282c,#ff9a9c)}
-*{box-sizing:border-box;margin:0}body{background:var(--page);color:var(--ink);font:600 18px/1.45 ui-rounded,"SF Pro Rounded",Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:460px;margin:auto;padding:max(24px,4vh) 24px 40px;display:grid;gap:16px}img{display:block;margin:0 auto -4px}h1{font-size:30px;line-height:1.2;font-weight:800;overflow-wrap:anywhere;hyphens:auto;text-wrap:balance}h2{font-size:16px;color:var(--quiet);margin:8px 0 -10px}
-p,li{overflow-wrap:anywhere}.quiet{color:var(--quiet)}.small,small{font-size:15px}.what{font-weight:800;margin-bottom:-12px}.problem{color:var(--problem);font-weight:700}ul{padding:0;list-style:none}p a{color:var(--blue-text);display:inline-block;padding:9px 0}
+:root{color-scheme:light dark;--page:light-dark(#fff,#17120f);--ink:light-dark(#17120f,#fff);--quiet:light-dark(#6a605a,#bdb3ac);--field:light-dark(#f6f3f0,#27201c);--line:light-dark(#eae5e1,#38302b);--edge:light-dark(#8a807a,#8d827b);--main:light-dark(#17120f,#ff6a3d);--on-main:light-dark(#fff,#17120f);--problem:light-dark(#c6282c,#ff9a9c)}
+*{box-sizing:border-box;margin:0}body{background:var(--page);color:var(--ink);font:600 18px/1.45 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:460px;margin:auto;padding:max(24px,4vh) 24px 40px;display:grid;gap:16px}img{display:block}h1{font-size:30px;line-height:1.2;font-weight:800;overflow-wrap:anywhere;hyphens:auto;text-wrap:balance}h2{font-size:16px;color:var(--quiet);margin:8px 0 -10px}
+p,li{overflow-wrap:anywhere}.quiet{color:var(--quiet)}.small,small{font-size:15px}.what{font-weight:800;margin-bottom:-12px}.problem{color:var(--problem);font-weight:700}ul{padding:0;list-style:none}p a{color:var(--ink);display:inline-block;padding:9px 0}
 .when{display:flex;align-items:baseline;gap:12px}.when strong{font-size:50px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}.when span{font-size:20px;font-weight:700}
-form{display:grid;gap:12px;margin-top:8px}label,legend{font-weight:800}input,button,.button{font:inherit;min-height:58px;width:100%;border-radius:18px;color:inherit}
-input{border:2px solid var(--edge);background:var(--field);padding:0 16px}input::placeholder{color:var(--quiet);opacity:1}
-.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}button,.button{border:2px solid var(--line);background:none;font-weight:800;padding:0 8px;cursor:pointer}.answers button:first-child,.go{grid-column:1/-1;border:0;background:var(--green);color:#fff;box-shadow:0 4px var(--green-edge)}.answers button:nth-child(2):last-child{grid-column:1/-1}button.chosen:not(:first-child){border-color:var(--blue);background:var(--pale)}button:active{opacity:.75}
-.quietly{border:0;min-height:44px;color:var(--blue-text)}.button{display:grid;place-items:center;text-decoration:none;border:0;background:var(--blue);color:#fff;box-shadow:0 4px var(--blue-edge)}
-fieldset{border:0;padding:0;display:grid;gap:10px}legend{padding:0 0 10px}.time{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 16px;border:3px solid transparent;border-radius:18px;background:var(--field);cursor:pointer}.time:has(:checked){border-color:var(--blue);background:var(--pale)}.time input{flex:none;width:24px;min-height:24px;height:24px;accent-color:var(--blue)}.time small,.items small{display:block;color:var(--quiet);font-weight:600}
-.items li{display:flex;align-items:center;gap:12px;min-height:64px;border-top:1px solid var(--line)}.items li:first-child{border:0}.items span{flex:1}.items form{margin:0}.items button{min-height:44px;border-radius:15px;padding:0 16px}
+form{display:grid;gap:12px;margin-top:8px}label,legend{font-weight:800}input,button,.button{font:inherit;min-height:58px;width:100%;border-radius:29px;color:inherit}
+input{border:2px solid var(--edge);background:var(--field);padding:0 22px}input::placeholder{color:var(--quiet);opacity:1}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}button,.button{border:2px solid var(--line);background:none;font-weight:800;padding:0 8px;cursor:pointer}.answers button:first-child,.go{grid-column:1/-1;border:0;background:var(--main);color:var(--on-main)}.answers button:nth-child(2):last-child{grid-column:1/-1}button.chosen:not(:first-child){border-color:var(--ink);background:var(--field)}button:active{opacity:.75}
+.quietly{border:0;min-height:44px;color:var(--ink)}.button{display:grid;place-items:center;text-decoration:none;border:0;background:var(--main);color:var(--on-main)}
+fieldset{border:0;padding:0;display:grid;gap:10px}legend{padding:0 0 10px}.time{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 16px;border:3px solid transparent;border-radius:28px;background:var(--field);cursor:pointer}.time:has(:checked){border-color:var(--ink)}.time input{flex:none;width:24px;min-height:24px;height:24px;accent-color:var(--main)}.time small,.items small{display:block;color:var(--quiet);font-weight:600}
+.items li{display:flex;align-items:center;gap:12px;min-height:64px;border-top:1px solid var(--line)}.items li:first-child{border:0}.items span{flex:1}.items form{margin:0}.items button{min-height:44px;border-radius:22px;padding:0 16px}
 details{border-top:1px solid var(--line)}summary{min-height:52px;display:flex;align-items:center;font-weight:800;cursor:pointer}summary::after{content:"";width:9px;height:9px;margin:-4px 4px 0 auto;border:solid;border-width:0 2px 2px 0;rotate:45deg}details[open] summary::after{rotate:225deg;margin-top:6px}
-:focus-visible,.time:has(:focus-visible){outline:3px solid light-dark(#0b5fd0,#8ec5ff);outline-offset:2px}.time :focus-visible{outline:0}
+:focus-visible,.time:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}.time :focus-visible{outline:0}
 </style></head><body><main>${body}</main></body></html>`, {
     status,
     headers: {

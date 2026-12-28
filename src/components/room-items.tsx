@@ -31,13 +31,13 @@ export function RoomItems({ room, others }: { room: Room; others: Person[] }) {
     return <View key={item.id} style={[styles.item, index > 0 && { borderTopWidth: 1, borderTopColor: colors.line }]}>
       <Pressable accessibilityRole="checkbox" accessibilityLabel={`${item.name}, ${detail}`} aria-checked={mine} disabled={Boolean(item.by) && !mine} onPress={() => { tap(); void run(() => bringItem(room.id, item.id, !mine)); }} style={styles.main}>
         {person ? <Face person={person} size={44} /> : <View style={[styles.free, { borderColor: colors.soft }]}><Icon name="plus" size={18} color={colors.soft} /></View>}
-        <View style={styles.text}><YText kind="strong">{item.name}</YText><YText kind="small" color={mine ? colors.blueText : undefined}>{detail}</YText></View>
+        <View style={styles.text}><YText kind="strong">{item.name}</YText><YText kind="small" color={mine ? colors.link : undefined}>{detail}</YText></View>
       </Pressable>
       {mine || !item.by ? <IconButton icon="close" label={`${copy.room.itemRemove}: ${item.name}`} onPress={() => void run(() => removeItem(room.id, item.id))} /> : null}
     </View>;
   };
   return <>
-    <View style={styles.head}><YText kind="title" center>{copy.room.itemsTitle}</YText><YText center color={colors.soft}>{room.items.length ? copy.room.itemsHint : copy.room.itemsNone}</YText></View>
+    <View style={styles.head}><YText kind="title">{copy.room.itemsTitle}</YText><YText color={colors.soft}>{room.items.length ? copy.room.itemsHint : copy.room.itemsNone}</YText></View>
     {room.items.length ? <View>{room.items.map(line)}</View> : null}
     {ideas.length && room.items.length < maxItems ? <Chips>{ideas.map((idea) => <Chip key={idea} label={idea} selected={false} onPress={() => void run(() => addItem(room.id, idea))} />)}</Chips> : null}
     <ErrorText>{failed ? copy.failed : ''}</ErrorText>

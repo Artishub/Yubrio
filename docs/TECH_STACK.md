@@ -4,7 +4,7 @@
 - Neon: Postgres in Frankfurt, its Data API (the app reads and writes with `@supabase/postgrest-js`, RLS decides), Neon Realtime. Better Auth for signing in.
 - TanStack Query for server state; Zustand only for small global UI state.
 - Zod for input and API validation.
-- Reanimated CSS animations for motion, `react-native-svg` for Yubi, figures and icons, Nunito from `@expo-google-fonts/nunito`, `expo-localization` for the language, Expo Haptics for tactile feedback, Expo Notifications for push.
+- Reanimated CSS animations for motion, `react-native-svg` for the ring, the dial and icons, heads and activity pictures as WebP files, Gabarito and Figtree from `@expo-google-fonts`, `expo-localization` for the language, Expo Haptics for tactile feedback, Expo Notifications for push.
 - EAS Build and EAS Update; prefer physical iPhone testing with development builds and cloud native builds on an 8 GB M1 Mac.
 - `expo-camera` is used only for scanning Yubrio friend QR links; camera access is requested at the scanner, not at app launch.
 

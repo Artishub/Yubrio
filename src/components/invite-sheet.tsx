@@ -5,7 +5,6 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Linking from 'expo-linking';
 import { useQuery } from '@tanstack/react-query';
 import QRCode from 'react-native-qrcode-svg';
-import { OtterPair } from '@/components/otter';
 import { Sheet } from '@/components/sheet';
 import { Button, ErrorText, Loading, YText } from '@/components/ui';
 import { friendInviteUrl } from '@/config/links';
@@ -32,18 +31,17 @@ export function InviteSheet({ onClose }: { onClose: () => void }) {
 
   if (view === 'scan') return <Sheet onClose={onClose} footer={<Button kind="plain" label={copy.back} onPress={() => setView('start')} />}><Scanner onClose={onClose} /></Sheet>;
   if (view === 'code') return <Sheet onClose={onClose} footer={<Button kind="plain" label={copy.back} onPress={() => setView('start')} />}>
-    <View style={styles.text}><YText kind="title" center>{copy.friends.codeTitle}</YText><YText center color={colors.soft}>{copy.friends.codeText}</YText></View>
+    <View style={styles.text}><YText kind="title">{copy.friends.codeTitle}</YText><YText color={colors.soft}>{copy.friends.codeText}</YText></View>
     <View accessible accessibilityRole="image" accessibilityLabel={copy.friends.codeLabel} style={styles.code}><QRCode value={url} size={212} color="#000000" backgroundColor={fixed.white} quietZone={16} ecl="M" /></View>
   </Sheet>;
   return <Sheet onClose={onClose} footer={link.isError ? <Button label={copy.again} onPress={() => void link.refetch()} /> : !url ? <Loading /> : <View style={styles.buttons}>
     <Button label={copy.friends.sendLink} onPress={() => void send()} />
-    <Button kind="outline" label={copy.friends.showCode} onPress={() => setView('code')} />
+    <Button kind="quiet" label={copy.friends.showCode} onPress={() => setView('code')} />
     <Button kind="plain" label={copy.friends.scanCode} onPress={() => setView('scan')} />
   </View>}>
-    <OtterPair size={220} />
-    <View style={styles.text}><YText kind="title" center>{copy.friends.inviteTitle}</YText><YText center color={colors.soft}>{copy.friends.inviteText}</YText></View>
+    <View style={styles.text}><YText kind="title">{copy.friends.inviteTitle}</YText><YText color={colors.soft}>{copy.friends.inviteText}</YText></View>
     <ErrorText>{link.isError ? copy.friends.linkFailed : ''}</ErrorText>
-    {notice ? <YText selectable center accessibilityLiveRegion="polite" kind="heading" color={colors.blueText}>{notice}</YText> : null}
+    {notice ? <YText selectable center accessibilityLiveRegion="polite" kind="heading" color={colors.link}>{notice}</YText> : null}
   </Sheet>;
 }
 
@@ -60,7 +58,7 @@ function Scanner({ onClose }: { onClose: () => void }) {
   };
   const onWeb = Platform.OS === 'web';
   return <>
-    <View style={styles.text}><YText kind="title" center>{copy.friends.scanTitle}</YText><YText center color={colors.soft}>{onWeb ? copy.friends.scanOnWeb : permission?.granted === false ? copy.friends.cameraNeeded : copy.friends.scanText}</YText></View>
+    <View style={styles.text}><YText kind="title">{copy.friends.scanTitle}</YText><YText color={colors.soft}>{onWeb ? copy.friends.scanOnWeb : permission?.granted === false ? copy.friends.cameraNeeded : copy.friends.scanText}</YText></View>
     {onWeb ? null : !permission ? <Loading /> : permission.granted ? <CameraView style={styles.camera} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={({ data }) => scanned(data)} /> : <Button label={copy.friends.allowCamera} onPress={() => void requestPermission()} />}
     <ErrorText>{wrong ? copy.friends.wrongCode : ''}</ErrorText>
   </>;

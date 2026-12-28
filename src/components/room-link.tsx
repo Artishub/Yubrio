@@ -32,10 +32,10 @@ export function RoomLink({ roomId }: { roomId: string }) {
   const turnOff = () => run(async () => { await deleteRoomLink(roomId); queryClient.setQueryData(['room-link', roomId], null); setAsking(false); return copy.room.linkIsOff; });
 
   return <>
-    <View style={styles.text}><YText kind="title" center>{copy.room.link}</YText><YText center color={colors.soft}>{asking ? copy.room.linkOffQuestion : copy.room.linkText}</YText></View>
-    {asking ? <ButtonPair>{[<Button key="yes" label={busy ? copy.busy : copy.room.linkOffConfirm} disabled={busy} onPress={() => void turnOff()} />, <Button key="no" kind="outline" label={copy.group.keep} disabled={busy} onPress={() => setAsking(false)} />]}</ButtonPair>
+    <View style={styles.text}><YText kind="title">{copy.room.link}</YText><YText color={colors.soft}>{asking ? copy.room.linkOffQuestion : copy.room.linkText}</YText></View>
+    {asking ? <ButtonPair>{[<Button key="yes" label={busy ? copy.busy : copy.room.linkOffConfirm} disabled={busy} onPress={() => void turnOff()} />, <Button key="no" kind="quiet" label={copy.group.keep} disabled={busy} onPress={() => setAsking(false)} />]}</ButtonPair>
     : <View style={styles.text}><Button label={busy ? copy.busy : copy.room.link} disabled={busy} onPress={() => void run(() => shareRoomLink(roomId))} />{link.data ? <Button kind="plain" label={copy.room.linkOff} disabled={busy} onPress={() => setAsking(true)} /> : null}</View>}
-    {notice ? <YText selectable center accessibilityLiveRegion="polite" kind="heading" color={colors.blueText}>{notice}</YText> : null}
+    {notice ? <YText selectable center accessibilityLiveRegion="polite" kind="heading" color={colors.link}>{notice}</YText> : null}
     <ErrorText>{failed ? copy.failed : ''}</ErrorText>
   </>;
 }

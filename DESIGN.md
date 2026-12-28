@@ -1,10 +1,11 @@
 # Yubrio design direction
 
-Yubrio feels like a friend tugging at your sleeve, not like a tool. The first idea, a dark board with neon buttons, was dropped in December 2026 because it felt cold and boring.
+Yubrio feels like a round of friends, not like a tool. Two earlier ideas were dropped in December 2026: a dark board with neon buttons (cold), and an otter that speaks for the app (childish, and it stood between people and their meetup).
 
-- **An otter instead of a dashboard.** Otters hold hands while they sleep so that nobody drifts away. That is what the app is for. Yubi says one thing at a time.
-- **Playful like Duolingo, without its pressure.** Big shapes, friendly type, thick buttons, small celebrations. No streaks, points, rankings or guilt.
-- **People first.** Everyone builds a figure. Faces are always larger than text about them.
-- **Calm.** One moment per screen and a lot of space. If a screen feels full, remove something.
+- **The ring.** Everyone who is asked has a seat around it. It closes when people say yes. That is the app in one picture, from the app icon to the page of a meetup.
+- **Color means open, dark means settled.** A question fills the whole page with the color of its activity. Once it is settled, the page turns dark and only the ring keeps the color.
+- **People first.** Everyone picks a head. Faces are larger than text about them.
+- **Big words, few of them.** One headline per page, in the words friends would use.
+- **No pressure.** No streaks, points, rankings or guilt.
 
-The rules and building blocks are in `docs/DESIGN_SYSTEM.md`, the approved draft is `docs/neustart/yubi.html`.
+The rules and building blocks are in `docs/DESIGN_SYSTEM.md`.

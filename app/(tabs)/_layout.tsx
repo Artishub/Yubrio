@@ -2,42 +2,34 @@ import React from 'react';
 import { Tabs, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Face } from '@/components/figure';
 import { Icon } from '@/components/icons';
 import { tap, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
-import { fixed, useColors } from '@/design/tokens';
-import { useDemo } from '@/stores/demo-store';
+import { fixed, maxWidth, radius, spacing, useColors, useDark } from '@/design/tokens';
 
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 export default function TabLayout() {
-  return <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
-    <Tabs.Screen name="index" /><Tabs.Screen name="friends" /><Tabs.Screen name="plans" /><Tabs.Screen name="you" />
-  </Tabs>;
+  return <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}><Tabs.Screen name="index" /><Tabs.Screen name="friends" /></Tabs>;
 }
 
+/** Floats above the page: the two main pages on the left, a new meetup on the right. */
 function TabBar({ state, navigation }: TabBarProps) {
   const colors = useColors();
+  const dark = useDark();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { me } = useDemo();
   const active = state.routes[state.index].name;
-  const tab = (name: string, label: string, icon: React.ReactNode) => <Pressable accessibilityRole="tab" accessibilityLabel={label} aria-selected={active === name} onPress={() => { tap(); navigation.navigate(name); }} style={styles.tab}>
-    {icon}<YText kind="tab" maxFontSizeMultiplier={1.4} numberOfLines={1} color={active === name ? colors.blueText : colors.soft}>{label}</YText>
-  </Pressable>;
-  const tint = (name: string, color: string, second = color) => active === name ? { color, second } : { color: colors.icon, second: colors.iconSecond };
-  return <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: colors.page, borderTopColor: colors.line, paddingBottom: Math.max(16, insets.bottom) }]}>
-    {tab('index', copy.tabs.home, <Icon name="home" size={30} {...tint('index', fixed.sun)} />)}
-    {tab('friends', copy.tabs.friends, <Icon name="friends" size={30} {...tint('friends', colors.blue, fixed.coral)} />)}
-    <Pressable accessibilityRole="button" accessibilityLabel={copy.tabs.create} onPress={() => { tap(); router.push('/new'); }} style={({ pressed }) => [styles.plus, { backgroundColor: colors.blue }, pressed ? styles.plusPressed : { boxShadow: `0px 4px 0px ${colors.blueEdge}` }]}><Icon name="plus" size={30} color={fixed.white} /></Pressable>
-    {tab('plans', copy.tabs.plans, <Icon name="plans" size={30} {...tint('plans', fixed.treeGreen, fixed.treeGreenDark)} />)}
-    {tab('you', copy.tabs.you, <Face person={me} size={27} />)}
+  const tab = (name: string, label: string) => <Pressable accessibilityRole="tab" accessibilityLabel={label} aria-selected={active === name} onPress={() => { tap(); navigation.navigate(name); }} style={[styles.tab, active === name && { backgroundColor: colors.quiet }]}><YText kind="label" maxFontSizeMultiplier={1.4} color={active === name ? colors.text : colors.soft}>{label}</YText></Pressable>;
+  return <View pointerEvents="box-none" style={[styles.bar, { bottom: Math.max(insets.bottom, spacing.lg) + spacing.xs }]}>
+    <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: dark ? colors.field : colors.page, borderColor: colors.line }]}>{tab('index', copy.tabs.home)}{tab('friends', copy.tabs.friends)}</View>
+    <Pressable accessibilityRole="button" accessibilityLabel={copy.tabs.create} onPress={() => { tap(); router.push('/new'); }} style={({ pressed }) => [styles.plus, { backgroundColor: colors.main }, pressed && styles.pressed]}><Icon name="plus" size={30} color={colors.onMain} /></Pressable>
   </View>;
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', borderTopWidth: 1, paddingTop: 8, paddingHorizontal: 6 },
-  tab: { flex: 1, maxWidth: 96, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  plus: { width: 60, height: 52, borderRadius: 19, marginBottom: 4, alignItems: 'center', justifyContent: 'center' }, plusPressed: { transform: [{ translateY: 4 }] },
+  bar: { position: 'absolute', left: 0, right: 0, width: '100%', maxWidth, marginHorizontal: 'auto', paddingHorizontal: spacing.xl, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  tabs: { flexDirection: 'row', borderRadius: radius.round, borderWidth: 1, padding: 5, boxShadow: fixed.shadow },
+  tab: { minHeight: 52, minWidth: 92, paddingHorizontal: spacing.lg, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center' },
+  plus: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', boxShadow: fixed.shadow }, pressed: { transform: [{ scale: 0.92 }] },
 });

@@ -1,0 +1,47 @@
+import { Person, Room } from '@/types';
+
+/** A place in the ring. `filled` closes the ring there, `faded` shows someone who has not answered or set out yet. */
+export type Seat = { person: Person; filled: boolean; faded: boolean };
+
+/** Places nobody has taken yet. */
+const free: Seat[] = ['a', 'b', 'c'].map((id) => ({ person: { id, name: '' }, filled: false, faded: true }));
+
+/** Everyone in a meetup, as far as this person may see them, without yourself. */
+export function otherMembers(room: Room, friends: Person[], me: Person) {
+  const known = new Map([...friends, ...(room.participantDetails ?? [])].map((person) => [person.id, person]));
+  return room.people.flatMap((id) => id !== me.id && known.has(id) ? [known.get(id)!] : []);
+}
+
+/** Without the link guests who cannot come. */
+export function comingGuests(room: Room) {
+  return room.guests.filter((guest) => guest.answer !== 'no');
+}
+
+/** The time is set, you are in, and you are not alone. */
+export function isSettled(room: Room) {
+  return room.joined && !room.times.length && room.people.length + comingGuests(room).length > 1;
+}
+
+/** You first, then everyone who is in, then the friends you asked who have not answered. */
+export function answerSeats(room: Room, friends: Person[], me: Person): Seat[] {
+  const seats = [
+    { person: me, filled: room.joined, faded: false },
+    ...[...otherMembers(room, friends, me), ...comingGuests(room)].map((person) => ({ person, filled: true, faded: false })),
+    ...friends.filter((person) => room.asked.includes(person.id)).map((person) => ({ person, filled: false, faded: true })),
+  ];
+  return seats.length > 1 ? seats : [...seats, ...free];
+}
+
+/** You, with room for more. */
+export function emptySeats(me: Person): Seat[] {
+  return [{ person: me, filled: true, faded: false }, ...free];
+}
+
+/** Shortly before and during a meetup: the ring closes with everyone who is there. */
+export function arrivalSeats(room: Room, friends: Person[], me: Person): Seat[] {
+  const guests = comingGuests(room);
+  const progress = (id: string) => guests.find((guest) => guest.id === id)?.progress ?? room.progressByPerson[id];
+  const rank = (id: string) => progress(id) === 'there' ? 0 : progress(id) ? 1 : 2;
+  const others = [...otherMembers(room, friends, me), ...guests].sort((a, b) => rank(a.id) - rank(b.id));
+  return [me, ...others].map((person) => ({ person, filled: progress(person.id) === 'there', faded: person.id !== me.id && !progress(person.id) }));
+}

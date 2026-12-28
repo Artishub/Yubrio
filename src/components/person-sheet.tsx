@@ -36,7 +36,7 @@ export function PersonDetails({ person, message, onClose }: { person: Person; me
   };
   const go = (next: Step) => { setFailed(false); setStep(next); };
   const ask = () => { onClose(); router.push({ pathname: '/new', params: { with: person.id, what: free?.note ?? '' } }); };
-  const question = (text: string, confirm: string, action: () => Promise<void>, onCancel: () => void) => <><YText center>{text}</YText><ButtonPair>{[<Button key="yes" label={busy ? copy.busy : confirm} disabled={busy} onPress={() => void run(action, onClose)} />, <Button key="no" kind="outline" label={copy.cancel} disabled={busy} onPress={onCancel} />]}</ButtonPair></>;
+  const question = (text: string, confirm: string, action: () => Promise<void>, onCancel: () => void) => <><YText center>{text}</YText><ButtonPair>{[<Button key="yes" label={busy ? copy.busy : confirm} disabled={busy} onPress={() => void run(action, onClose)} />, <Button key="no" kind="quiet" label={copy.cancel} disabled={busy} onPress={onCancel} />]}</ButtonPair></>;
 
   return <>
     <View style={styles.person}><Face person={person} size={112} free={Boolean(free)} /><YText kind="title" center style={styles.name}>{name}</YText>{free || !isFriend ? <YText center color={colors.soft}>{free ? copy.person.freeUntil(clock(free.expiresAt), wishName(free.note)) : copy.person.notFriend}</YText> : null}</View>

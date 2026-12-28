@@ -33,3 +33,11 @@ export function inSentence(time: number, now: number) {
   if (days === 1) return copy.time.at.tomorrow(clock(time));
   return copy.time.at.day(day(time, now), clock(time));
 }
+
+/** "in 45 Minuten", "in 3 Stunden", "in 2 Tagen". */
+export function countdown(time: number, now: number) {
+  const days = daysAway(new Date(time), new Date(now));
+  if (days > 1) return copy.time.in.days(days);
+  const minutes = Math.max(1, Math.round((time - now) / 60000));
+  return minutes < 60 ? copy.time.in.minutes(minutes) : copy.time.in.hours(Math.round(minutes / 60));
+}

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { randomLook, toCode, toLook } from '@/components/figure';
+import { backgrounds, randomLook, toCode, toLook } from '@/components/figure';
 import { FigureBuilder } from '@/components/figure-builder';
-import { Button, ErrorText, LoadingPage, Question } from '@/components/ui';
+import { Button, Colored, ErrorText, LoadingPage, Question } from '@/components/ui';
 import { copy } from '@/design/copy';
+import { openPage } from '@/design/tokens';
 import { useDemo } from '@/stores/demo-store';
 
 export default function FigureScreen() {
@@ -22,5 +23,5 @@ function OwnFigure() {
     setBusy(true); setFailed(false);
     try { await updateProfile(me.name, figure); close(); } catch { setFailed(true); setBusy(false); }
   };
-  return <Question title={copy.figure.title} onBack={close} footer={<><ErrorText>{failed ? copy.failed : ''}</ErrorText><Button label={busy ? copy.busy : copy.figure.save} disabled={busy} onPress={() => void save(toCode(look))} />{me.figure ? <Button kind="plain" label={copy.figure.skip} disabled={busy} onPress={() => void save()} /> : null}</>}><FigureBuilder look={look} onChange={setLook} /></Question>;
+  return <Colored page colors={openPage(backgrounds[look.background])}><Question title={copy.figure.title} onClose={close} footer={<><ErrorText>{failed ? copy.failed : ''}</ErrorText><Button label={busy ? copy.busy : copy.figure.save} disabled={busy} onPress={() => void save(toCode(look))} />{me.figure ? <Button kind="plain" label={copy.figure.skip} disabled={busy} onPress={() => void save()} /> : null}</>}><FigureBuilder look={look} onChange={setLook} /></Question></Colored>;
 }
