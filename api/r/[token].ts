@@ -84,6 +84,8 @@ export async function GET(request: Request) {
     return url.searchParams.has('calendar') ? calendarEntry(room, token!) : roomPage(text, room, url);
   } catch (error) { console.error('Answer page failed:', error instanceof Error ? error.message : error); return failedPage(text); }
 }
+/** Some chats look with HEAD first whether there is a page or picture. */
+export const HEAD = GET;
 
 export async function POST(request: Request) {
   const { token, browserKey, text, url } = read(request);

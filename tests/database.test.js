@@ -248,6 +248,7 @@ test('chats get a picture with a link, whatever the title is', async () => {
     assert.ok(picture.length < 300_000);
   }
   assert.equal((await linkPage.GET(new Request(`https://yubrio.test/r/${'0'.repeat(36)}.png`))).status, 404);
+  assert.equal((await linkPage.HEAD(new Request(`https://yubrio.test/r/${'0'.repeat(36)}`, { method: 'HEAD' }))).status, 404);
 });
 
 test('a link stops working when it is turned off or the room ends', async () => {
