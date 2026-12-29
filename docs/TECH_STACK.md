@@ -17,6 +17,7 @@ The web build and the answer page are hosted together on Vercel (`vercel.json`).
 - `api/live.ts`: lets an open app watch its own news.
 - `api/push.ts`: sends waiting notifications, reminds, deletes what is over.
 - `api/friend/[token].ts`: who is behind a friend link, before signing in.
+- `api/add/[token].ts`: the light page behind a friend link in a browser. `api/_lib/page.ts` is the look it shares with the answer page.
 
 ## Widget and live activity
 

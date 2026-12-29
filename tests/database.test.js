@@ -16,6 +16,7 @@ const { pool } = require('../.test-build/_lib/database.js');
 const push = require('../.test-build/_lib/push.js');
 const linkPage = require('../.test-build/r/[token].js');
 const friendPage = require('../.test-build/friend/[token].js');
+const addPage = require('../.test-build/add/[token].js');
 const { deliver } = push;
 pool.query = async (sql, params) => { await asNobody(); return db.query(sql, params); };
 pool.connect = async () => ({ query: pool.query, release() {} });
@@ -994,4 +995,20 @@ test('whoever asked adds the place later, and everybody who is in hears about it
   assert.deepEqual(await as(finn, 'select location_mode, place_name from rooms where id = $1', [room]), [{ location_mode: 'in_person', place_name: 'Kino am Ufer' }]);
   await as(eva, 'select call_off_room($1)', [room]);
   await assert.rejects(pick(eva, 'Woanders'), /Room not found/, 'not once it is off');
+});
+
+test('a friend link in a browser says who is asking, and nothing more', async () => {
+  await roundPeople();
+  await asServer(`update profiles set display_name = '<b>eva', figure = '0813' where id = $1`, [eva]);
+  const [{ get_or_create_friend_link: token }] = await as(eva, 'select get_or_create_friend_link()');
+  const visitLink = async (value, language = 'de') => { const response = await addPage.GET(new Request(`https://yubrio.test/add/${value}`, { headers: { 'accept-language': language } })); return { status: response.status, html: await response.text() }; };
+  const { status, html } = await visitLink(token);
+  assert.equal(status, 200);
+  assert.match(html, /&#60;b&#62;eva will dich dabeihaben/);
+  assert.match(html, /heads\/081\.webp/);
+  assert.match(html, /href="\?open"/);
+  assert.doesNotMatch(html, new RegExp(`<b>eva|${eva}|example\\.com`), 'no markup from names, no id, no address');
+  assert.match((await visitLink(token, 'en-US')).html, /wants you around/);
+  for (const wrong of ['0'.repeat(36), 'quatsch']) assert.equal((await visitLink(wrong)).status, 404);
+  await asServer(`update profiles set display_name = 'Eva', figure = null where id = $1`, [eva]);
 });

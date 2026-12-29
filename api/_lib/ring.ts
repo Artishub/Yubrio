@@ -7,7 +7,7 @@ export type RingColors = { page: string; main: string; text: string };
 export const ink = '#17120F';
 /** As in src/design/tokens.ts and src/components/figure.tsx. */
 export const activityColors: Record<string, string> = { drinks: '#FF6A3D', coffee: '#6FB6FF', food: '#B9A2FF', gaming: '#FFC933', gym: '#5FD6C0', walk: '#B7DD4F', custom: '#FF9CCB' };
-const backgrounds = ['#FFD23F', '#7BD8FF', '#B9F18C', '#FFB3DA', '#C9B6FF', '#FFAE8C', '#8FE3CF'];
+export const backgrounds = ['#FFD23F', '#7BD8FF', '#B9F18C', '#FFB3DA', '#C9B6FF', '#FFAE8C', '#8FE3CF'];
 
 const turn = 2 * Math.PI;
 const most = 8;
