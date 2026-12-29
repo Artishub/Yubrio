@@ -6,7 +6,7 @@ Two pages, Today and People, and a plus button that opens a new meetup on top of
 
 ## Today
 
-On top: “I’m free” and the friends who are free right now. Below, one big card with what matters most, then all other meetups as small cards. The order for the big card: an open question from a friend or a round → your own meetup where votes came in → a friend who wants the same as you → the next settled meetup → another friend who is free → your own meetup nobody has joined yet, or a round that still needs people → nothing to do. “Not this time” is an answer; the meetup then stays under “Without you” until it ends. “Not now”, for a friend who is free or votes that came in, is remembered only on this device. Rounds nobody has been asked about yet stand at the end of the list, with the day on which the question comes.
+On top: “I’m free” and the friends who are free right now. When there are several, one line says until when all of them have time and asks them together. Below, one big card with what matters most, then all other meetups as small cards under “Later today”, “Tomorrow” and “Later on”. The order for the big card: an open question from a friend or a round → your own meetup where votes came in → a friend who wants the same as you → the next settled meetup → another friend who is free → your own meetup nobody has joined yet, or a round that still needs people → nothing to do. “Not this time” is an answer; the meetup then stays under “Without you” until it ends. “Not now”, for a friend who is free or votes that came in, is remembered only on this device. Rounds nobody has been asked about yet stand among them, with the day on which the question comes.
 
 Without friends, the card suggests inviting some, or creating a meetup and sending the link.
 
@@ -26,7 +26,7 @@ Today → “I’m in” → the page of the meetup, where the ring closes. If t
 
 ## In a meetup
 
-Who is in, then one line each for: chat, things to bring, coming later, bringing friends, sending the link (creator only), the calendar once it is settled, the round it belongs to, not coming after all. From two hours before, the big button is “I’m leaving now”, then “I’m here”, and the ring shows who has set out. A meetup that is over can only be read.
+Who is in, then one line each for: chat, things to bring, coming later, bringing friends, adding or changing the place and sending the link (creator only), the calendar once it is settled, the round it belongs to, not coming after all. Whoever asked calls it off there instead, for everyone or only for themselves. From two hours before, the big button is “I’m leaving now”, then “I’m here”, and the ring shows who has set out. A meetup that is over can only be read.
 
 ## Answer without the app
 

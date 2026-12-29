@@ -8,7 +8,7 @@ Choose until when in half hours, up to midnight, or six hours when it is late. A
 
 ## Visibility and expiry
 
-Only targeted friends can read the availability. They can ask with one tap. Availability expires at `expires_at`. Expired signals are removed from active Home without embarrassment messaging.
+Only targeted friends can read the availability. They can ask with one tap, also everyone who is free right now together. Availability expires at `expires_at`. Expired signals are removed from active Home without embarrassment messaging.
 
 ## Live behavior
 
