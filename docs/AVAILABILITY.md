@@ -4,7 +4,7 @@
 
 ## Publish
 
-Choose until when in half hours, up to midnight, or six hours when it is late. All friends see it unless you pick people. Optionally say what you are up for: one of the activities or your own words. The note stores the activity key (`coffee`), so everyone reads it in their own language.
+Choose until when, up to midnight, or six hours when it is late. All friends see it unless you pick people. Optionally say what you are up for: one of the activities or your own words. The note stores the activity key (`coffee`), so everyone reads it in their own language.
 
 ## Visibility and expiry
 

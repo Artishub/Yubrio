@@ -85,7 +85,7 @@ export function RoundForm({ begun, round, onOnce }: { begun: Begun; round?: Roun
   return <Colored page colors={colors}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.flex, { backgroundColor: colors.page, paddingTop: insets.top }]}>
     <TopBar label={round ? copy.round.change : copy.round.label} onClose={close} />
     <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.flex} contentContainerStyle={styles.content}>
-      {onOnce ? <OnceOrRegular regular onChange={() => onOnce({ activity: own.trim() ? undefined : activity, own, chosen })} /> : null}
+      {onOnce ? <OnceOrRegular regular onChange={() => onOnce({ activity, own, chosen })} /> : null}
       <Sentence>
         <Blank text={filled.what} question={copy.create.what} active={part === 'what'} onPress={() => setPart('what')} />
         <Blank text={filled.when} question={copy.create.when} active={part === 'when'} onPress={() => setPart('when')} />
@@ -100,7 +100,7 @@ export function RoundForm({ begun, round, onOnce }: { begun: Begun; round?: Roun
         <YText kind="label">{copy.round.weekday}</YText>
         <Tiles>{weekdays.map((value) => <Tile key={value} inRow={4} label={weekdayName(value, 'short')} name={weekdayName(value, 'long')} selected={weekday === value} onPress={() => setWeekday(value)} />)}</Tiles>
         {weekday === undefined ? null : <>
-          <TimeDial label={copy.create.time} value={midnight + minutes * minute} min={midnight + 6 * 60 * minute} max={midnight + 23.5 * 60 * minute} onChange={(time) => setMinutes((time - midnight) / minute)} />
+          <TimeDial label={copy.create.time} value={midnight + minutes * minute} min={midnight} wheelFrom={midnight + 6 * 60 * minute} max={midnight + (24 * 60 - 1) * minute} onChange={(time) => setMinutes((time - midnight) / minute)} />
           <Chips>{[1, 2, 4].map((value) => <Chip key={value} label={copy.round.every(value)} selected={weeks === value} onPress={() => setWeeks(value)} />)}</Chips>
           <LengthPicker title={copy.create.lasts(copy.create.hours(hours))} hours={hours} onChange={setHours} />
           <View style={styles.place}><YText>{copy.round.place}</YText><Field accessibilityLabel={copy.round.placeField} value={where} onChangeText={setWhere} maxLength={200} placeholder={copy.round.placeField} /></View>

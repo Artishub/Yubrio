@@ -44,9 +44,9 @@ const de = {
   create: {
     label: 'Neues Treffen', what: 'Was?', when: 'Wann?', who: 'Mit wem?', withWhom: (names: string) => `mit ${names}`, everyoneIn: 'allen Freunden', andMore: (name: string, count: number) => `${name} und ${count} weiteren`,
     now: 'jetzt', today: (clock: string) => `heute um ${clock}`, choice: (count: number) => `${count} Zeiten zur Wahl`,
-    own: 'Oder schreib was Eigenes', everyone: 'Alle',
+    own: 'Oder schreib was Eigenes', change: 'Text anpassen', everyone: 'Alle',
     noFriends: 'Du bekommst gleich einen Link für eure Gruppe. Antworten geht ohne App.',
-    whenHint: 'Tipp ruhig mehrere an, dann stimmt ihr ab.', other: 'Andere Zeit', take: (when: string) => `${when} dazunehmen`, time: 'Uhrzeit',
+    whenHint: 'Tipp ruhig mehrere an, dann stimmt ihr ab.', other: 'Andere Zeit', take: (when: string) => `${when} dazunehmen`, time: 'Uhrzeit', typeTime: 'Uhrzeit eintippen', timeHint: 'Dreh am Ring oder tipp die Zeit ein.', timeWrong: 'Diese Uhrzeit geht hier nicht.',
     ends: (clock: string) => `Geht bis ${clock}`, lasts: (hours: string) => `Dauert ${hours}`, hours: (count: number) => count === 1 ? '1 Stunde' : `${count} Stunden`, shorter: 'Kürzer', longer: 'Länger',
     where: 'Ort oder Link, wenn du magst',
     ask: (names: string) => `${names} fragen`, askEveryone: 'Alle fragen', askCount: (count: number) => `${count} Leute fragen`, create: 'Treffen anlegen',
@@ -231,9 +231,9 @@ const en: typeof de = {
   create: {
     label: 'New plan', what: 'What?', when: 'When?', who: 'With whom?', withWhom: (names) => `with ${names}`, everyoneIn: 'all friends', andMore: (name, count) => `${name} and ${count} more`,
     now: 'now', today: (clock) => `today at ${clock}`, choice: (count) => `${count} times to choose from`,
-    own: 'Or write your own', everyone: 'Everyone',
+    own: 'Or write your own', change: 'Change the words', everyone: 'Everyone',
     noFriends: 'You’ll get a link for your group next. They can answer without the app.',
-    whenHint: 'Tap more than one and everyone can vote.', other: 'Another time', take: (when) => `Add ${when}`, time: 'Time',
+    whenHint: 'Tap more than one and everyone can vote.', other: 'Another time', take: (when) => `Add ${when}`, time: 'Time', typeTime: 'Type a time', timeHint: 'Turn the ring or type a time.', timeWrong: 'That time doesn’t work here.',
     ends: (clock) => `Ends at ${clock}`, lasts: (hours) => `Lasts ${hours}`, hours: (count) => count === 1 ? '1 hour' : `${count} hours`, shorter: 'Shorter', longer: 'Longer',
     where: 'A place or link, if you like',
     ask: (names) => `Ask ${names}`, askEveryone: 'Ask everyone', askCount: (count) => `Ask ${count} people`, create: 'Make the plan',

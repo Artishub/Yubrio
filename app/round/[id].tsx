@@ -12,7 +12,7 @@ import { Sheet } from '@/components/sheet';
 import { BigText, Button, ButtonPair, Chips, Colored, ErrorText, LoadingPage, Panel, Question, Row, TopBar, YText } from '@/components/ui';
 import { copy, locale } from '@/design/copy';
 import { activityColors, maxWidth, openPage, radius, spacing, useColors } from '@/design/tokens';
-import { daysAway, nextHalfHour, weeksLater } from '@/lib/validation/rules';
+import { daysAway, weeksLater } from '@/lib/validation/rules';
 import { useDemo } from '@/stores/demo-store';
 import { Room, Round } from '@/types';
 import { displayName, displayTitle } from '@/utils/names';
@@ -127,7 +127,7 @@ function Move({ round, open, onClose }: { round: Round; open?: Room; onClose: ()
     setBusy(true); setFailed(false);
     try { await moveRound(round.id, time); onClose(); } catch { setFailed(true); setBusy(false); }
   };
-  return <OtherTime title={copy.round.otherTimeTitle} opened={opened} soonest={nextHalfHour(new Date(opened + halfHour))} first={planned} days={days} take={copy.round.move} isOff={(time) => busy || time === planned} onClose={onClose} onTake={(time) => void move(time)}>
+  return <OtherTime title={copy.round.otherTimeTitle} opened={opened} min={opened + halfHour} first={planned} days={days} take={copy.round.move} isOff={(time) => busy || time === planned} onClose={onClose} onTake={(time) => void move(time)}>
     {open ? <YText center>{copy.round.moveHint}</YText> : null}
     <ErrorText>{failed ? copy.failed : ''}</ErrorText>
   </OtherTime>;

@@ -23,7 +23,7 @@ import { roomMessages as demoMessages } from '@/data/demo';
 import { addToCalendar } from '@/lib/calendar';
 import { queryClient } from '@/lib/query/client';
 import { fetchRoomById, fetchRoomMessages, inviteFriendsToRoom, removeRoomGuest, sendRoomMessage } from '@/lib/backend/repositories';
-import { canInviteToRoom, canSetOut, filterInvitableFriendIds, nextHalfHour, openTimes, parseLink } from '@/lib/validation/rules';
+import { canInviteToRoom, canSetOut, filterInvitableFriendIds, nextQuarter, openTimes, parseLink } from '@/lib/validation/rules';
 import { useDemo } from '@/stores/demo-store';
 import { Guest, Message, Person, Progress, Room } from '@/types';
 import { clashText } from '@/utils/clash';
@@ -231,12 +231,12 @@ function Who({ room, others, onOpen }: { room: Room; others: Person[]; onOpen: (
   </>;
 }
 
-/** Soon after now or after the start, whichever is later, or at any half hour until the end. */
+/** Soon after now or after the start, whichever is later, or at any time until the end. */
 function Late({ room, arrival, busy, onChoose }: { room: Room; arrival?: number; busy: boolean; onChoose: (arrivalAt?: number) => void }) {
   const [opened] = useState(Date.now);
   const from = Math.max(opened, room.startsAt);
-  const min = nextHalfHour(new Date(from));
-  const max = Math.floor(room.endAt / 1800000) * 1800000;
+  const min = nextQuarter(new Date(from));
+  const max = room.endAt;
   const [time, setTime] = useState(arrival && arrival >= min && arrival <= max ? arrival : min);
   const [exact, setExact] = useState(false);
   const started = room.startsAt <= opened;

@@ -1,11 +1,11 @@
 import { copy } from '@/design/copy';
-import { nextHalfHour } from '@/lib/validation/rules';
+import { nextQuarter } from '@/lib/validation/rules';
 import { Availability, Circle, Message, Person, Room, Round } from '@/types';
 import { roundName } from '@/utils/rounds';
 
 const now = Date.now();
 const hour = 60 * 60 * 1000;
-const soon = nextHalfHour(new Date(now));
+const soon = nextQuarter(new Date(now));
 
 export const currentUser: Person = { id: 'toni', name: 'Toni', figure: '0813' };
 

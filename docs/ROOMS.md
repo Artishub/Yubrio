@@ -4,7 +4,7 @@ Rooms are temporary, activity-centered social spaces. They expire after their en
 
 ## Creation
 
-One page with a sentence to fill in: what (an activity or own words), when (now, a few times for today and tomorrow, or any half hour of the next week) and with whom (people, with groups as shortcuts, or everyone). Two to six times start a vote. Under “when” is also how long (3 hours by default, max 24h) and one optional field for a place or a link. If saving fails, everything stays filled in. Chat and participant invites are on.
+One page with a sentence to fill in: what (an activity, whose words can be changed, or own words), when (now, a few times for today and tomorrow, or any time of the next week) and with whom (people, with groups as shortcuts, or everyone). Two to six times start a vote. Under “when” is also how long (3 hours by default, max 24h) and one optional field for a place or a link. If saving fails, everything stays filled in. Chat and participant invites are on.
 
 ## Detail
 
@@ -58,7 +58,7 @@ A settled meetup can be put into the calendar of the phone. The app opens the ca
 
 ## Joining later
 
-After saying yes, “I’ll be late” offers half an hour, an hour, or any half hour until the end. Show arrival timing in the participant list; joining remains immediate.
+After saying yes, “I’ll be late” offers half an hour, an hour, or any time until the end. Show arrival timing in the participant list; joining remains immediate.
 
 ## Inviting
 

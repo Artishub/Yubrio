@@ -36,7 +36,7 @@ A green circle around a face means “has time right now”; the same is always 
 - `ui.tsx`: `YText`, `BigText` (a headline that shrinks before a word breaks), `Button`, `ButtonPair`, `Row`, `Panel`, `Chip`, `Field`, `Page` (the two main pages), `Question` (one question per screen), `TopBar`, `Footer`, `Colored`.
 - `moment-card.tsx`: the one big card on Today. `plan-card.tsx`: a meetup in a list.
 - `sheet.tsx`: everything that opens from the bottom. One `Sheet` per screen whose content changes; iOS cannot swap two modals reliably.
-- `time-dial.tsx`: choosing a time in half hours by turning. `people-picker.tsx`: choosing people. `activity-grid.tsx`: choosing what.
+- `time-dial.tsx`: choosing a time in quarter hours by turning, or typing any minute. `people-picker.tsx`: choosing people. `activity-grid.tsx`: choosing what.
 - `room-times.tsx`: offered times with votes. `room-items.tsx`: who brings what. `line-input.tsx`: one line with a send button.
 - `confetti.tsx`: only when a meetup is settled while you look at its page.
 
