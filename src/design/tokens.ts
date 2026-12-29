@@ -9,22 +9,20 @@ const light = {
   main: ink, onMain: '#FFFFFF',
   /** Behind everything quieter than that. */
   quiet: '#F1EDE9', link: ink, redText: '#C6282C', free: '#2FC27F',
-  /** A settled meetup lying on a page. */
-  card: ink,
 };
 export type Colors = typeof light;
 const dark: Colors = {
   page: ink, text: '#FFFFFF', soft: '#BDB3AC', line: '#38302B', field: '#27201C',
-  main: '#FF6A3D', onMain: ink, quiet: '#302823', link: '#FF8A63', redText: '#FF9A9C', free: '#4FD08A', card: '#27201C',
+  main: '#FF6A3D', onMain: ink, quiet: '#302823', link: '#FF8A63', redText: '#FF9A9C', free: '#4FD08A',
 };
 
-/** A page in a color of its own: a question that is still open. The same in light and dark. */
+/** A page or card in full color: the one thing you look at now, or a question that waits for you. The same in light and dark. */
 export function openPage(color: string): Colors {
-  return { page: color, text: ink, soft: 'rgba(23, 18, 15, 0.8)', line: 'rgba(23, 18, 15, 0.18)', field: '#FFFFFF', main: ink, onMain: '#FFFFFF', quiet: 'rgba(23, 18, 15, 0.11)', link: ink, redText: ink, free: ink, card: ink };
+  return { page: color, text: ink, soft: 'rgba(23, 18, 15, 0.8)', line: 'rgba(23, 18, 15, 0.18)', field: '#FFFFFF', main: ink, onMain: '#FFFFFF', quiet: 'rgba(23, 18, 15, 0.11)', link: ink, redText: ink, free: ink };
 }
-/** The same page once it is settled: dark, with the color left in the ring and the button. */
-export function settledPage(color: string, page = ink): Colors {
-  return { ...dark, page, main: color, link: color };
+/** A card in a list that needs nothing from you: only a touch of its color, on a light or dark page. */
+export function softCard(color: string, isDark: boolean): Colors {
+  return isDark ? { ...dark, page: `${color}2B`, main: color } : { ...light, page: `${color}4D`, soft: 'rgba(23, 18, 15, 0.8)' };
 }
 
 /** Everything inside takes these colors instead of the light or dark setting of the phone. */
@@ -36,7 +34,7 @@ export function useColors() {
   return own ?? standard;
 }
 
-export const fixed = { white: '#FFFFFF', ink, placeholder: '#756B65', backdrop: 'rgba(23, 18, 15, 0.55)', shadow: '0px 8px 28px rgba(23, 18, 15, 0.18)' };
+export const fixed = { white: '#FFFFFF', ink, placeholder: '#756B65', backdrop: 'rgba(23, 18, 15, 0.55)', moreFaces: '#302823', shadow: '0px 8px 28px rgba(23, 18, 15, 0.18)' };
 
 export const brand = '#FF6A3D';
 export const freeColor = '#4FD08A';

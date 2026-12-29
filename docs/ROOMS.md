@@ -68,7 +68,7 @@ An invited friend can see that room even when they were not part of its original
 
 ## Room link: answering without the app
 
-The creator can send a link. It opens a small page in the browser (`api/r/[token].ts`) where people answer “in”, “later” or “can’t” with a first name, without an account. It looks like the page in the app: full of color while the question is open, dark once they are in and it takes place. While the time is open, they tick the times that suit instead. Once in, they can also say that they are on the way, take things from the list and put the meetup into their calendar. In a round, the page says how many are still needed and until when.
+The creator can send a link. It opens a small page in the browser (`api/r/[token].ts`) where people answer “in”, “later” or “can’t” with a first name, without an account. It looks like the page in the app, in the color of the activity. While the time is open, they tick the times that suit instead. Once in, they can also say that they are on the way, take things from the list and put the meetup into their calendar. In a round, the page says how many are still needed and until when.
 
 Chats show a picture with the link (`api/_lib/preview.ts`): the question, the day and the ring of who is in at that moment. A chat keeps the picture it loaded first, so it never says “today”.
 

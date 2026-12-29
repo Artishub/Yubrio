@@ -1,7 +1,7 @@
 import { faceColor, toLook } from '@/components/figure';
 import { links } from '@/config/links';
 import { copy } from '@/design/copy';
-import { activityColors, brand, Colors, freeColor, newColor, openPage, settledPage } from '@/design/tokens';
+import { activityColors, brand, Colors, fixed, freeColor, newColor, openPage } from '@/design/tokens';
 import { bestTime, canSetOut, openTimes } from '@/lib/validation/rules';
 import { Availability, Person, Room, Round } from '@/types';
 import { displayName, displayTitle, nameList, wishName } from '@/utils/names';
@@ -86,7 +86,7 @@ function contentAt({ me, people, rooms: allRooms, rounds, availability, folder, 
 
   const next = rooms.find(isSettled);
   if (next) {
-    const colors = settledPage(activityColors[next.activity]);
+    const colors = openPage(activityColors[next.activity]);
     const running = next.startsAt <= now;
     const ring = ringOf(answerSeats(next, people, me, roundOf(next)), colors.quiet);
     return {
@@ -158,7 +158,7 @@ export function currentMeetup({ me, people, rooms, folder, key }: AppState, now:
     content: {
       color, title: displayTitle(room.title), time: clock(running ? room.endAt : room.startsAt), text: [startLabel(room, now), room.placeName].filter(Boolean).join(', '),
       there: seats.filter((seat) => seat.filled).length, all: seats.length, asOf: copy.widget.asOf(clock(now)),
-      faces: fitting(seats.map((seat) => ({ ...toFace(seat.person, folder), label: label(seat), there: seat.filled })), 6, (hidden) => ({ ...more(hidden.length, settledPage(color).quiet), label: '', there: false })),
+      faces: fitting(seats.map((seat) => ({ ...toFace(seat.person, folder), label: label(seat), there: seat.filled })), 6, (hidden) => ({ ...more(hidden.length, fixed.moreFaces), label: '', there: false })),
       buttons: own === 'there' ? [] : [...(own ? [] : [{ label: copy.room.go, url: answerUrl(room, 'on_the_way', key) }]), { label: copy.room.arrive, url: answerUrl(room, 'there', key) }],
     },
   };

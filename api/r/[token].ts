@@ -163,9 +163,9 @@ function roomPage(text: Copy, room: RoomView, url: URL, problem?: Problem) {
   const { clock, weekday, day, title, question, start, end, open, going, missing, seats, color } = describe(text, room);
   const name = room.name ?? '';
   const running = !open && start.getTime() <= Date.now();
-  // A question fills the page with color. Once it takes place and you are in, it is dark.
+  /** It takes place and you are in. */
   const settled = going && !open && !missing && room.people.length > 0;
-  const colors: RingColors = settled ? { page: ink, main: color, text: '#FFFFFF' } : { page: color, main: ink, text: ink };
+  const colors: RingColors = { page: color, main: ink, text: ink };
   const picture = (file: string) => `/${file}.webp`;
 
   const choices = open ? [['in', text.suits], ['no', text.none]] : [['in', text.in], ['later', text.later], ['no', text.no]];
@@ -184,7 +184,7 @@ function roomPage(text: Copy, room: RoomView, url: URL, problem?: Problem) {
   const alert = problem ? `<p class="problem" role="alert">${escape(problem.message)}</p>` : '';
   const lacking = missing ? `<p>${text.missing(missing, day(new Date(room.round!.answerBy!)), clock(new Date(room.round!.answerBy!)))}</p>` : '';
   const head = (label: string, headline: string) => `<p class="label">${escape(label)}</p><h1>${escape(headline)}</h1>`;
-  const show = (body: string) => page(text, problem ? 422 : 200, body, { page: colors.page, main: colors.main, settled }, preview);
+  const show = (body: string) => page(text, problem ? 422 : 200, body, { page: color, settled }, preview);
 
   if (!going) return show(`${room.answer ? head(title, text.done.no(name)) : head(text.asks(room.host), question)}${ring}<div class="lines${open ? ' left' : ''}">${room.answer ? `<p class="strong">${escape(text.told(room.host))}</p><p>${text.stillPossible}</p>` : `<p class="strong">${text.coming(room.people.length)}</p>`}${lacking}</div>${alert}${form}<p class="small">${room.answer ? '' : `${text.hint} `}${text.privacy}</p>`);
 
@@ -212,7 +212,6 @@ const style = `
 @font-face{font-family:Figtree;src:url(/figtree.woff2) format("woff2");font-weight:600;font-display:swap}
 :root{color-scheme:light dark;--page:light-dark(#fff,#17120f);--text:light-dark(#17120f,#fff);--main:light-dark(#17120f,#ff6a3d);--on-main:light-dark(#fff,#17120f);--soft:light-dark(#6a605a,#bdb3ac);--quiet:light-dark(#f1ede9,#302823);--line:light-dark(#eae5e1,#38302b);--field:light-dark(#f6f3f0,#27201c);--field-text:var(--text);--hint:var(--soft)}
 .open{color-scheme:light;--text:#17120f;--main:#17120f;--on-main:#fff;--soft:rgb(23 18 15/.8);--quiet:rgb(23 18 15/.11);--line:rgb(23 18 15/.18);--field:#fff;--hint:#756b65}
-.settled{color-scheme:dark;--text:#fff;--on-main:#17120f;--soft:#bdb3ac;--quiet:#302823;--line:#38302b;--field:#27201c}
 *{box-sizing:border-box;margin:0}body{background:var(--page);color:var(--text);font:600 17px/1.42 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 main{max-width:460px;margin:auto;padding:max(20px,3vh) 24px 40px;display:grid;gap:16px}
 h1,h2,.label,.strong,b,svg,button,.button,legend,summary{font-family:Gabarito,Figtree,system-ui,sans-serif;font-weight:800}
@@ -234,11 +233,11 @@ summary{min-height:52px;display:flex;align-items:center;justify-content:center;g
 @media (prefers-reduced-motion:no-preference){.settled .own{stroke-dasharray:1;animation:close .65s .25s cubic-bezier(.2,.7,.3,1) backwards}@keyframes close{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}
 `;
 
-function page(text: Copy, status: number, body: string, look?: { page: string; main: string; settled: boolean }, preview?: { title: string; description: string; picture: string }) {
+function page(text: Copy, status: number, body: string, look?: { page: string; settled: boolean }, preview?: { title: string; description: string; picture: string }) {
   const title = escape(preview?.title ?? 'Yubrio');
   const social = preview ? `<meta property="og:title" content="${title}"><meta property="og:description" content="${escape(preview.description)}"><meta property="og:site_name" content="Yubrio"><meta property="og:image" content="${escape(preview.picture)}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : '';
   return new Response(`<!DOCTYPE html>
-<html lang="${text.locale.slice(0, 2)}"${look ? ` class="${look.settled ? 'settled' : 'open'}" style="--page:${look.page}${look.settled ? `;--main:${look.main}` : ''}"` : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${text.locale.slice(0, 2)}"${look ? ` class="open${look.settled ? ' settled' : ''}" style="--page:${look.page}"` : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title>${social}<meta name="robots" content="noindex">${look ? `<meta name="theme-color" content="${look.page}">` : ''}
 <style>${style}</style></head><body><main>${body}</main></body></html>`, {
     status,

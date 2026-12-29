@@ -38,7 +38,7 @@ const de = {
     ask: (name: string) => `${name} fragen`,
     emptyTitle: 'Wen holst du dazu?', emptyText: 'Lade Freunde ein, oder schick nur einen Link.', inviteFriends: 'Freunde einladen', planWithLink: 'Treffen mit Link anlegen',
     quietTitle: 'Noch nichts vor?', quietText: 'Frag jemanden, oder zeig, dass du Zeit hast.', askSomeone: 'Jemanden fragen',
-    decline: 'Diesmal nicht', declined: 'Ohne dich', question: (when: string) => `Frage kommt ${when}`,
+    decline: 'Diesmal nicht', declined: 'Ohne dich', stillToday: 'Noch heute', later: 'Später', question: (when: string) => `Frage kommt ${when}`,
   },
   create: {
     label: 'Neues Treffen', what: 'Was?', when: 'Wann?', who: 'Mit wem?', withWhom: (names: string) => `mit ${names}`, everyoneIn: 'allen Freunden', andMore: (name: string, count: number) => `${name} und ${count} weiteren`,
@@ -223,7 +223,7 @@ const en: typeof de = {
     ask: (name) => `Ask ${name}`,
     emptyTitle: 'Who are you bringing?', emptyText: 'Invite friends, or just send a link.', inviteFriends: 'Invite friends', planWithLink: 'Make a plan with a link',
     quietTitle: 'Nothing on yet?', quietText: 'Ask someone, or show that you’re free.', askSomeone: 'Ask someone',
-    decline: 'Not this time', declined: 'Without you', question: (when) => `Everyone gets asked ${when}`,
+    decline: 'Not this time', declined: 'Without you', stillToday: 'Later today', later: 'Later on', question: (when) => `Everyone gets asked ${when}`,
   },
   create: {
     label: 'New plan', what: 'What?', when: 'When?', who: 'With whom?', withWhom: (names) => `with ${names}`, everyoneIn: 'all friends', andMore: (name, count) => `${name} and ${count} more`,

@@ -18,7 +18,7 @@ import { Sheet } from '@/components/sheet';
 import { TimeDial } from '@/components/time-dial';
 import { BigText, Button, ButtonPair, Colored, ErrorText, Field, Footer, LoadingPage, Panel, Question, Row, tap, TopBar, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
-import { activityColors, maxWidth, openPage, radius, settledPage, spacing, useColors } from '@/design/tokens';
+import { activityColors, maxWidth, openPage, radius, spacing, useColors } from '@/design/tokens';
 import { roomMessages as demoMessages } from '@/data/demo';
 import { addToCalendar } from '@/lib/calendar';
 import { queryClient } from '@/lib/query/client';
@@ -46,7 +46,7 @@ export default function RoomScreen() {
 
 type Panels = { name: 'who' | 'chat' | 'late' | 'items' | 'time' | 'bring' | 'link' | 'leave' | 'place' } | { name: 'person'; person: Person; message?: Message };
 
-/** A question in full color. Once you are in and not alone, the page turns dark and only the ring keeps the color. */
+/** In the color of its activity from the first question to the end. Only a meetup that is off loses it. */
 function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 'joined' | 'sent'; chatOpen: boolean; onClose: () => void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -138,7 +138,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
     : onlyLink ? <Button label={busy ? copy.busy : copy.room.link} disabled={busy} onPress={shareLink} />
     : going && names.length ? progress ? <>{progress === 'there' ? null : <Button label={busy ? copy.busy : copy.room.arrive} disabled={busy} onPress={() => void run(() => setProgress(room.id, 'there'))} />}<Button kind="plain" label={progress === 'there' ? copy.room.notThere : copy.room.notGone} disabled={busy} onPress={() => void run(() => setProgress(room.id, progress === 'there' ? 'on_the_way' : null))} /></> : <Button label={busy ? copy.busy : copy.room.go} disabled={busy} onPress={() => void run(() => setProgress(room.id, 'on_the_way'), () => setMoment(undefined))} />
     : null;
-  const colors = off ? { ...standard, main: color } : settled ? settledPage(color) : openPage(color);
+  const colors = off ? { ...standard, main: color } : openPage(color);
   const whoOrNext = off && round ? copy.round.nextTime(`${day(round.nextAt, now)} ${clock(round.nextAt)}`) : off ? mine ? copy.room.youCalledOff : copy.room.calledOff(creator) : whoIsIn;
   const who = <YText kind="strong" center selectable={Boolean(notice)} accessibilityLiveRegion="polite" color={notice ? colors.link : undefined}>{notice || whoOrNext}</YText>;
   return <Colored page colors={colors}><View style={[styles.flex, { backgroundColor: colors.page, paddingTop: insets.top }]}>

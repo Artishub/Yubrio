@@ -11,8 +11,8 @@ Values live in `src/design/tokens.ts`, texts in `src/design/copy.ts` (German and
 ## Color
 
 - Every activity has a color (`activityColors`). Free time is green (`freeColor`), a new meetup starts yellow (`newColor`), the brand is orange.
-- `openPage(color)`: a question that is still open. The color fills the page or card, everything on it is ink or white.
-- `settledPage(color)`: you are in and not alone, or it is over. Dark, with the color in the ring, the small title and the button.
+- `openPage(color)`: a page or card in full color, everything on it is ink or white. The big card on Today, the page of a meetup from the question to the end, and a meetup in a list while it waits for your answer.
+- `softCard(color, isDark)`: everything else in a list. Only a touch of the color, light or dark like the device.
 - `Colored` gives a page or card its own colors; everything inside reads them with `useColors()`. A `Sheet` always goes back to the standard colors.
 
 ## The ring

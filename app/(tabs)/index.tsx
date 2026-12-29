@@ -10,8 +10,8 @@ import { PlanCard, RoundCard } from '@/components/plan-card';
 import { Ring, RingTime } from '@/components/ring';
 import { Button, ButtonPair, Chips, ErrorText, Loading, Page, Panel, refreshing, tap, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
-import { activityColors, brand, fixed, freeColor, newColor, openPage, settledPage, spacing, useColors } from '@/design/tokens';
-import { bestTime, canSetOut, openTimes } from '@/lib/validation/rules';
+import { activityColors, brand, fixed, freeColor, newColor, openPage, spacing, useColors } from '@/design/tokens';
+import { bestTime, canSetOut, daysAway, openTimes } from '@/lib/validation/rules';
 import { useDemo } from '@/stores/demo-store';
 import { Person, Room } from '@/types';
 import { displayName, displayTitle, nameList, wishName } from '@/utils/names';
@@ -79,12 +79,11 @@ export default function HomeScreen() {
     const match = waiting.find((item) => mine?.note && item.note === mine.note);
     const next = on.find(isSettled);
     if (next && !match) {
-      const color = activityColors[next.activity];
       const running = next.startsAt <= now;
       const going = canSetOut(next, now);
       const left = countdown(next.startsAt, now);
       const seats = going ? arrivalSeats(next, people, me) : seatsOf(next);
-      return { room: next, card: <MomentCard key={next.id} colors={settledPage(color, colors.card)} label={displayTitle(next.title)} title={running ? copy.room.running : copy.room.isSet(day(next.startsAt, now))} text={`${running ? '' : `${left[0].toUpperCase()}${left.slice(1)}. `}${copy.home.count(seatsOf(next).filter((seat) => seat.filled).length)}.`} onOpen={() => open(next)}
+      return { room: next, card: <MomentCard key={next.id} colors={openPage(activityColors[next.activity])} label={displayTitle(next.title)} title={running ? copy.room.running : copy.room.isSet(day(next.startsAt, now))} text={`${running ? '' : `${left[0].toUpperCase()}${left.slice(1)}. `}${copy.home.count(seatsOf(next).filter((seat) => seat.filled).length)}.`} onOpen={() => open(next)}
         picture={(size) => <Ring seats={seats} size={size}><RingTime size={size} time={clock(running ? next.endAt : next.startsAt)} above={running ? copy.time.runningUntil : undefined} /></Ring>}>
         {going && next.progressByPerson[me.id] !== 'there' ? <Button label={next.progressByPerson[me.id] ? copy.room.arrive : copy.room.go} onPress={() => open(next)} /> : next.chatEnabled ? <Button label={copy.home.write} onPress={() => open(next, { chat: '1' })} /> : null}
       </MomentCard> };
@@ -108,7 +107,12 @@ export default function HomeScreen() {
     return { card: on.length > declined.length || later.length ? null : <MomentCard colors={openPage(newColor)} title={copy.home.quietTitle} text={copy.home.quietText} picture={(size) => <Ring seats={emptySeats(me)} size={size}><Icon name="plus" size={34} color={fixed.ink} /></Ring>}><Button label={copy.home.askSomeone} onPress={() => router.push('/new')} /></MomentCard> };
   };
   const { room: shown, card } = moment();
-  const list = rooms.filter((room) => room !== shown && !declined.includes(room) && (room.joined || !room.calledOff));
+  /** Everything else by day, rounds that have not asked yet among the meetups. */
+  const list = [
+    ...rooms.filter((room) => room !== shown && !declined.includes(room) && (room.joined || !room.calledOff)).map((room) => ({ at: room.startsAt, card: <PlanCard key={room.id} room={room} /> })),
+    ...later.map((round) => ({ at: round.nextAt, card: <RoundCard key={round.id} round={round} /> })),
+  ].sort((one, other) => one.at - other.at);
+  const days = [copy.home.stillToday, copy.time.tomorrow, copy.home.later].map((title, index) => ({ title, cards: list.filter(({ at }) => Math.min(2, Math.max(0, daysAway(new Date(at), new Date(now)))) === index).map((item) => item.card) })).filter(({ cards }) => cards.length);
 
   return <><Page title={copy.tabs.home} action={<Pressable accessibilityRole="button" accessibilityLabel={copy.tabs.you} onPress={() => { tap(); router.push('/you'); }} style={styles.me}><Face person={me} size={46} /></Pressable>} refresh={remoteActive ? refreshing(pulled, () => void refresh(), colors.text) : undefined}>
     {remoteLoading ? <Loading /> : remoteError ? <Panel style={styles.offline}><YText center>{copy.home.offline}</YText><Button label={copy.again} onPress={() => void retryHome()} /></Panel> : <>
@@ -116,8 +120,9 @@ export default function HomeScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel={mine ? `${copy.home.iAmFree} ${copy.time.until(clock(mine.expiresAt))}` : copy.home.iAmFree} onPress={() => { tap(); router.push('/free'); }} style={[styles.person, styles.own]}>{mine ? <Face person={me} size={70} free /> : <View style={[styles.add, { backgroundColor: freeColor }]}><Icon name="plus" size={28} color={fixed.ink} /></View>}<YText kind="heading" center numberOfLines={1} style={styles.name}>{mine ? copy.you : copy.home.iAmFree}</YText>{mine ? <YText kind="small" center>{copy.time.until(clock(mine.expiresAt))}</YText> : null}</Pressable>
         {free.map((item) => { const name = displayName(item.person.name); const until = copy.time.until(clock(item.expiresAt)); return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${name}, ${copy.friends.free} ${until}`} onPress={() => { tap(); setOpenPerson(item.person); }} style={styles.person}><Face person={item.person} size={70} free /><YText kind="heading" center numberOfLines={1} style={styles.name}>{name}</YText><YText kind="small" center>{until}</YText></Pressable>; })}
       </Chips> : null}
-      <View style={styles.cards}>{card}<ErrorText>{failed ? copy.failed : ''}</ErrorText>{list.map((room) => <PlanCard key={room.id} room={room} />)}{later.map((round) => <RoundCard key={round.id} round={round} />)}</View>
-      {declined.length ? <View style={styles.cards}><YText kind="strong" style={styles.heading}>{copy.home.declined}</YText>{declined.map((room) => <PlanCard key={room.id} room={room} />)}</View> : null}
+      <View style={styles.cards}>{card}<ErrorText>{failed ? copy.failed : ''}</ErrorText></View>
+      {days.map(({ title, cards }) => <View key={title} style={styles.cards}><YText kind="label" style={styles.heading}>{title}</YText>{cards}</View>)}
+      {declined.length ? <View style={styles.cards}><YText kind="label" style={styles.heading}>{copy.home.declined}</YText>{declined.map((room) => <PlanCard key={room.id} room={room} />)}</View> : null}
     </>}
   </Page>
   {inviting ? <InviteSheet onClose={() => setInviting(false)} /> : null}
