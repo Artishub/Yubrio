@@ -28,7 +28,7 @@ export default function RoundScreen() {
   const { rounds, rooms, now, remoteLoading } = useDemo();
   const round = rounds.find((item) => item.id === id);
   const back = () => router.canGoBack() ? router.back() : router.replace('/');
-  if (round) return <RoundPage key={round.id} round={round} open={rooms.find((room) => room.round?.id === id && !room.round.calledOff && room.endAt > now)} started={started === '1'} onClose={back} />;
+  if (round) return <RoundPage key={round.id} round={round} open={rooms.find((room) => room.round?.id === id && !room.calledOff && room.endAt > now)} started={started === '1'} onClose={back} />;
   if (remoteLoading) return <LoadingPage />;
   return <Question title={copy.round.goneTitle} hint={copy.round.goneText} onClose={back} footer={<Button label={copy.room.toHome} onPress={() => router.replace('/')} />} />;
 }

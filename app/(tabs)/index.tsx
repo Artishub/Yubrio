@@ -16,7 +16,7 @@ import { useDemo } from '@/stores/demo-store';
 import { Person, Room } from '@/types';
 import { displayName, displayTitle, nameList, wishName } from '@/utils/names';
 import { roundNews, roundQuestion } from '@/utils/rounds';
-import { answerSeats, arrivalSeats, emptySeats, isSettled, silentPeople } from '@/utils/seats';
+import { answerSeats, arrivalSeats, comingSoFar, creatorName, emptySeats, isSettled, silentPeople } from '@/utils/seats';
 import { clock, countdown, day } from '@/utils/when';
 
 export default function HomeScreen() {
@@ -40,7 +40,7 @@ export default function HomeScreen() {
   const free = availability.flatMap((item) => { const person = people.find((entry) => entry.id === item.personId); return person ? [{ ...item, person }] : []; });
   const roundOf = (room: Room) => rounds.find((round) => round.id === room.round?.id);
   const seatsOf = (room: Room) => answerSeats(room, people, me, roundOf(room));
-  const on = rooms.filter((room) => !room.round?.calledOff);
+  const on = rooms.filter((room) => !room.calledOff);
   const declined = on.filter((room) => !room.joined && room.declined.includes(me.id));
   const later = rounds.filter((round) => !on.some((room) => room.round?.id === round.id));
 
@@ -52,12 +52,12 @@ export default function HomeScreen() {
     if (question) {
       const seats = seatsOf(question);
       const round = roundOf(question);
-      const creator = displayName(seats.find((seat) => seat.person.id === question.creatorId)?.person.name ?? '');
+      const creator = creatorName(question, people);
       const voting = question.times.length > 0;
       const others = seats.filter((seat) => seat.filled).length;
       const running = question.startsAt <= now;
       return { room: question, card: <MomentCard key={question.id} colors={openPage(activityColors[question.activity])} label={round ? displayTitle(question.title) : copy.home.asks(creator)} title={round ? roundQuestion(question, round, now) : `${plain(question)}?`} onOpen={() => open(question)}
-        text={voting ? copy.home.whenOpen : question.round ? `${roundNews(question, now)}.` : `${running ? copy.time.running(clock(question.endAt)) : day(question.startsAt, now)}. ${others > 1 ? copy.home.count(others) : copy.home.creatorIn(creator)}.`}
+        text={voting ? copy.home.whenOpen : question.round ? `${roundNews(question, now)}.` : `${running ? copy.time.running(clock(question.endAt)) : day(question.startsAt, now)}. ${comingSoFar(question, people, others)}.`}
         picture={(size) => voting ? <ActivityIcon activity={question.activity} size={size * 0.8} /> : <Ring seats={seats} size={size}><RingTime size={size} time={clock(question.startsAt)} /></Ring>}>
         <ButtonPair>{[voting ? <Button key="times" label={copy.home.seeTimes} onPress={() => open(question)} /> : <Button key="in" label={busy ? copy.busy : copy.home.join} disabled={busy} onPress={() => void join(question)} />, <Button key="not" kind="quiet" label={copy.home.decline} disabled={busy} onPress={() => void answer(() => declineRoom(question.id))} />]}</ButtonPair>
       </MomentCard> };
@@ -108,7 +108,7 @@ export default function HomeScreen() {
     return { card: on.length > declined.length || later.length ? null : <MomentCard colors={openPage(newColor)} title={copy.home.quietTitle} text={copy.home.quietText} picture={(size) => <Ring seats={emptySeats(me)} size={size}><Icon name="plus" size={34} color={fixed.ink} /></Ring>}><Button label={copy.home.askSomeone} onPress={() => router.push('/new')} /></MomentCard> };
   };
   const { room: shown, card } = moment();
-  const list = rooms.filter((room) => room !== shown && !declined.includes(room) && (room.joined || !room.round?.calledOff));
+  const list = rooms.filter((room) => room !== shown && !declined.includes(room) && (room.joined || !room.calledOff));
 
   return <><Page title={copy.tabs.home} action={<Pressable accessibilityRole="button" accessibilityLabel={copy.tabs.you} onPress={() => { tap(); router.push('/you'); }} style={styles.me}><Face person={me} size={46} /></Pressable>} refresh={remoteActive ? refreshing(pulled, () => void refresh(), colors.text) : undefined}>
     {remoteLoading ? <Loading /> : remoteError ? <Panel style={styles.offline}><YText center>{copy.home.offline}</YText><Button label={copy.again} onPress={() => void retryHome()} /></Panel> : <>

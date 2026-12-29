@@ -17,13 +17,15 @@ export type Room = {
   asked: string[];
   /** People who said no, as far as this person may know. */
   declined: string[];
+  /** It does not take place. */
+  calledOff: boolean;
   /** Only when it belongs to a round. */
   round?: RoundMeetup;
   locationMode: 'in_person' | 'online' | 'undecided'; placeName?: string; onlineDetails?: string;
   chatEnabled: boolean; participantsCanInvite: boolean;
 };
 /** It takes place from `minimum` people on. Once `answerBy` is empty, that is decided. `hostId` picks the place this time. */
-export type RoundMeetup = { id: string; minimum: number; answerBy?: number; calledOff: boolean; hostId?: string };
+export type RoundMeetup = { id: string; minimum: number; answerBy?: number; hostId?: string };
 /** The same people on the same day, again and again. The database asks everyone two days before. */
 export type Round = {
   id: string; activity: ActivityType; title: string; creatorId: string;

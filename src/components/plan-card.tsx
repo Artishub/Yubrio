@@ -8,8 +8,8 @@ import { copy } from '@/design/copy';
 import { activityColors, openPage, radius, spacing } from '@/design/tokens';
 import { useDemo } from '@/stores/demo-store';
 import { Room, Round } from '@/types';
-import { displayName, displayTitle } from '@/utils/names';
-import { answerSeats } from '@/utils/seats';
+import { displayTitle } from '@/utils/names';
+import { answerSeats, creatorName } from '@/utils/seats';
 import { askedOn, roundQuestion } from '@/utils/rounds';
 import { clock, day, onDay, startLabel } from '@/utils/when';
 
@@ -21,9 +21,8 @@ export function PlanCard({ room }: { room: Room }) {
   const seats = answerSeats(room, people, me, round);
   const filled = seats.filter((seat) => seat.filled).length;
   const title = displayTitle(room.title);
-  const time = room.round?.calledOff ? copy.round.off : round && !room.joined && !room.declined.includes(me.id) ? roundQuestion(room, round, now) : room.times.length ? copy.time.open : startLabel(room, now);
-  const creator = seats.find((seat) => seat.person.id === room.creatorId)?.person.name ?? '';
-  const when = room.joined || room.round ? time : copy.home.asksWhen(displayName(creator), time);
+  const time = room.calledOff ? room.round ? copy.round.off : copy.room.off : round && !room.joined && !room.declined.includes(me.id) ? roundQuestion(room, round, now) : room.times.length ? copy.time.open : startLabel(room, now);
+  const when = room.joined || room.round || room.calledOff || room.creatorId === me.id ? time : copy.home.asksWhen(creatorName(room, people), time);
   const color = activityColors[room.activity];
   return <Colored colors={openPage(color)}><Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${when}. ${copy.home.count(filled)}`} onPress={() => { tap(); router.push({ pathname: '/room/[id]', params: { id: room.id } }); }} style={({ pressed }) => [styles.card, { backgroundColor: color }, pressed && styles.pressed]}>
     <ActivityIcon activity={room.activity} size={54} />

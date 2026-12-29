@@ -1,5 +1,7 @@
+import { copy } from '@/design/copy';
 import { roundState } from '@/lib/validation/rules';
 import { Person, Room, Round } from '@/types';
+import { displayName } from '@/utils/names';
 
 /** A place in the ring. `filled` closes the ring there, `faded` shows someone who has not answered or set out yet. */
 export type Seat = { person: Person; filled: boolean; faded: boolean };
@@ -13,6 +15,16 @@ export function otherMembers(room: Room, friends: Person[], me: Person) {
   return room.people.flatMap((id) => id !== me.id && known.has(id) ? [known.get(id)!] : []);
 }
 
+/** Whoever asked, also when they are not in themselves. */
+export function creatorName(room: Room, friends: Person[]) {
+  return displayName([...friends, ...(room.participantDetails ?? [])].find((person) => person.id === room.creatorId)?.name ?? '');
+}
+
+/** Who is in so far, for someone who has not answered. */
+export function comingSoFar(room: Room, friends: Person[], count: number) {
+  return !count ? copy.room.nobody : count === 1 && room.people.includes(room.creatorId ?? '') ? copy.home.creatorIn(creatorName(room, friends)) : copy.home.count(count);
+}
+
 /** Without the link guests who cannot come. */
 export function comingGuests(room: Room) {
   return room.guests.filter((guest) => guest.answer !== 'no');
@@ -21,7 +33,7 @@ export function comingGuests(room: Room) {
 /** The time is set, you are in, and you are not alone. A round also needs enough people. */
 export function isSettled(room: Room) {
   const coming = room.people.length + comingGuests(room).length;
-  return room.joined && !room.times.length && (room.round ? roundState(room.round, coming) === 'on' : coming > 1);
+  return room.joined && !room.calledOff && !room.times.length && (room.round ? roundState({ ...room.round, calledOff: false }, coming) === 'on' : coming > 1);
 }
 
 /** Who was asked and has not answered. In a round everyone sees that, otherwise only whoever asked. */

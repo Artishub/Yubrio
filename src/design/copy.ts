@@ -152,6 +152,9 @@ const de = {
     linkOffQuestion: 'Link für alle abschalten? Er geht danach nie wieder.', linkOffConfirm: 'Abschalten', linkIsOff: 'Der Link ist aus. Wer schon geantwortet hat, bleibt dabei.',
     linkMessage: 'Bist du dabei? Antworten geht hier, ohne App:',
     calendar: 'In den Kalender', calendarFailed: 'Der Kalender ließ sich nicht öffnen.', declined: 'Du hast abgesagt. Du kannst es dir noch anders überlegen.', cannot: 'Kann diesmal nicht',
+    off: 'Fällt aus', offTitle: 'Das fällt aus.', calledOff: (name: string) => `${name} hat abgesagt`, youCalledOff: 'Du hast abgesagt',
+    callOff: 'Absagen', callOffTitle: 'Für wen sagst du ab?', callOffText: 'Die anderen bekommen eine Mitteilung.', callOffAll: 'Für alle absagen', onlyMe: 'Nur ich komme nicht',
+    callOffGuests: (names: string, plural: boolean) => `${names} ${plural ? 'haben' : 'hat'} über den Link zugesagt und ${plural ? 'bekommen' : 'bekommt'} keine. Sag am besten kurz Bescheid.`,
     leave: 'Doch nicht dabei', leaveQuestion: 'Doch nicht dabei? Du kannst jederzeit wieder zusagen.',
   },
   profile: {
@@ -333,6 +336,9 @@ const en: typeof de = {
     linkOffQuestion: 'Turn the link off for everyone? It will never work again.', linkOffConfirm: 'Turn off', linkIsOff: 'The link is off. Everyone who already answered stays in.',
     linkMessage: 'Are you in? Answer here, no app needed:',
     calendar: 'Add to calendar', calendarFailed: 'The calendar didn’t open.', declined: 'You said no. You can still change your mind.', cannot: 'Can’t make it this time',
+    off: 'Called off', offTitle: 'It’s off.', calledOff: (name) => `${name} called it off`, youCalledOff: 'You called it off',
+    callOff: 'Call it off', callOffTitle: 'Who is it off for?', callOffText: 'The others get a notification.', callOffAll: 'Call it off for everyone', onlyMe: 'Just I can’t make it',
+    callOffGuests: (names, plural) => `${names} answered through the link and ${plural ? 'don’t' : 'doesn’t'} get one. Best to tell them directly.`,
     leave: 'Not coming after all', leaveQuestion: 'Not coming after all? You can say yes again anytime.',
   },
   profile: {

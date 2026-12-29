@@ -6,7 +6,7 @@ import { bestTime, canSetOut, openTimes } from '@/lib/validation/rules';
 import { Availability, Person, Room, Round } from '@/types';
 import { displayName, displayTitle, nameList, wishName } from '@/utils/names';
 import { roundNews, roundQuestion } from '@/utils/rounds';
-import { answerSeats, arrivalSeats, emptySeats, isSettled, Seat } from '@/utils/seats';
+import { answerSeats, arrivalSeats, comingSoFar, creatorName, emptySeats, isSettled, Seat } from '@/utils/seats';
 import { clock, day, startLabel } from '@/utils/when';
 
 export type AppState = {
@@ -57,7 +57,7 @@ const more = (count: number, color: string): WidgetFace => ({ color, letter: `+$
 
 /** The same order as on Today: a question, the next meetup, who has time, an own meetup that still waits. */
 function contentAt({ me, people, rooms: allRooms, rounds, availability, folder, key }: AppState, now: number): WidgetContent {
-  const rooms = allRooms.filter((room) => room.endAt > now && !room.round?.calledOff);
+  const rooms = allRooms.filter((room) => room.endAt > now && !room.calledOff);
   const roundOf = (room: Room) => rounds.find((round) => round.id === room.round?.id);
   const plain = (room: Room) => displayTitle(room.title).replace(/[?!.…\s]+$/, '');
   const ringOf = (seats: Seat[], quiet: string) => ({
@@ -70,14 +70,14 @@ function contentAt({ me, people, rooms: allRooms, rounds, availability, folder, 
     const round = roundOf(question);
     const seats = answerSeats(question, people, me, round);
     const others = seats.filter((seat) => seat.filled).length;
-    const creator = displayName(seats.find((seat) => seat.person.id === question.creatorId)?.person.name ?? '');
+    const creator = creatorName(question, people);
     const voting = question.times.length > 0;
     const colors = openPage(activityColors[question.activity]);
     const start = startLabel(question, now);
     return {
       colors, ...ringOf(seats, colors.quiet), time: voting ? copy.time.open : clock(question.startsAt),
       title: round ? roundQuestion(question, round, now) : `${plain(question)}?`,
-      text: voting ? `${copy.home.asks(creator)}. ${copy.home.whenOpen}` : round ? `${roundNews(question, now)}.` : `${question.startsAt <= now ? copy.time.running(clock(question.endAt)) : day(question.startsAt, now)}. ${others > 1 ? copy.home.count(others) : copy.home.creatorIn(creator)}.`,
+      text: voting ? `${copy.home.asks(creator)}. ${copy.home.whenOpen}` : round ? `${roundNews(question, now)}.` : `${question.startsAt <= now ? copy.time.running(clock(question.endAt)) : day(question.startsAt, now)}. ${comingSoFar(question, people, others)}.`,
       short: voting ? copy.home.asks(creator) : round || question.startsAt <= now ? start : copy.home.asksWhen(creator, start),
       url: roomUrl(question),
       buttons: voting ? [{ label: copy.home.seeTimes, url: roomUrl(question) }] : [{ label: copy.home.join, url: answerUrl(question, 'in', key) }, { label: copy.widget.no, url: answerUrl(question, 'out', key) }],
@@ -142,7 +142,7 @@ export function widgetTimeline(state: AppState, now: number) {
 
 /** Shortly before and during a meetup: who is there and who is on the way. */
 export function currentMeetup({ me, people, rooms, folder, key }: AppState, now: number): { room: Room; url: string; content: MeetupContent } | undefined {
-  const room = rooms.find((item) => isSettled(item) && !item.round?.calledOff && canSetOut(item, now));
+  const room = rooms.find((item) => isSettled(item) && canSetOut(item, now));
   if (!room) return undefined;
   const color = activityColors[room.activity];
   const seats = arrivalSeats(room, people, me);

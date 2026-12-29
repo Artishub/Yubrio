@@ -7,7 +7,7 @@ import { activityColors, ActivityType } from '@/design/tokens';
 import { profileNameSchema } from '@/lib/validation/profile';
 
 const personColumns = 'id, display_name, figure';
-const roomColumns = `*, room_members(profile_id, arrival_at, progress, profiles(${personColumns})), room_guests(id, name, answer, progress), room_times(starts_at, room_time_votes(profile_id, guest_id)), room_items(id, name, profile_id, guest_id, created_at), room_audiences(profile_id), room_invites(invitee_id), room_declines(profile_id), round_meetups(round_id, minimum, host_id, answer_by, called_off)`;
+const roomColumns = `*, room_members(profile_id, arrival_at, progress, profiles(${personColumns})), room_guests(id, name, answer, progress), room_times(starts_at, room_time_votes(profile_id, guest_id)), room_items(id, name, profile_id, guest_id, created_at), room_audiences(profile_id), room_invites(invitee_id), room_declines(profile_id), round_meetups(round_id, minimum, host_id, answer_by)`;
 const roundColumns = `*, round_members(profile_id, joined, last_turn, created_at, profiles(${personColumns})), round_meetups(starts_at, coming, called_off)`;
 
 function toPerson(row: any): Person {
@@ -42,7 +42,8 @@ function toRoom(row: any, viewerId?: string): Room {
     items: [...(row.room_items ?? [])].sort((a: any, b: any) => a.created_at.localeCompare(b.created_at)).map((item: any) => ({ id: item.id, name: item.name, by: item.profile_id ?? item.guest_id ?? undefined })),
     asked: [...new Set(asked)].filter((id) => id && !people.includes(id) && !declined.includes(id)),
     declined,
-    round: round ? { id: round.round_id, minimum: round.minimum, hostId: round.host_id ?? undefined, answerBy: round.answer_by ? new Date(round.answer_by).getTime() : undefined, calledOff: round.called_off } : undefined,
+    calledOff: row.called_off,
+    round: round ? { id: round.round_id, minimum: round.minimum, hostId: round.host_id ?? undefined, answerBy: round.answer_by ? new Date(round.answer_by).getTime() : undefined } : undefined,
     locationMode: row.location_mode,
     placeName: row.place_name ?? undefined,
     onlineDetails: row.online_details ?? undefined,
@@ -229,6 +230,13 @@ export async function joinRoom(roomId: string, arrivalAt?: Date) {
 /** Says no, also after a yes. */
 export async function declineRoom(roomId: string) {
   const { error } = await database.rpc('decline_room', { p_room_id: roomId });
+  if (error) throw error;
+  sendNotifications();
+}
+
+/** For everyone, not only for yourself. */
+export async function callOffRoom(roomId: string) {
+  const { error } = await database.rpc('call_off_room', { p_room_id: roomId });
   if (error) throw error;
   sendNotifications();
 }

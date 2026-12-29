@@ -28,7 +28,7 @@ import { useDemo } from '@/stores/demo-store';
 import { Guest, Message, Person, Progress, Room } from '@/types';
 import { displayName, displayTitle, nameList } from '@/utils/names';
 import { askedOn, rhythm, roundNews, roundQuestion } from '@/utils/rounds';
-import { answerSeats, arrivalSeats, comingGuests, isSettled, otherMembers, silentPeople } from '@/utils/seats';
+import { answerSeats, arrivalSeats, comingGuests, creatorName, isSettled, otherMembers, silentPeople } from '@/utils/seats';
 import { clock, countdown, day, onDay, rangeLabel } from '@/utils/when';
 
 export default function RoomScreen() {
@@ -52,7 +52,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const standard = useColors();
-  const { me, people, rounds, now, remoteActive, joinRoom, declineRoom, voteTimes, pickTime, setProgress, addItem } = useDemo();
+  const { me, people, rounds, now, remoteActive, joinRoom, declineRoom, callOffRoom, voteTimes, pickTime, setProgress, addItem } = useDemo();
   const canChat = room.chatEnabled && (room.joined || (room.endAt <= now && remoteActive));
   const [panel, setPanel] = useState<Panels | null>(chatOpen && canChat ? { name: 'chat' } : null);
   /** What just happened, for the falling confetti and the one question about notifications. */
@@ -64,7 +64,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
   const over = room.endAt <= now;
   const mine = room.creatorId === me.id;
   const round = rounds.find((item) => item.id === room.round?.id);
-  const off = Boolean(room.round?.calledOff);
+  const off = room.calledOff;
   const declined = !room.joined && room.declined.includes(me.id);
   const others = otherMembers(room, people, me);
   const coming = comingGuests(room);
@@ -105,7 +105,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
   const open = (next: Panels | null) => { setFailed(false); setNotice(''); setPanel(next); };
   const close = () => open(null);
   const come = (arrivalAt?: number) => void run(() => joinRoom(room.id, arrivalAt), close);
-  const creator = displayName([...people, ...others].find((person) => person.id === room.creatorId)?.name ?? '');
+  const creator = creatorName(room, people);
   const answer = () => voting
     ? void run(() => voteTimes(room.id, chosen), () => { setTapped(null); setNotice(room.joined ? copy.room.voted : copy.room.votedText(creator)); if (!room.joined) setMoment('joined'); })
     : void run(() => joinRoom(room.id), () => setMoment('joined'));
@@ -124,7 +124,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
   const color = activityColors[room.activity];
   const title = displayTitle(room.title);
   const plain = title.replace(/[?!.…\s]+$/, '');
-  const hero = off ? copy.round.offTitle : over ? copy.room.over : round && !settled ? roundQuestion(room, round, now) : !room.joined ? `${plain}?` : !settled ? plain : running ? copy.room.running : travelling && room.startsAt - now < 60 * 60 * 1000 ? copy.room.soon : copy.room.isSet(day(room.startsAt, now));
+  const hero = off ? round ? copy.round.offTitle : copy.room.offTitle : over ? copy.room.over : round && !settled ? roundQuestion(room, round, now) : !room.joined ? `${plain}?` : !settled ? plain : running ? copy.room.running : travelling && room.startsAt - now < 60 * 60 * 1000 ? copy.room.soon : copy.room.isSet(day(room.startsAt, now));
   const label = settled || round ? title : mine ? copy.room.yours : copy.home.asks(creator);
   const size = Math.round(Math.max(232, Math.min(332, width - 58, height * 0.4)));
   const yes = <Button key="in" label={busy ? copy.busy : voting ? copy.room.suits : copy.home.join} disabled={busy || (voting && !chosen.length)} onPress={answer} />;
@@ -138,7 +138,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
     : going && names.length ? progress ? <>{progress === 'there' ? null : <Button label={busy ? copy.busy : copy.room.arrive} disabled={busy} onPress={() => void run(() => setProgress(room.id, 'there'))} />}<Button kind="plain" label={progress === 'there' ? copy.room.notThere : copy.room.notGone} disabled={busy} onPress={() => void run(() => setProgress(room.id, progress === 'there' ? 'on_the_way' : null))} /></> : <Button label={busy ? copy.busy : copy.room.go} disabled={busy} onPress={() => void run(() => setProgress(room.id, 'on_the_way'), () => setMoment(undefined))} />
     : null;
   const colors = off ? { ...standard, main: color } : settled ? settledPage(color) : openPage(color);
-  const whoOrNext = off && round ? copy.round.nextTime(`${day(round.nextAt, now)} ${clock(round.nextAt)}`) : whoIsIn;
+  const whoOrNext = off && round ? copy.round.nextTime(`${day(round.nextAt, now)} ${clock(round.nextAt)}`) : off ? mine ? copy.room.youCalledOff : copy.room.calledOff(creator) : whoIsIn;
   const who = <YText kind="strong" center selectable={Boolean(notice)} accessibilityLiveRegion="polite" color={notice ? colors.link : undefined}>{notice || whoOrNext}</YText>;
   return <Colored page colors={colors}><View style={[styles.flex, { backgroundColor: colors.page, paddingTop: insets.top }]}>
     <TopBar label={label} color={colors.main} onClose={onClose} />
@@ -173,7 +173,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
           {!voting && progress !== 'there' ? <Row title={copy.room.late} detail={arrival ? copy.room.lateSet(clock(arrival)) : undefined} onPress={() => open({ name: 'late' })} /> : null}
           {canInviteToRoom(room.creatorId ?? '', me.id, room.participantsCanInvite) && people.length ? <Row title={copy.room.bring} onPress={() => open({ name: 'bring' })} /> : null}
           {mine && remoteActive ? <Row title={copy.room.link} onPress={() => open({ name: 'link' })} /> : null}
-          <Row title={copy.room.leave} onPress={() => open({ name: 'leave' })} />
+          <Row title={mine && !round ? copy.room.callOff : copy.room.leave} onPress={() => open({ name: 'leave' })} />
         </> : null}
       </Panel> : null}
     </ScrollView>
@@ -189,7 +189,15 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
     {panel?.name === 'bring' ? <Bring room={room} onClose={close} onDone={(text) => { close(); setNotice(text); }} /> : null}
     {panel?.name === 'link' ? <Sheet onClose={close}><RoomLink roomId={room.id} /></Sheet> : null}
     {panel?.name === 'place' ? <PickPlace room={room} onClose={close} /> : null}
-    {panel?.name === 'leave' ? <Sheet onClose={close}><YText kind="title">{copy.room.leave}</YText><YText>{copy.room.leaveQuestion}</YText><ButtonPair>{[<Button key="yes" label={busy ? copy.busy : copy.room.leave} disabled={busy} onPress={() => void run(() => declineRoom(room.id), close)} />, <Button key="no" kind="quiet" label={copy.cancel} disabled={busy} onPress={close} />]}</ButtonPair><ErrorText>{failed ? copy.failed : ''}</ErrorText></Sheet> : null}
+    {panel?.name === 'leave' && mine && !round ? <Sheet onClose={close}>
+      <YText kind="title">{copy.room.callOffTitle}</YText><YText>{copy.room.callOffText}</YText>
+      {coming.length ? <YText>{copy.room.callOffGuests(nameList(coming.map((guest) => displayName(guest.name))), coming.length > 1)}</YText> : null}
+      <View style={styles.choices}>
+        <Button label={busy ? copy.busy : copy.room.callOffAll} disabled={busy} onPress={() => void run(() => callOffRoom(room.id), close)} />
+        {names.length ? <Button kind="quiet" label={copy.room.onlyMe} disabled={busy} onPress={() => void run(() => declineRoom(room.id), close)} /> : null}
+        <Button kind="plain" label={copy.cancel} disabled={busy} onPress={close} />
+      </View><ErrorText>{failed ? copy.failed : ''}</ErrorText>
+    </Sheet> : panel?.name === 'leave' ? <Sheet onClose={close}><YText kind="title">{copy.room.leave}</YText><YText>{copy.room.leaveQuestion}</YText><ButtonPair>{[<Button key="yes" label={busy ? copy.busy : copy.room.leave} disabled={busy} onPress={() => void run(() => declineRoom(room.id), close)} />, <Button key="no" kind="quiet" label={copy.cancel} disabled={busy} onPress={close} />]}</ButtonPair><ErrorText>{failed ? copy.failed : ''}</ErrorText></Sheet> : null}
   </View></Colored>;
 }
 

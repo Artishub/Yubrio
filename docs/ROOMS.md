@@ -32,6 +32,10 @@ Whoever asked people by name sees which of them are not in yet. Others do not se
 
 “Not this time” (`decline_room`) is an answer like a yes. It can be changed until the end, moves the meetup to “Without you” on Today, and also takes back a yes. Whoever asked sees it in the list of people. There is no notification about it, unless that person was in before.
 
+## Calling it off
+
+Whoever asked chooses between “for everyone” and “just me” (migration `0024_call_off.sql`). Off for everyone (`call_off_room`, `rooms.called_off`): the link ends, and the meetup stays on Today for those who were in until it would have been over, so they see it and can still write. Just me is a no like any other; the meetup goes on. Either way the others get a notification. Link guests get none, so the app names them and suggests telling them directly.
+
 ## Rounds
 
 The same people on the same day, again and again (migration `0022_rounds.sql`). In the plus page: “Regularly” instead of “Once”. The app says “Runde” in German and “regular plan” in English, code and database say round.
@@ -72,7 +76,7 @@ Chats show a picture with the link (`api/_lib/preview.ts`): the question, the da
 ## Lifecycle decisions
 
 - Maximum duration 24h; server validates start/end.
-- Creator can leave. The room continues if participants remain; creator-only settings become immutable until ownership transfer exists.
+- Creator can leave or call it off for everyone, see above. After leaving, the room continues if participants remain; creator-only settings become immutable until ownership transfer exists.
 - Duplicate room membership is prevented by a unique constraint.
 - Expired rooms leave active Home and become read-only archive context for two hours by default.
 - Time/location changes notify joined participants and update in realtime for the active room only.

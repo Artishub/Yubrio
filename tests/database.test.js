@@ -937,3 +937,46 @@ test('a no counts in every room, and whoever asked sees it', async () => {
   await finish(room);
   await assert.rejects(as(gina, 'select decline_room($1)', [room]), /Room not found/);
 });
+
+test('whoever asked calls a meetup off for everyone, and everybody who was asked hears about it', async () => {
+  await roundPeople();
+  const start = days(1, 17);
+  const room = await ask(eva, 'Kino', start);
+  const link = await makeLink(eva, room);
+  await come(finn, room);
+  await pushed();
+  await assert.rejects(as(finn, 'select call_off_room($1)', [room]), /Room not found/, 'only whoever asked');
+  await as(eva, 'select call_off_room($1)', [room]);
+  assert.deepEqual(lines(await pushed()), ['finn', 'gina'].map((name) => `${name}: Eva hat abgesagt | Kino ${when(start)} fällt aus.`));
+  assert.deepEqual(await as(finn, 'select called_off from rooms where id = $1', [room]), [{ called_off: true }], 'it stays, so everyone sees it');
+  assert.equal((await visit(link)).status, 404, 'nobody says yes through the link any more');
+  await assert.rejects(as(eva, 'select call_off_room($1)', [room]), /Room not found/, 'only once');
+  await come(gina, room);
+  assert.deepEqual(await pushed(), [], 'a late yes tells nobody anything');
+
+  const other = await ask(eva, 'Essen', start);
+  await as(finn, 'select decline_room($1)', [other]);
+  await pushed();
+  await as(eva, 'select call_off_room($1)', [other]);
+  assert.deepEqual(lines(await pushed()), [`gina: Eva hat abgesagt | Essen ${when(start)} fällt aus.`], 'a no needs no news');
+});
+
+test('when whoever asked drops out alone, everybody who is in hears about it', async () => {
+  await roundPeople();
+  const start = days(1, 17);
+  const room = await ask(eva, 'Kino', start);
+  await come(finn, room);
+  await pushed();
+  await as(eva, 'select decline_room($1)', [room]);
+  assert.deepEqual(lines(await pushed()), [`finn: Eva kann doch nicht | Kino ${when(start)}`]);
+  assert.deepEqual(await asServer('select called_off from rooms where id = $1', [room]), [{ called_off: false }]);
+});
+
+test('a round uses its own way to be off', async () => {
+  await roundPeople();
+  const round = await saveRound(eva, [finn, gina], { first: days(1, 17) });
+  const { room_id: room } = await meetupOf(round);
+  await assert.rejects(as(eva, 'select call_off_room($1)', [room]), /Room not found/);
+  await as(eva, 'select skip_round($1)', [round]);
+  assert.deepEqual(await asServer('select called_off from rooms where id = $1', [room]), [{ called_off: true }]);
+});

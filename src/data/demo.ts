@@ -28,12 +28,12 @@ export const circles: Circle[] = [
 
 const inDays = (days: number, hours: number, minutes = 0) => { const time = new Date(now); time.setDate(time.getDate() + days); return time.setHours(hours, minutes, 0, 0); };
 const regular = inDays(2, 19, 30);
-const room = { guests: [], arrivalByPerson: {}, progressByPerson: {}, times: [], items: [], asked: [], declined: [], joined: false, chatEnabled: true, participantsCanInvite: true };
+const room = { guests: [], arrivalByPerson: {}, progressByPerson: {}, times: [], items: [], asked: [], declined: [], calledOff: false, joined: false, chatEnabled: true, participantsCanInvite: true };
 export const rooms: Room[] = [
   { ...room, id: 'beer', activity: 'drinks', title: copy.activities.drinks.title, startsAt: soon, endAt: soon + 4 * hour, creatorId: 'max', people: ['max', 'lisa', 'deniz', 'nora'], locationMode: 'in_person', placeName: copy.demo.place, arrivalByPerson: { lisa: soon + hour }, progressByPerson: { max: 'on_the_way' }, items: [{ id: 'cards', name: copy.demo.items[0], by: 'lisa' }, { id: 'speaker', name: copy.demo.items[1] }] },
   { ...room, id: 'gaming', activity: 'gaming', title: copy.activities.gaming.title, startsAt: inDays(1, 20), endAt: inDays(1, 23), creatorId: 'jonas', people: ['jonas', 'deniz', 'amira', 'toni'], joined: true, locationMode: 'online', onlineDetails: 'https://meet.example.com/zocken' },
   { ...room, id: 'pizza', activity: 'food', title: copy.activities.food.title, startsAt: inDays(3, 19), endAt: inDays(3, 22), creatorId: 'sarah', people: ['sarah', 'nora', 'max'], locationMode: 'undecided', times: [{ startsAt: inDays(1, 18), votes: ['sarah'] }, { startsAt: inDays(2, 19), votes: ['sarah', 'nora', 'max'] }, { startsAt: inDays(3, 19), votes: ['sarah', 'nora'] }] },
-  { ...room, id: 'regular-next', activity: 'drinks', title: roundName(regular), startsAt: regular, endAt: regular + 3 * hour, creatorId: 'jonas', people: ['jonas', 'lisa', 'nora'], locationMode: 'undecided', round: { id: 'regular', minimum: 4, answerBy: regular - 3 * hour, calledOff: false, hostId: 'lisa' } },
+  { ...room, id: 'regular-next', activity: 'drinks', title: roundName(regular), startsAt: regular, endAt: regular + 3 * hour, creatorId: 'jonas', people: ['jonas', 'lisa', 'nora'], locationMode: 'undecided', round: { id: 'regular', minimum: 4, answerBy: regular - 3 * hour, hostId: 'lisa' } },
 ];
 
 const members = (ids: string[]) => ids.map((id) => ({ ...[currentUser, ...people].find((person) => person.id === id)!, joined: true }));
