@@ -75,7 +75,7 @@ function contentAt({ me, people, rooms: allRooms, rounds, availability, folder, 
     const colors = openPage(activityColors[question.activity]);
     const start = startLabel(question, now);
     return {
-      colors, ...ringOf(seats, colors.quiet), time: voting ? copy.time.open : clock(question.startsAt),
+      colors, ...ringOf(seats, colors.quiet), time: voting ? copy.time.open : clock(question.startsAt <= now ? question.endAt : question.startsAt),
       title: round ? roundQuestion(question, round, now) : `${plain(question)}?`,
       text: voting ? `${copy.home.asks(creator)}. ${copy.home.whenOpen}` : round ? `${roundNews(question, now)}.` : `${question.startsAt <= now ? copy.time.running(clock(question.endAt)) : day(question.startsAt, now)}. ${comingSoFar(question, people, others)}.`,
       short: voting ? copy.home.asks(creator) : round || question.startsAt <= now ? start : copy.home.asksWhen(creator, start),

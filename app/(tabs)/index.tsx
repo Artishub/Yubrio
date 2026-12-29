@@ -57,8 +57,8 @@ export default function HomeScreen() {
       const others = seats.filter((seat) => seat.filled).length;
       const running = question.startsAt <= now;
       return { room: question, card: <MomentCard key={question.id} colors={openPage(activityColors[question.activity])} label={round ? displayTitle(question.title) : copy.home.asks(creator)} title={round ? roundQuestion(question, round, now) : `${plain(question)}?`} onOpen={() => open(question)}
-        text={voting ? copy.home.whenOpen : question.round ? `${roundNews(question, now)}.` : `${running ? copy.time.running(clock(question.endAt)) : day(question.startsAt, now)}. ${comingSoFar(question, people, others)}.`}
-        picture={(size) => voting ? <ActivityIcon activity={question.activity} size={size * 0.8} /> : <Ring seats={seats} size={size}><RingTime size={size} time={clock(question.startsAt)} /></Ring>}>
+        text={voting ? copy.home.whenOpen : question.round ? `${roundNews(question, now)}.` : `${running ? copy.room.running : `${day(question.startsAt, now)}.`} ${comingSoFar(question, people, others)}.`}
+        picture={(size) => voting ? <ActivityIcon activity={question.activity} size={size * 0.8} /> : <Ring seats={seats} size={size}><RingTime size={size} time={clock(running ? question.endAt : question.startsAt)} above={running ? copy.time.runningUntil : undefined} /></Ring>}>
         <ButtonPair>{[voting ? <Button key="times" label={copy.home.seeTimes} onPress={() => open(question)} /> : <Button key="in" label={busy ? copy.busy : copy.home.join} disabled={busy} onPress={() => void join(question)} />, <Button key="not" kind="quiet" label={copy.home.decline} disabled={busy} onPress={() => void answer(() => declineRoom(question.id))} />]}</ButtonPair>
       </MomentCard> };
     }
