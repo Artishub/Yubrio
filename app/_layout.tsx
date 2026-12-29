@@ -56,6 +56,8 @@ function RootNavigator({ ready }: { ready: boolean }) {
   // Not a native modal: these open from sheets, and iOS cannot close one modal while it opens the next.
   const fromBelow = { animation: 'slide_from_bottom', gestureEnabled: false } as const;
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}>
+    {/* First, because a new account starts on the first one listed here. */}
+    <Stack.Screen name="(tabs)" />
     <Stack.Screen name="new" options={fromBelow} /><Stack.Screen name="free" options={fromBelow} /><Stack.Screen name="figure" options={fromBelow} />
   </Stack>;
 }
