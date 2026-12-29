@@ -46,6 +46,8 @@ function RootNavigator({ ready }: { ready: boolean }) {
     if (!remoteActive || needsName) return;
     void takeFriendLink().then((handle) => { if (handle) router.push({ pathname: '/add/[handle]', params: { handle } }); });
   }, [needsName, remoteActive, router]);
+  // The color of browser bars. A colored page sets its own (Colored in src/components/ui.tsx).
+  useEffect(() => { if (Platform.OS === 'web') document.documentElement.style.backgroundColor = `var(--page, ${colors.page})`; }, [colors.page]);
   useNotificationTaps();
   useWidgetUpdates();
   useEffect(() => { if (remoteActive) void connectDevice().catch(() => undefined); }, [remoteActive]);

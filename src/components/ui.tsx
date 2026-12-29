@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextInputProps, TextProps, View, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from '@/components/icons';
@@ -11,9 +12,21 @@ export function tap() {
   if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 }
 
-/** Gives a whole page or card its own colors. A page also sets the clock and battery at the top to a color that can be read. */
+const colorsInFront: { color: string }[] = [];
+/** Browsers color their bars like the document behind the page. Without a colored page in front, it has the standard color (app/_layout.tsx). */
+function BrowserColor({ color }: { color: string }) {
+  useFocusEffect(useCallback(() => {
+    const own = { color };
+    const paint = () => document.documentElement.style.setProperty('--page', colorsInFront.at(-1)?.color ?? '');
+    colorsInFront.push(own); paint();
+    return () => { colorsInFront.splice(colorsInFront.indexOf(own), 1); paint(); };
+  }, [color]));
+  return null;
+}
+
+/** Gives a whole page or card its own colors. A page also sets the clock and battery at the top to a color that can be read, and in a browser the bars around it. */
 export function Colored({ colors, page, children }: { colors: Colors; page?: boolean; children: React.ReactNode }) {
-  return <PageColors value={colors}>{page ? <StatusBar style={colors.text === fixed.ink ? 'dark' : 'light'} /> : null}{children}</PageColors>;
+  return <PageColors value={colors}>{page ? <StatusBar style={colors.text === fixed.ink ? 'dark' : 'light'} /> : null}{page && Platform.OS === 'web' ? <BrowserColor color={colors.page} /> : null}{children}</PageColors>;
 }
 
 type YTextProps = TextProps & { kind?: keyof typeof type; color?: string; center?: boolean };

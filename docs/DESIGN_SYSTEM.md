@@ -13,7 +13,7 @@ Values live in `src/design/tokens.ts`, texts in `src/design/copy.ts` (German and
 - Every activity has a color (`activityColors`). Free time is green (`freeColor`), a new meetup starts yellow (`newColor`), the brand is orange.
 - `openPage(color)`: a page or card in full color, everything on it is ink or white. The big card on Today, the page of a meetup from the question to the end, and a meetup in a list while it waits for your answer.
 - `softCard(color, isDark)`: everything else in a list. Only a touch of the color, light or dark like the device.
-- `Colored` gives a page or card its own colors; everything inside reads them with `useColors()`. A `Sheet` always goes back to the standard colors.
+- `Colored` gives a page or card its own colors; everything inside reads them with `useColors()`. A `Sheet` always goes back to the standard colors. With `page`, the clock at the top stays readable, and browsers color their bars like the page.
 
 ## The ring
 
