@@ -11,8 +11,8 @@ Values live in `src/design/tokens.ts`, texts in `src/design/copy.ts` (German and
 ## Color
 
 - Every activity has a color (`activityColors`). Free time is green (`freeColor`), a new meetup starts yellow (`newColor`), the brand is orange.
-- `openPage(color)`: a question that is still open. The color fills the page or card, everything on it is ink or white.
-- `settledPage(color)`: you are in and not alone, or it is over. Dark, with the color in the ring, the small title and the button.
+- `openPage(color)`: a page or card in full color, everything on it is ink or white. The big card on Today, the page of a meetup from the question to the end, and a meetup in a list while it waits for your answer.
+- `softCard(color, isDark)`: everything else in a list. Only a touch of the color, light or dark like the device.
 - `Colored` gives a page or card its own colors; everything inside reads them with `useColors()`. A `Sheet` always goes back to the standard colors.
 
 ## The ring
@@ -36,9 +36,9 @@ A green circle around a face means “has time right now”; the same is always 
 - `ui.tsx`: `YText`, `BigText` (a headline that shrinks before a word breaks), `Button`, `ButtonPair`, `Row`, `Panel`, `Chip`, `Field`, `Page` (the two main pages), `Question` (one question per screen), `TopBar`, `Footer`, `Colored`.
 - `moment-card.tsx`: the one big card on Today. `plan-card.tsx`: a meetup in a list.
 - `sheet.tsx`: everything that opens from the bottom. One `Sheet` per screen whose content changes; iOS cannot swap two modals reliably.
-- `time-dial.tsx`: choosing a time in half hours by turning. `people-picker.tsx`: choosing people. `activity-grid.tsx`: choosing what.
+- `time-dial.tsx`: choosing a time in quarter hours by turning, or typing any minute. `people-picker.tsx`: choosing people. `activity-grid.tsx`: choosing what.
 - `room-times.tsx`: offered times with votes. `room-items.tsx`: who brings what. `line-input.tsx`: one line with a send button.
-- `confetti.tsx`: only when you say yes or a meetup goes out.
+- `confetti.tsx`: only when a meetup is settled while you look at its page.
 
 `main` is the one main button, `quiet` the other answer, `plain` the rare way out.
 
@@ -48,7 +48,7 @@ Gabarito for headlines, buttons and times, Figtree for everything else, sizes in
 
 ## Motion
 
-The ring closes when you say yes, a handful of confetti falls, buttons press down. Nothing moves when the device asks for reduced motion.
+The ring closes when you say yes, a handful of confetti falls once the meetup is settled, buttons press down. Nothing moves when the device asks for reduced motion.
 
 ## Accessibility
 

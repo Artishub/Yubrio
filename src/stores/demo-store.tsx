@@ -5,7 +5,7 @@ import { availability as seededAvailability, circles as seededCircles, currentUs
 import { Availability, Circle, Person, Progress, Room, RoomDraft, Round, RoundDraft } from '@/types';
 import { isBackendConfigured } from '@/lib/backend/client';
 import { followNews } from '@/lib/backend/live';
-import { addRoomItem, bringRoomItem, pickRoomTime, removeRoomItem, setRoomProgress, voteRoomTimes, blockPerson as blockRemotePerson, removeFriend as removeRemoteFriend, updateCircle as updateRemoteCircle, deleteCircle as deleteRemoteCircle, createCircle as createRemoteCircle, createRoom as createRemoteRoom, fetchAcceptedFriends, fetchActiveRooms, fetchOwnProfile, fetchOwnedCircles, fetchRounds, fetchVisibleAvailability, joinRoom as joinRemoteRoom, declineRoom as declineRemoteRoom, endRound as endRemoteRound, leaveRound as leaveRemoteRound, moveRound as moveRemoteRound, pickRoundPlace, saveRound as saveRemoteRound, skipRound as skipRemoteRound, publishAvailability as publishRemoteAvailability, clearAvailability as clearRemoteAvailability, saveOwnProfile } from '@/lib/backend/repositories';
+import { addRoomItem, bringRoomItem, pickRoomTime, removeRoomItem, setRoomProgress, voteRoomTimes, blockPerson as blockRemotePerson, removeFriend as removeRemoteFriend, updateCircle as updateRemoteCircle, deleteCircle as deleteRemoteCircle, createCircle as createRemoteCircle, createRoom as createRemoteRoom, fetchAcceptedFriends, fetchActiveRooms, fetchOwnProfile, fetchOwnedCircles, fetchRounds, fetchVisibleAvailability, joinRoom as joinRemoteRoom, declineRoom as declineRemoteRoom, callOffRoom as callOffRemoteRoom, endRound as endRemoteRound, leaveRound as leaveRemoteRound, moveRound as moveRemoteRound, pickPlace as pickRemotePlace, saveRound as saveRemoteRound, skipRound as skipRemoteRound, publishAvailability as publishRemoteAvailability, clearAvailability as clearRemoteAvailability, saveOwnProfile } from '@/lib/backend/repositories';
 import { useAuth } from '@/stores/auth-store';
 import { queryClient } from '@/lib/query/client';
 import { roomArchivePolicy } from '@/config/policies';
@@ -21,7 +21,7 @@ type DemoContextValue = {
   remoteActive: boolean; remoteLoading: boolean; remoteError: boolean; retryHome: () => Promise<unknown>;
   /** Free friends and reminders you tapped "not now" on. Only on this device, nobody is told. */
   dismissed: string[]; dismiss: (id: string) => void;
-  joinRoom: (id: string, arrivalAt?: number) => Promise<void>; declineRoom: (id: string) => Promise<void>; addRoom: (draft: RoomDraft) => Promise<string>;
+  joinRoom: (id: string, arrivalAt?: number) => Promise<void>; declineRoom: (id: string) => Promise<void>; callOffRoom: (id: string) => Promise<void>; addRoom: (draft: RoomDraft) => Promise<string>;
   voteTimes: (id: string, times: number[]) => Promise<void>; pickTime: (id: string, startsAt: number) => Promise<void>; setProgress: (id: string, progress: Progress | null) => Promise<void>;
   addItem: (id: string, name: string) => Promise<void>; bringItem: (id: string, itemId: string, bring: boolean) => Promise<void>; removeItem: (id: string, itemId: string) => Promise<void>;
   /** Starts a round, or changes one, and returns its id. */
@@ -97,7 +97,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     ...room, joined: false, people: room.people.filter((person) => person !== viewerId), declined: [...new Set([...room.declined, viewerId])], arrivalByPerson: without(room.arrivalByPerson, viewerId), progressByPerson: without(room.progressByPerson, viewerId),
     times: room.times.map((time) => ({ ...time, votes: time.votes.filter((vote) => vote !== viewerId) })), items: room.items.map((item) => item.by === viewerId ? { ...item, by: undefined } : item),
   }, rounds.find((round) => round.id === room.round?.id))), [changeRoom, rounds, viewerId]);
-  const pickPlace = useCallback((id: string, place: Place) => changeRoom(id, () => pickRoundPlace(id, place), (room) => ({ ...room, placeName: undefined, onlineDetails: undefined, ...place, round: room.round && { ...room.round, hostId: viewerId } })), [changeRoom, viewerId]);
+  const callOffRoom = useCallback((id: string) => changeRoom(id, () => callOffRemoteRoom(id), (room) => ({ ...room, calledOff: true })), [changeRoom]);
+  const pickPlace = useCallback((id: string, place: Place) => changeRoom(id, () => pickRemotePlace(id, place), (room) => ({ ...room, placeName: undefined, onlineDetails: undefined, ...place, round: room.round && { ...room.round, hostId: viewerId } })), [changeRoom, viewerId]);
   const voteTimes = useCallback((id: string, times: number[]) => changeRoom(id, () => voteRoomTimes(id, times), (room) => ({
     ...joined(room), times: room.times.map((time) => { const votes = time.votes.filter((vote) => vote !== viewerId); return { ...time, votes: times.includes(time.startsAt) ? [...votes, viewerId] : votes }; }),
   })), [changeRoom, joined, viewerId]);
@@ -117,7 +118,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     const { audience, profileIds, times, length, ...room } = draft;
     const startsAt = Math.max(...times);
     setRooms((items) => [...items, {
-      ...room, id, startsAt, endAt: startsAt + length, creatorId: viewerId, people: [viewerId], guests: [], joined: true, arrivalByPerson: {}, progressByPerson: {}, items: [], asked: audience === 'people' ? profileIds : [], declined: [],
+      ...room, id, startsAt, endAt: startsAt + length, creatorId: viewerId, people: [viewerId], guests: [], joined: true, arrivalByPerson: {}, progressByPerson: {}, items: [], asked: audience === 'people' ? profileIds : [], onlyLink: audience === 'link', declined: [], calledOff: false,
       times: times.length > 1 ? [...times].sort((a, b) => a - b).map((time) => ({ startsAt: time, votes: [viewerId] })) : [], chatEnabled: true, participantsCanInvite: true,
     }]);
     void queryClient.invalidateQueries({ queryKey: ['home'] });
@@ -136,7 +137,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     if (asked) setRooms((items) => [...items, asked]);
     setRounds((items) => items.some((item) => item.id === next.id) ? items.map((item) => item.id === next.id ? next : item) : [...items, next]);
   }, [viewerId]);
-  const openMeetup = useCallback((id: string) => allRooms.find((room) => room.round?.id === id && !room.round.calledOff && room.startsAt > Date.now()), [allRooms]);
+  const openMeetup = useCallback((id: string) => allRooms.find((room) => room.round?.id === id && !room.calledOff && room.startsAt > Date.now()), [allRooms]);
   const saveRound = useCallback(async ({ id, startsAt, profileIds, ...draft }: RoundDraft) => {
     if (remoteEnabled) { const saved = await saveRemoteRound({ id, startsAt, profileIds, ...draft }); await reload(); return saved; }
     const old = rounds.find((round) => round.id === id);
@@ -163,7 +164,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const skipRound = useCallback(async (id: string) => {
     if (remoteEnabled) { await skipRemoteRound(id); await reload(); return; }
     const open = openMeetup(id);
-    if (open) setRooms((items) => items.map((room) => room === open && room.round ? { ...room, round: { ...room.round, calledOff: true, answerBy: undefined } } : room));
+    if (open) setRooms((items) => items.map((room) => room === open && room.round ? { ...room, calledOff: true, round: { ...room.round, answerBy: undefined } } : room));
     else setRounds((items) => items.map((round) => { const next = weeksLater(round.regularAt, round.weeks); return round.id === id ? { ...round, regularAt: next, nextAt: next, history: [...round.history, { startsAt: round.nextAt, coming: 0, calledOff: true }] } : round; }));
   }, [openMeetup, reload, remoteEnabled]);
   const saveCircle = useCallback(async (circle: Circle) => {
@@ -225,7 +226,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     me, needsName: remoteReady && !ownProfile, now, dismissed, dismiss,
     people: visible ? people : [], circles: visible ? circles : [], rooms: visible ? rooms : [], roomArchive: visible ? roomArchive : [], rounds: visible ? rounds : [], availability: visible ? availability : [],
     remoteActive: remoteReady, remoteLoading: remoteEnabled && !remoteReady && !remoteHome.isError, remoteError: remoteEnabled && remoteHome.isError, retryHome: remoteHome.refetch,
-    joinRoom, declineRoom, addRoom, saveRound, leaveRound, endRound, moveRound, skipRound, pickPlace, voteTimes, pickTime, setProgress, addItem, bringItem, removeItem, saveCircle, deleteCircle, removeFriend, blockPerson, addFriendByHandle, publishAvailability, clearAvailability, updateProfile,
+    joinRoom, declineRoom, callOffRoom, addRoom, saveRound, leaveRound, endRound, moveRound, skipRound, pickPlace, voteTimes, pickTime, setProgress, addItem, bringItem, removeItem, saveCircle, deleteCircle, removeFriend, blockPerson, addFriendByHandle, publishAvailability, clearAvailability, updateProfile,
   };
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;
 }

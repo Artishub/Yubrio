@@ -34,7 +34,7 @@ Mobile-first, usually used in short bursts during the day or before an evening p
 
 ## Brand Commitments
 
-The name is Yubrio. The sign is a ring of friends that closes when they say yes. An open question is full of color, a settled meetup is dark. Personality is friendly, tactile, expressive, and concise without becoming childish.
+The name is Yubrio. The sign is a ring of friends that closes when they say yes. Every meetup has the color of its activity, from the question to the end. Personality is friendly, tactile, expressive, and concise without becoming childish.
 
 ## Evidence on Hand
 

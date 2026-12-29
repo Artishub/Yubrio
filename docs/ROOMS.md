@@ -4,13 +4,17 @@ Rooms are temporary, activity-centered social spaces. They expire after their en
 
 ## Creation
 
-One page with a sentence to fill in: what (an activity or own words), when (now, a few times for today and tomorrow, or any half hour of the next week) and with whom (people, with groups as shortcuts, or everyone). Two to six times start a vote. Under “when” is also how long (3 hours by default, max 24h) and one optional field for a place or a link. If saving fails, everything stays filled in. Chat and participant invites are on.
+One page with a sentence to fill in: what (an activity, whose words can be changed, or own words), when (now, a few times for today and tomorrow, or any time of the next week) and with whom (people, with groups as shortcuts, or everyone). Two to six times start a vote. Under “when” is also how long (3 hours by default, max 24h) and one optional field for a place or a link. If saving fails, everything stays filled in. Chat and participant invites are on.
 
 ## Detail
 
 Show activity, title, time, place or link, who is in, and one line for each thing you can do. The app says “meetup”, code and database say room. The creator appears as the one who asked, not as host/admin/owner.
 
 Gaming stays an activity type. The game goes into the title and the server or invite link into the “where” field.
+
+## Adding the place later
+
+Whoever asked can add or change the place on the page of the meetup until it ends. Everybody who is in gets a notification, and link guests see it on their page.
 
 ## Finding a time
 
@@ -32,6 +36,10 @@ Whoever asked people by name sees which of them are not in yet. Others do not se
 
 “Not this time” (`decline_room`) is an answer like a yes. It can be changed until the end, moves the meetup to “Without you” on Today, and also takes back a yes. Whoever asked sees it in the list of people. There is no notification about it, unless that person was in before.
 
+## Calling it off
+
+Whoever asked chooses between “for everyone” and “just me” (migration `0024_call_off.sql`). Off for everyone (`call_off_room`, `rooms.called_off`): the link ends, and the meetup stays on Today for those who were in until it would have been over, so they see it and can still write. Just me is a no like any other; the meetup goes on. Either way the others get a notification. Link guests get none, so the app names them and suggests telling them directly.
+
 ## Rounds
 
 The same people on the same day, again and again (migration `0022_rounds.sql`). In the plus page: “Regularly” instead of “Once”. The app says “Runde” in German and “regular plan” in English, code and database say round.
@@ -50,7 +58,7 @@ A settled meetup can be put into the calendar of the phone. The app opens the ca
 
 ## Joining later
 
-After saying yes, “I’ll be late” offers half an hour, an hour, or any half hour until the end. Show arrival timing in the participant list; joining remains immediate.
+After saying yes, “I’ll be late” offers half an hour, an hour, or any time until the end. Show arrival timing in the participant list; joining remains immediate.
 
 ## Inviting
 
@@ -60,7 +68,7 @@ An invited friend can see that room even when they were not part of its original
 
 ## Room link: answering without the app
 
-The creator can send a link. It opens a small page in the browser (`api/r/[token].ts`) where people answer “in”, “later” or “can’t” with a first name, without an account. It looks like the page in the app: full of color while the question is open, dark once they are in and it takes place. While the time is open, they tick the times that suit instead. Once in, they can also say that they are on the way, take things from the list and put the meetup into their calendar. In a round, the page says how many are still needed and until when.
+The creator can send a link. It opens a small page in the browser (`api/r/[token].ts`) where people answer “in”, “later” or “can’t” with a first name, without an account. It looks like the page in the app, in the color of the activity. While the time is open, they tick the times that suit instead. Once in, they can also say that they are on the way, take things from the list and put the meetup into their calendar. In a round, the page says how many are still needed and until when.
 
 Chats show a picture with the link (`api/_lib/preview.ts`): the question, the day and the ring of who is in at that moment. A chat keeps the picture it loaded first, so it never says “today”.
 
@@ -72,7 +80,7 @@ Chats show a picture with the link (`api/_lib/preview.ts`): the question, the da
 ## Lifecycle decisions
 
 - Maximum duration 24h; server validates start/end.
-- Creator can leave. The room continues if participants remain; creator-only settings become immutable until ownership transfer exists.
+- Creator can leave or call it off for everyone, see above. After leaving, the room continues if participants remain; creator-only settings become immutable until ownership transfer exists.
 - Duplicate room membership is prevented by a unique constraint.
 - Expired rooms leave active Home and become read-only archive context for two hours by default.
 - Time/location changes notify joined participants and update in realtime for the active room only.

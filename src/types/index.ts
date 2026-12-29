@@ -15,15 +15,19 @@ export type Room = {
   items: RoomItem[];
   /** Friends this person asked by name who have not answered. */
   asked: string[];
+  /** No friend was asked, only whoever gets the link. Only the creator knows. */
+  onlyLink?: boolean;
   /** People who said no, as far as this person may know. */
   declined: string[];
+  /** It does not take place. */
+  calledOff: boolean;
   /** Only when it belongs to a round. */
   round?: RoundMeetup;
   locationMode: 'in_person' | 'online' | 'undecided'; placeName?: string; onlineDetails?: string;
   chatEnabled: boolean; participantsCanInvite: boolean;
 };
 /** It takes place from `minimum` people on. Once `answerBy` is empty, that is decided. `hostId` picks the place this time. */
-export type RoundMeetup = { id: string; minimum: number; answerBy?: number; calledOff: boolean; hostId?: string };
+export type RoundMeetup = { id: string; minimum: number; answerBy?: number; hostId?: string };
 /** The same people on the same day, again and again. The database asks everyone two days before. */
 export type Round = {
   id: string; activity: ActivityType; title: string; creatorId: string;
@@ -39,7 +43,7 @@ export type Round = {
 };
 export type RoundDraft = Pick<Round, 'activity' | 'title' | 'minimum' | 'weeks' | 'length' | 'locationMode' | 'placeName' | 'onlineDetails'> & { id?: string; startsAt: number; profileIds: string[] };
 /** With more than one time in `times`, people vote. */
-export type RoomDraft = Pick<Room, 'activity' | 'title' | 'locationMode' | 'placeName' | 'onlineDetails'> & { times: number[]; length: number; audience: 'everyone' | 'people'; profileIds: string[] };
+export type RoomDraft = Pick<Room, 'activity' | 'title' | 'locationMode' | 'placeName' | 'onlineDetails'> & { times: number[]; length: number; audience: 'everyone' | 'people' | 'link'; profileIds: string[] };
 /** `votes` are the ids of the people and link guests this time suits. */
 export type RoomTime = { startsAt: number; votes: string[] };
 export type Progress = 'on_the_way' | 'there';

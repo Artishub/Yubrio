@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { LegalLinks } from '@/components/legal-links';
 import { Ring } from '@/components/ring';
 import { Button, Colored, ErrorText, Field, Question, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
@@ -42,7 +43,7 @@ export function AuthScreen() {
   </Question></Colored>;
   return <Colored page colors={colors}><Question title={copy.auth.title} hint={copy.auth.text} footer={<><ErrorText>{error}</ErrorText><Button label={busy ? copy.busy : copy.auth.send} disabled={busy || !email.trim()} onPress={() => void send()} /></>}>
     <View style={styles.ring}><Ring seats={seats} size={Math.round(Math.max(190, Math.min(300, height * 0.33)))} closing /></View>
-    <View style={styles.email}><Field accessibilityLabel={copy.auth.email} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" autoCorrect={false} keyboardType="email-address" returnKeyType="go" onSubmitEditing={() => void send()} placeholder={copy.auth.placeholder} /><YText kind="small" center>{copy.auth.hint}</YText></View>
+    <View style={styles.email}><Field accessibilityLabel={copy.auth.email} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" autoCorrect={false} keyboardType="email-address" returnKeyType="go" onSubmitEditing={() => void send()} placeholder={copy.auth.placeholder} /><YText kind="small" center>{copy.auth.hint}</YText><LegalLinks /></View>
   </Question></Colored>;
 }
 

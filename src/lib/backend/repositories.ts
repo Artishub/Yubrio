@@ -7,7 +7,7 @@ import { activityColors, ActivityType } from '@/design/tokens';
 import { profileNameSchema } from '@/lib/validation/profile';
 
 const personColumns = 'id, display_name, figure';
-const roomColumns = `*, room_members(profile_id, arrival_at, progress, profiles(${personColumns})), room_guests(id, name, answer, progress), room_times(starts_at, room_time_votes(profile_id, guest_id)), room_items(id, name, profile_id, guest_id, created_at), room_audiences(profile_id), room_invites(invitee_id), room_declines(profile_id), round_meetups(round_id, minimum, host_id, answer_by, called_off)`;
+const roomColumns = `*, room_members(profile_id, arrival_at, progress, profiles(${personColumns})), room_guests(id, name, answer, progress), room_times(starts_at, room_time_votes(profile_id, guest_id)), room_items(id, name, profile_id, guest_id, created_at), room_audiences(profile_id), room_invites(invitee_id), room_declines(profile_id), round_meetups(round_id, minimum, host_id, answer_by)`;
 const roundColumns = `*, round_members(profile_id, joined, last_turn, created_at, profiles(${personColumns})), round_meetups(starts_at, coming, called_off)`;
 
 function toPerson(row: any): Person {
@@ -41,8 +41,10 @@ function toRoom(row: any, viewerId?: string): Room {
     times: (row.room_times ?? []).map((time: any) => ({ startsAt: new Date(time.starts_at).getTime(), votes: time.room_time_votes.map((vote: any) => vote.profile_id ?? vote.guest_id) })).sort((a: any, b: any) => a.startsAt - b.startsAt),
     items: [...(row.room_items ?? [])].sort((a: any, b: any) => a.created_at.localeCompare(b.created_at)).map((item: any) => ({ id: item.id, name: item.name, by: item.profile_id ?? item.guest_id ?? undefined })),
     asked: [...new Set(asked)].filter((id) => id && !people.includes(id) && !declined.includes(id)),
+    onlyLink: asked.length > 0 && asked.every((id) => id === row.creator_id),
     declined,
-    round: round ? { id: round.round_id, minimum: round.minimum, hostId: round.host_id ?? undefined, answerBy: round.answer_by ? new Date(round.answer_by).getTime() : undefined, calledOff: round.called_off } : undefined,
+    calledOff: row.called_off,
+    round: round ? { id: round.round_id, minimum: round.minimum, hostId: round.host_id ?? undefined, answerBy: round.answer_by ? new Date(round.answer_by).getTime() : undefined } : undefined,
     locationMode: row.location_mode,
     placeName: row.place_name ?? undefined,
     onlineDetails: row.online_details ?? undefined,
@@ -162,8 +164,10 @@ export async function deleteCircle(circleId: string) {
 }
 
 export async function createRoom(draft: RoomDraft) {
+  // Only by link: the creator is the only one who was asked, so no friend sees it.
+  const onlyFor = draft.audience === 'link' ? [(await getSessionUser()).id] : draft.audience === 'people' ? draft.profileIds : [];
   const last = Math.max(...draft.times);
-  roomDraftSchema.parse({ ...draft, startsAt: new Date(last), endsAt: new Date(last + draft.length), audience: draft.audience === 'everyone' ? 'friends' : draft.audience });
+  roomDraftSchema.parse({ ...draft, startsAt: new Date(last), endsAt: new Date(last + draft.length), audience: draft.audience === 'everyone' ? 'friends' : 'people' });
   if (draft.length > roomCreationPolicy.maxDurationHours * 60 * 60 * 1000) throw new Error('Rooms can last up to 24 hours.');
   const shared = {
     p_activity: draft.activity,
@@ -171,8 +175,8 @@ export async function createRoom(draft: RoomDraft) {
     p_location_mode: draft.locationMode,
     p_place_name: draft.placeName ?? null,
     p_online_details: draft.onlineDetails ?? null,
-    p_audience_kind: draft.audience,
-    p_profile_ids: draft.audience === 'people' ? draft.profileIds : [],
+    p_audience_kind: draft.audience === 'everyone' ? 'everyone' : 'people',
+    p_profile_ids: onlyFor,
   };
   const { data, error } = draft.times.length > 1
     ? await database.rpc('create_room_with_times', { ...shared, p_times: draft.times.map((time) => new Date(time).toISOString()), p_length: `${draft.length / 1000} seconds` })
@@ -233,6 +237,13 @@ export async function declineRoom(roomId: string) {
   sendNotifications();
 }
 
+/** For everyone, not only for yourself. */
+export async function callOffRoom(roomId: string) {
+  const { error } = await database.rpc('call_off_room', { p_room_id: roomId });
+  if (error) throw error;
+  sendNotifications();
+}
+
 export async function fetchRounds(): Promise<Round[]> {
   const { data, error } = await database.from('rounds').select(roundColumns).order('created_at', { ascending: true });
   if (error) throw error;
@@ -261,8 +272,8 @@ export async function skipRound(roundId: string) {
   sendNotifications();
 }
 
-export async function pickRoundPlace(roomId: string, place: Pick<Room, 'locationMode' | 'placeName' | 'onlineDetails'>) {
-  const { error } = await database.rpc('pick_round_place', { p_room_id: roomId, p_location_mode: place.locationMode, p_place_name: place.placeName ?? null, p_online_details: place.onlineDetails ?? null });
+export async function pickPlace(roomId: string, place: Pick<Room, 'locationMode' | 'placeName' | 'onlineDetails'>) {
+  const { error } = await database.rpc('pick_place', { p_room_id: roomId, p_location_mode: place.locationMode, p_place_name: place.placeName ?? null, p_online_details: place.onlineDetails ?? null });
   if (error) throw error;
   sendNotifications();
 }

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Face } from '@/components/figure';
+import { LegalLinks } from '@/components/legal-links';
 import { NotificationsSheet, usePushStatus } from '@/components/notifications-sheet';
 import { Sheet } from '@/components/sheet';
 import { Button, ErrorText, Field, Panel, Row, tap, TopBar, YText } from '@/components/ui';
@@ -39,6 +40,7 @@ export default function YouScreen() {
       {blocked.data?.length ? <Row title={copy.profile.blocked} onPress={() => setSheet('blocked')} /> : null}
     </Panel>
     {session ? <Panel><Row first title={copy.profile.signOut} onPress={() => void leave()} /><Row title={copy.profile.remove} onPress={() => setSheet('delete')} /></Panel> : null}
+    <LegalLinks />
     <ErrorText>{failed ? copy.failed : ''}</ErrorText>
   </ScrollView></View>
   {sheet === 'name' ? <NameSheet onClose={close} /> : null}

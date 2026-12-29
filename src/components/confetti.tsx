@@ -5,7 +5,7 @@ import { activityColors } from '@/design/tokens';
 
 const colors = Object.values(activityColors);
 
-/** Falls once over the whole page: someone said yes, or a meetup went out. */
+/** Falls once over the whole page when a meetup is settled. */
 export function Confetti() {
   const { height } = useWindowDimensions();
   const still = useReducedMotion();

@@ -16,6 +16,7 @@ const { pool } = require('../.test-build/_lib/database.js');
 const push = require('../.test-build/_lib/push.js');
 const linkPage = require('../.test-build/r/[token].js');
 const friendPage = require('../.test-build/friend/[token].js');
+const addPage = require('../.test-build/add/[token].js');
 const { deliver } = push;
 pool.query = async (sql, params) => { await asNobody(); return db.query(sql, params); };
 pool.connect = async () => ({ query: pool.query, release() {} });
@@ -851,7 +852,7 @@ test('the turn to pick the place goes around', async () => {
   assert.equal(host, eva);
   for (const person of [eva, finn, gina]) await come(person, room);
   await pushed();
-  const pick = (person, place = 'Nudelbar') => as(person, `select pick_round_place($1, 'in_person', $2, null)`, [room, place]);
+  const pick = (person, place = 'Nudelbar') => as(person, `select pick_place($1, 'in_person', $2, null)`, [room, place]);
   await assert.rejects(pick(finn), /Room not found/);
   await assert.rejects(pick(eva, ' '), /Name a place/);
   await pick(eva);
@@ -953,4 +954,91 @@ test('a no counts in every room, and whoever asked sees it', async () => {
   await assert.rejects(as(gina, 'insert into room_declines (room_id, profile_id) values ($1, $2)', [room, finn]), /permission denied/);
   await finish(room);
   await assert.rejects(as(gina, 'select decline_room($1)', [room]), /Room not found/);
+});
+
+test('whoever asked calls a meetup off for everyone, and everybody who was asked hears about it', async () => {
+  await roundPeople();
+  const start = days(1, 17);
+  const room = await ask(eva, 'Kino', start);
+  const link = await makeLink(eva, room);
+  await come(finn, room);
+  await pushed();
+  await assert.rejects(as(finn, 'select call_off_room($1)', [room]), /Room not found/, 'only whoever asked');
+  await as(eva, 'select call_off_room($1)', [room]);
+  assert.deepEqual(lines(await pushed()), ['finn', 'gina'].map((name) => `${name}: Eva hat abgesagt | Kino ${when(start)} fällt aus.`));
+  assert.deepEqual(await as(finn, 'select called_off from rooms where id = $1', [room]), [{ called_off: true }], 'it stays, so everyone sees it');
+  assert.equal((await visit(link)).status, 404, 'nobody says yes through the link any more');
+  await assert.rejects(as(eva, 'select call_off_room($1)', [room]), /Room not found/, 'only once');
+  await come(gina, room);
+  assert.deepEqual(await pushed(), [], 'a late yes tells nobody anything');
+
+  const other = await ask(eva, 'Essen', start);
+  await as(finn, 'select decline_room($1)', [other]);
+  await pushed();
+  await as(eva, 'select call_off_room($1)', [other]);
+  assert.deepEqual(lines(await pushed()), [`gina: Eva hat abgesagt | Essen ${when(start)} fällt aus.`], 'a no needs no news');
+});
+
+test('when whoever asked drops out alone, everybody who is in hears about it', async () => {
+  await roundPeople();
+  const start = days(1, 17);
+  const room = await ask(eva, 'Kino', start);
+  await come(finn, room);
+  await pushed();
+  await as(eva, 'select decline_room($1)', [room]);
+  assert.deepEqual(lines(await pushed()), [`finn: Eva kann doch nicht | Kino ${when(start)}`]);
+  assert.deepEqual(await asServer('select called_off from rooms where id = $1', [room]), [{ called_off: false }]);
+});
+
+test('a round uses its own way to be off', async () => {
+  await roundPeople();
+  const round = await saveRound(eva, [finn, gina], { first: days(1, 17) });
+  const { room_id: room } = await meetupOf(round);
+  await assert.rejects(as(eva, 'select call_off_room($1)', [room]), /Room not found/);
+  await as(eva, 'select skip_round($1)', [round]);
+  assert.deepEqual(await asServer('select called_off from rooms where id = $1', [room]), [{ called_off: true }]);
+});
+
+test('whoever asked adds the place later, and everybody who is in hears about it', async () => {
+  await roundPeople();
+  const room = (await as(eva, `select id from create_room_atomic('coffee', 'Kino', $1::timestamptz, $1::timestamptz + interval '2 hours', 'undecided', null, null, true, true, 'everyone', '{}', '{}')`, [days(1, 17)]))[0].id;
+  const pick = (person, place) => as(person, `select pick_place($1, 'in_person', $2, null)`, [room, place]);
+  await come(finn, room);
+  await pushed();
+  await assert.rejects(pick(finn, 'Zuhause'), /Room not found/, 'only whoever asked');
+  await assert.rejects(pick(eva, ' '), /Name a place/);
+  await pick(eva, 'Kino am Ufer');
+  assert.deepEqual(lines(await pushed()), ['finn: Eva hat den Ort ausgesucht | Kino: Kino am Ufer'], 'only those who are in');
+  assert.deepEqual(await as(finn, 'select location_mode, place_name from rooms where id = $1', [room]), [{ location_mode: 'in_person', place_name: 'Kino am Ufer' }]);
+  await as(eva, 'select call_off_room($1)', [room]);
+  await assert.rejects(pick(eva, 'Woanders'), /Room not found/, 'not once it is off');
+});
+
+test('a friend link in a browser says who is asking, and nothing more', async () => {
+  await roundPeople();
+  await asServer(`update profiles set display_name = '<b>eva', figure = '0813' where id = $1`, [eva]);
+  const [{ get_or_create_friend_link: token }] = await as(eva, 'select get_or_create_friend_link()');
+  const visitLink = async (value, language = 'de') => { const response = await addPage.GET(new Request(`https://yubrio.test/add/${value}`, { headers: { 'accept-language': language } })); return { status: response.status, html: await response.text() }; };
+  const { status, html } = await visitLink(token);
+  assert.equal(status, 200);
+  assert.match(html, /&#60;b&#62;eva will dich dabeihaben/);
+  assert.match(html, /heads\/081\.webp/);
+  assert.match(html, /href="\?open=1"/);
+  assert.doesNotMatch(html, new RegExp(`<b>eva|${eva}|example\\.com`), 'no markup from names, no id, no address');
+  assert.match((await visitLink(token, 'en-US')).html, /wants you around/);
+  for (const wrong of ['0'.repeat(36), 'quatsch']) assert.equal((await visitLink(wrong)).status, 404);
+  await asServer(`update profiles set display_name = 'Eva', figure = null where id = $1`, [eva]);
+});
+
+test('imprint and privacy page exist once it is known who is behind Yubrio', async () => {
+  const legalPage = require('../.test-build/legal/[page].js');
+  const open = async (name) => { const response = await legalPage.GET(new Request(`https://yubrio.test/${name}`)); return { status: response.status, html: await response.text() }; };
+  assert.equal((await open('impressum')).status, 404);
+  assert.doesNotMatch((await visit('0'.repeat(36))).html, /datenschutz/, 'no link to a page that does not exist');
+  Object.assign(process.env, { EXPO_PUBLIC_IMPRINT: 'Erika Muster; Weg 1; 12345 Ort', EXPO_PUBLIC_CONTACT_EMAIL: 'hallo@example.com' });
+  try {
+    assert.match((await open('impressum')).html, /Erika Muster<br>Weg 1<br>12345 Ort/);
+    assert.match((await open('datenschutz')).html, /<h1>Datenschutz<\/h1>/);
+    assert.match((await visit('0'.repeat(36))).html, /href="\/datenschutz"/);
+  } finally { delete process.env.EXPO_PUBLIC_IMPRINT; delete process.env.EXPO_PUBLIC_CONTACT_EMAIL; }
 });

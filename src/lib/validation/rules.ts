@@ -36,19 +36,40 @@ export function filterInvitableFriendIds(friendIds: string[], viewerId: string, 
 }
 
 const halfHour = 30 * 60 * 1000;
+export const quarterHour = 15 * 60 * 1000;
 
-/** The first full or half hour that is at least 30 minutes away. */
-export function nextHalfHour(now: Date) {
-  const time = new Date(now.getTime() + halfHour);
-  time.setMinutes(time.getMinutes() > 30 ? 60 : time.getMinutes() > 0 ? 30 : 0, 0, 0);
-  return time.getTime();
+/** The first quarter hour that is at least five minutes away. */
+export function nextQuarter(now: Date) {
+  return Math.ceil((now.getTime() + 5 * 60 * 1000) / quarterHour) * quarterHour;
+}
+
+/**
+ * A time someone typed: "14", "1410", "14:10", "14 Uhr 10", "2:10 pm". It is the first one from `min` on, or null when it is not a time or later than `max`.
+ * With a 12-hour clock and no am or pm, it stays in the same half of the day as `current`.
+ */
+export function typedTime(text: string, { min, max, current, twelve }: { min: number; max: number; current: number; twelve: boolean }) {
+  const found = /^\s*(\d{1,2})(?:\s*(?::|\.|h|uhr|\s)\s*(\d{1,2})|(\d{2}))?\s*(?:uhr|h|:|\.)?\s*(?:([ap])\.?m?\.?)?\s*$/i.exec(text);
+  if (!found) return null;
+  const [hours, minutes] = [Number(found[1]), Number(found[2] ?? found[3] ?? 0)];
+  const half = found[4]?.toLowerCase();
+  if (minutes > 59 || hours > 24 || (half && (hours < 1 || hours > 12))) return null;
+  const at = (hour: number) => {
+    const date = new Date(min);
+    date.setHours(hour % 24, minutes, 0, 0);
+    if (date.getTime() < min) date.setDate(date.getDate() + 1);
+    return date.getTime() <= max ? date.getTime() : null;
+  };
+  if (half) return at(hours % 12 + (half === 'p' ? 12 : 0));
+  if (!twelve || hours < 1 || hours > 12) return at(hours);
+  const afternoon = new Date(current).getHours() >= 12;
+  return at(hours % 12 + (afternoon ? 12 : 0)) ?? at(hours % 12 + (afternoon ? 0 : 12));
 }
 
 /** Up to two start times for the rest of today: soon, and 19:00 or a bit later. */
 export function suggestStartTimes(now: Date) {
-  const soon = nextHalfHour(now);
+  const soon = nextQuarter(now);
   const evening = new Date(now).setHours(19, 0, 0, 0);
-  const later = evening >= soon + 2 * halfHour ? evening : soon + 3 * halfHour;
+  const later = evening >= soon + halfHour ? evening : soon + 3 * halfHour;
   return [soon, later].filter((time) => new Date(time).toDateString() === now.toDateString());
 }
 
@@ -102,9 +123,14 @@ export function roundState(round: { minimum: number; answerBy?: number; calledOf
   return coming >= round.minimum || !round.answerBy ? 'on' as const : round.minimum - coming;
 }
 
+/** The first plan that is not over before one of these times, and starts before it ends. */
+export function clashing<Plan extends { startsAt: number; endAt: number }>(plans: Plan[], times: number[], length: number) {
+  return plans.find((plan) => times.some((time) => plan.startsAt < time + length && plan.endAt > time));
+}
+
 /** How far "I’m free until" reaches: midnight, or six hours when it is already late. */
 export function freeUntilRange(now: Date) {
-  const min = nextHalfHour(now);
+  const min = nextQuarter(now);
   const midnight = new Date(now).setHours(24, 0, 0, 0);
   return { min, max: midnight - min >= 4 * 60 * 60 * 1000 ? midnight : min + 6 * 60 * 60 * 1000 };
 }

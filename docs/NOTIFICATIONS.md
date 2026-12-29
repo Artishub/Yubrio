@@ -8,10 +8,12 @@ Only for things that need an answer or change a plan. No reminders to open the a
 |---|---|---|
 | `ask`: “Max asks: Drinks at 6:30 PM?” | whoever is asked or invited, and whoever cannot make the time that was chosen | Plans and requests |
 | `in`, `voted`, `out`: someone answers, votes or drops out | the creator of the room, also for answers from the browser. In a round only `out`, to whoever picks the place, once it takes place | Plans and requests |
+| `out`, when whoever asked drops out alone | everybody who is in | Plans and requests |
+| `called_off`: whoever asked calls it off for everyone | everybody who was asked and has not said no | Plans and requests |
 | `set`: the time is set | everybody who can make it | Plans and requests |
 | `round`: a round asks two days before; `moved`: this one time is at another time, so everyone is asked again | everybody in the round | Plans and requests |
 | `added`: someone added you to a round | that person | Plans and requests |
-| `on`: enough people are in; `place`: the place is picked; `off`: it is called off | everybody who is in; when someone skips it, everybody who has not said no | Plans and requests |
+| `on`: enough people are in; `place`: the place is picked or changed, in every meetup; `off`: it is called off | everybody who is in; when someone skips it, everybody who has not said no | Plans and requests |
 | `host`: it is your turn to pick the place | that person | Plans and requests |
 | `friend`: a friend request | the person who is asked | Plans and requests |
 | `free`: a friend is free | friends who may see it, at most one in two hours | Someone is free |

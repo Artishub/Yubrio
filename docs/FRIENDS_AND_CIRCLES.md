@@ -4,7 +4,7 @@
 
 Friendships are reciprocal and use `pending` and `accepted` states. Never model friends as followers. The UI supports a share link, a code to scan, and a page that shows name and figure of the person behind the link. In the remote path, the link carries an opaque capability token; it never grants direct profile-table access. A new link scan creates a pending request; scanning an existing pending request accepts it. The UI distinguishes “Friend request sent” from an accepted connection and gives the recipient Accept and Decline. Declining only deletes the request. A sent request can be withdrawn.
 
-The QR code is black on white and holds the web address, so any phone camera can read it. Someone who opens a friend link before signing in sees it again right after.
+The QR code is black on white and holds the web address, so any phone camera can read it. In a browser, a friend link first opens a small page from the server (`api/add/[token].ts`), so nobody waits for the whole app to see who is asking. Its button opens the same address with `?open=1`, which leads to the app. Someone who opens a friend link before signing in sees it again right after.
 
 ## One person
 

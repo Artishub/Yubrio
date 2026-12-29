@@ -5,6 +5,7 @@ const {
   bestTime,
   canInviteToRoom,
   canSetOut,
+  clashing,
   daysAway,
   filterInvitableFriendIds,
   freeUntilRange,
@@ -18,6 +19,7 @@ const {
   roundState,
   sameSlot,
   suggestStartTimes,
+  typedTime,
   usualMinimum,
   weeksLater,
 } = require('../.test-build/rules.js');
@@ -67,17 +69,35 @@ test('room invite candidates exclude the viewer, members, and duplicate invites'
 test('suggested start times stay on today', () => {
   const at = (hours, minutes) => new Date(2026, 8, 9, hours, minutes, 20);
   const suggested = (hours, minutes) => suggestStartTimes(at(hours, minutes)).map((time) => new Date(time).toTimeString().slice(0, 5));
-  assert.deepEqual(suggested(10, 0), ['10:30', '19:00']);
-  assert.deepEqual(suggested(16, 40), ['17:30', '19:00']);
-  assert.deepEqual(suggested(18, 10), ['19:00', '20:30']);
-  assert.deepEqual(suggested(22, 10), ['23:00']);
-  assert.deepEqual(suggested(23, 45), []);
+  assert.deepEqual(suggested(10, 0), ['10:15', '19:00']);
+  assert.deepEqual(suggested(13, 46), ['14:00', '19:00']);
+  assert.deepEqual(suggested(13, 56), ['14:15', '19:00']);
+  assert.deepEqual(suggested(18, 10), ['18:30', '19:00']);
+  assert.deepEqual(suggested(22, 40), ['23:00']);
+  assert.deepEqual(suggested(23, 50), []);
 });
 
 test('free time reaches to midnight, or six hours when it is late', () => {
   const at = (day, hours, minutes = 0) => new Date(2026, 8, day, hours, minutes).getTime();
-  assert.deepEqual(freeUntilRange(new Date(at(9, 17, 5))), { min: at(9, 18), max: at(10, 0) });
-  assert.deepEqual(freeUntilRange(new Date(at(9, 22, 0))), { min: at(9, 22, 30), max: at(10, 4, 30) });
+  assert.deepEqual(freeUntilRange(new Date(at(9, 17, 5))), { min: at(9, 17, 15), max: at(10, 0) });
+  assert.deepEqual(freeUntilRange(new Date(at(9, 22, 0))), { min: at(9, 22, 15), max: at(10, 4, 15) });
+});
+
+test('a typed time is understood the way people write it', () => {
+  const at = (day, hours, minutes = 0) => new Date(2026, 8, day, hours, minutes).getTime();
+  const read = (text, range = {}) => typedTime(text, { min: at(9, 0), max: at(9, 23, 59), current: at(9, 19), twelve: false, ...range });
+  for (const text of ['1410', '14:10', '14.10', ' 14 10 ', '14 Uhr 10', '14:10 Uhr', '14h10', '2:10 pm']) assert.equal(read(text), at(9, 14, 10), text);
+  for (const [text, hours, minutes] of [['14', 14, 0], ['14 Uhr', 14, 0], ['930', 9, 30], ['0:05', 0, 5], ['24:00', 0, 0]]) assert.equal(read(text), at(9, hours, minutes), text);
+  for (const text of ['', 'abends', '25', '14:75', '13 pm', '14:10:20', '-3']) assert.equal(read(text), null, text);
+  const today = { min: at(9, 13, 46) + 20000 };
+  assert.equal(read('13:50', today), at(9, 13, 50));
+  assert.equal(read('13:30', today), null, 'already over');
+  assert.equal(read('1', { min: at(9, 22, 15), max: at(10, 4, 15) }), at(10, 1), 'after midnight');
+  const english = { twelve: true };
+  assert.equal(read('8:20', english), at(9, 20, 20), 'evening stays evening');
+  assert.equal(read('8:20 am', english), at(9, 8, 20));
+  assert.equal(read('12 am', english), at(9, 0));
+  assert.equal(read('2:10', { ...english, ...today, current: at(9, 14) }), at(9, 14, 10));
 });
 
 test('days are counted by the calendar, not by hours', () => {
@@ -137,4 +157,14 @@ test('a tapped notification only leads to rooms, rounds, friends and Today', () 
   assert.deepEqual(notificationTarget({ kind: 'friend' }), { page: 'friends' });
   assert.deepEqual(notificationTarget({ kind: 'free' }), { page: 'today' });
   for (const data of [undefined, {}, { route: '/you' }, { kind: 'x' }, { kind: 'ask', room: '../../you' }, { kind: 'added', round: '../you' }, { kind: 'ask', room: 7 }, { kind: 'friend', room: 'https://example.com' }]) assert.equal(notificationTarget(data), null);
+});
+
+test('a plan clashes when it runs at the same time, not when it only follows', () => {
+  const plan = { startsAt: 10 * hour, endAt: 12 * hour };
+  assert.equal(clashing([plan], [9 * hour], 2 * hour), plan);
+  assert.equal(clashing([plan], [11 * hour], 5 * hour), plan);
+  assert.equal(clashing([plan], [3 * hour, 11 * hour], hour), plan, 'one of several times is enough');
+  assert.equal(clashing([plan], [8 * hour], 2 * hour), undefined);
+  assert.equal(clashing([plan], [12 * hour], hour), undefined);
+  assert.equal(clashing([plan], [], hour), undefined);
 });
