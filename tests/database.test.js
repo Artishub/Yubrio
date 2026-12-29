@@ -834,7 +834,7 @@ test('the turn to pick the place goes around', async () => {
   assert.equal(host, eva);
   for (const person of [eva, finn, gina]) await come(person, room);
   await pushed();
-  const pick = (person, place = 'Nudelbar') => as(person, `select pick_round_place($1, 'in_person', $2, null)`, [room, place]);
+  const pick = (person, place = 'Nudelbar') => as(person, `select pick_place($1, 'in_person', $2, null)`, [room, place]);
   await assert.rejects(pick(finn), /Room not found/);
   await assert.rejects(pick(eva, ' '), /Name a place/);
   await pick(eva);
@@ -979,4 +979,19 @@ test('a round uses its own way to be off', async () => {
   await assert.rejects(as(eva, 'select call_off_room($1)', [room]), /Room not found/);
   await as(eva, 'select skip_round($1)', [round]);
   assert.deepEqual(await asServer('select called_off from rooms where id = $1', [room]), [{ called_off: true }]);
+});
+
+test('whoever asked adds the place later, and everybody who is in hears about it', async () => {
+  await roundPeople();
+  const room = (await as(eva, `select id from create_room_atomic('coffee', 'Kino', $1::timestamptz, $1::timestamptz + interval '2 hours', 'undecided', null, null, true, true, 'everyone', '{}', '{}')`, [days(1, 17)]))[0].id;
+  const pick = (person, place) => as(person, `select pick_place($1, 'in_person', $2, null)`, [room, place]);
+  await come(finn, room);
+  await pushed();
+  await assert.rejects(pick(finn, 'Zuhause'), /Room not found/, 'only whoever asked');
+  await assert.rejects(pick(eva, ' '), /Name a place/);
+  await pick(eva, 'Kino am Ufer');
+  assert.deepEqual(lines(await pushed()), ['finn: Eva hat den Ort ausgesucht | Kino: Kino am Ufer'], 'only those who are in');
+  assert.deepEqual(await as(finn, 'select location_mode, place_name from rooms where id = $1', [room]), [{ location_mode: 'in_person', place_name: 'Kino am Ufer' }]);
+  await as(eva, 'select call_off_room($1)', [room]);
+  await assert.rejects(pick(eva, 'Woanders'), /Room not found/, 'not once it is off');
 });

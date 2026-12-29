@@ -12,6 +12,10 @@ Show activity, title, time, place or link, who is in, and one line for each thin
 
 Gaming stays an activity type. The game goes into the title and the server or invite link into the “where” field.
 
+## Adding the place later
+
+Whoever asked can add or change the place on the page of the meetup until it ends. Everybody who is in gets a notification, and link guests see it on their page.
+
 ## Finding a time
 
 While a meetup has offered times (`room_times`), its time is open. Everyone taps the times that suit and is in with that. Only the creator sets the time, at any point, and sees beforehand who cannot make it. Those people are no longer in. With the app they are asked again, now with the fixed time; link guests can change their answer on their page. Until the time is set, `starts_at` is the latest offered time, so the meetup does not end before the vote. Lists, coming later and being on the way only show once the time is set.

@@ -155,6 +155,7 @@ const de = {
     off: 'Fällt aus', offTitle: 'Das fällt aus.', calledOff: (name: string) => `${name} hat abgesagt`, youCalledOff: 'Du hast abgesagt',
     callOff: 'Absagen', callOffTitle: 'Für wen sagst du ab?', callOffText: 'Die anderen bekommen eine Mitteilung.', callOffAll: 'Für alle absagen', onlyMe: 'Nur ich komme nicht',
     callOffGuests: (names: string, plural: boolean) => `${names} ${plural ? 'haben' : 'hat'} über den Link zugesagt und ${plural ? 'bekommen' : 'bekommt'} keine. Sag am besten kurz Bescheid.`,
+    addPlace: 'Ort eintragen',
     leave: 'Doch nicht dabei', leaveQuestion: 'Doch nicht dabei? Du kannst jederzeit wieder zusagen.',
   },
   profile: {
@@ -339,6 +340,7 @@ const en: typeof de = {
     off: 'Called off', offTitle: 'It’s off.', calledOff: (name) => `${name} called it off`, youCalledOff: 'You called it off',
     callOff: 'Call it off', callOffTitle: 'Who is it off for?', callOffText: 'The others get a notification.', callOffAll: 'Call it off for everyone', onlyMe: 'Just I can’t make it',
     callOffGuests: (names, plural) => `${names} answered through the link and ${plural ? 'don’t' : 'doesn’t'} get one. Best to tell them directly.`,
+    addPlace: 'Add a place',
     leave: 'Not coming after all', leaveQuestion: 'Not coming after all? You can say yes again anytime.',
   },
   profile: {

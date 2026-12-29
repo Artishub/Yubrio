@@ -269,8 +269,8 @@ export async function skipRound(roundId: string) {
   sendNotifications();
 }
 
-export async function pickRoundPlace(roomId: string, place: Pick<Room, 'locationMode' | 'placeName' | 'onlineDetails'>) {
-  const { error } = await database.rpc('pick_round_place', { p_room_id: roomId, p_location_mode: place.locationMode, p_place_name: place.placeName ?? null, p_online_details: place.onlineDetails ?? null });
+export async function pickPlace(roomId: string, place: Pick<Room, 'locationMode' | 'placeName' | 'onlineDetails'>) {
+  const { error } = await database.rpc('pick_place', { p_room_id: roomId, p_location_mode: place.locationMode, p_place_name: place.placeName ?? null, p_online_details: place.onlineDetails ?? null });
   if (error) throw error;
   sendNotifications();
 }

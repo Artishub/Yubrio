@@ -94,9 +94,9 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
   const settled = over || isSettled(room);
   const missing = room.items.filter((item) => !item.by).length;
   const lonely = mine && !room.round && remoteActive && !over && !names.length;
-  /** In a round without a fixed place, one of them picks it this time. The creator may step in. */
+  /** Whoever asked picks the place, also later. In a round without a fixed place it is someone else each time, and the creator may step in. */
   const host = over || off || !round ? undefined : round.members.find((member) => member.id === room.round?.hostId);
-  const picks = Boolean(round) && !over && !off && (host?.id === me.id || mine);
+  const picks = !over && !off && (host?.id === me.id || mine);
 
   const run = async (action: () => Promise<unknown>, done?: () => void) => {
     setBusy(true); setFailed(false);
@@ -166,7 +166,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
       {canChat || room.joined || round ? <Panel>
         {canChat ? <Row first title={copy.room.chat} detail={last ? `${last.author.id === me.id ? copy.you : displayName(last.author.name)}: ${last.body}` : copy.room.chatEmpty} onPress={() => open({ name: 'chat' })} /> : null}
         {round ? <Row first={!canChat} title={displayTitle(round.title)} detail={rhythm(round.regularAt, round.weeks)} onPress={() => router.push({ pathname: '/round/[id]', params: { id: round.id } })} /> : null}
-        {picks && (place || host?.id !== me.id) ? <Row title={place ? copy.round.repick : copy.round.pick} onPress={() => open({ name: 'place' })} /> : null}
+        {picks && (place || host?.id !== me.id) ? <Row title={place ? copy.round.repick : round ? copy.round.pick : copy.room.addPlace} onPress={() => open({ name: 'place' })} /> : null}
         {room.joined && !over && !off ? <>
           {settled ? <Row first={!canChat && !round} title={copy.room.calendar} onPress={() => void addToCalendar(room).catch(() => setNotice(copy.room.calendarFailed))} /> : null}
           {!voting && room.locationMode !== 'online' ? <Row first={!canChat && !round && !settled} title={copy.room.items} detail={!room.items.length ? copy.room.itemsNone : missing ? copy.room.itemsMissing(missing) : copy.room.itemsDone} onPress={() => open({ name: 'items' })} /> : null}
