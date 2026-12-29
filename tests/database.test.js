@@ -1006,7 +1006,7 @@ test('a friend link in a browser says who is asking, and nothing more', async ()
   assert.equal(status, 200);
   assert.match(html, /&#60;b&#62;eva will dich dabeihaben/);
   assert.match(html, /heads\/081\.webp/);
-  assert.match(html, /href="\?open"/);
+  assert.match(html, /href="\?open=1"/);
   assert.doesNotMatch(html, new RegExp(`<b>eva|${eva}|example\\.com`), 'no markup from names, no id, no address');
   assert.match((await visitLink(token, 'en-US')).html, /wants you around/);
   for (const wrong of ['0'.repeat(36), 'quatsch']) assert.equal((await visitLink(wrong)).status, 404);

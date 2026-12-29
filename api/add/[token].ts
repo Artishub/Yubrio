@@ -1,5 +1,5 @@
 // The page behind a friend link in a browser: who is asking, before the whole app loads.
-// The button opens the same address with "?open", which vercel.json gives to the app (app/add/[handle].tsx).
+// The button opens the same address with "?open=1", which vercel.json gives to the app (app/add/[handle].tsx).
 import { pool } from '../_lib/database.js';
 import { page } from '../_lib/page.js';
 import { backgrounds, escape, ink, letter } from '../_lib/ring.js';
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
     const name = person.display_name.trim().replace(/^./u, (first) => first.toUpperCase()) || text.someone;
     const color = colorOf(person);
     const title = text.title(name);
-    return page(text.locale, 200, `<h1>${escape(title)}</h1><p>${text.text}</p>${face(name, person.figure, color)}<a class="button main" href="?open">${text.button}</a><p class="small center">${text.hint}</p>`, { page: color, settled: false }, { title, description: text.text });
+    return page(text.locale, 200, `<h1>${escape(title)}</h1><p>${text.text}</p>${face(name, person.figure, color)}<a class="button main" href="?open=1">${text.button}</a><p class="small center">${text.hint}</p>`, { page: color, settled: false }, { title, description: text.text });
   } catch (error) {
     console.error('Friend page failed:', error instanceof Error ? error.message : error);
     return page(text.locale, 503, `${sign}<h1>${text.failedTitle}</h1><p>${text.failed}</p><a class="button main" href="">${text.retry}</a>`);
