@@ -12,7 +12,7 @@ Without friends, the card suggests inviting some, or creating a meetup and sendi
 
 ## New meetup
 
-Plus → one page with a sentence to fill in: what, when, with whom → the page of the meetup, which says that it is out. The choices for the tapped blank appear below the sentence, and every blank can be changed at any time. Coming from a friend who is free, that friend and what they want are already chosen. Groups are shortcuts that tick several people. Without friends, the third blank is left out and the meetup offers the link instead. Tapping several times lets everyone vote. If saving fails, everything stays filled in.
+Plus → one page with a sentence to fill in: what, when, with whom → the page of the meetup, which says that it is out. The choices for the tapped blank appear below the sentence, and every blank can be changed at any time. Coming from a friend who is free, that friend and what they want are already chosen. Groups are shortcuts that tick several people. “Only by link” asks nobody: no friend sees the meetup, only whoever gets the link. Without friends, the third blank is left out and it is always that way. Tapping several times lets everyone vote. If saving fails, everything stays filled in.
 
 ## Regular round
 

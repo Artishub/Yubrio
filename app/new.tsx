@@ -7,7 +7,7 @@ import { OtherTime } from '@/components/other-time';
 import { PeopleAndGroups } from '@/components/people-picker';
 import { OnceOrRegular, RoundForm } from '@/components/round-form';
 import { Blank, LengthPicker, Sentence, Tile, Tiles } from '@/components/sentence';
-import { Button, Colored, ErrorText, Field, Footer, LoadingPage, TopBar, YText } from '@/components/ui';
+import { Button, Chip, Colored, ErrorText, Field, Footer, LoadingPage, TopBar, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
 import { activityColors, ActivityType, maxWidth, newColor, openPage, spacing } from '@/design/tokens';
 import { nextHalfHour, parseLink, suggestStartTimes } from '@/lib/validation/rules';
@@ -47,13 +47,14 @@ export default function NewScreen() {
 function Once({ begun, onRegular }: { begun: Begun; onRegular: (values: Begun) => void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { people, addRoom } = useDemo();
+  const { me, people, remoteActive, addRoom } = useDemo();
   const [opened] = useState(Date.now);
   const [activity, setActivity] = useState(begun.activity);
   const [own, setOwn] = useState(begun.own);
   const [part, setPart] = useState<Part>(begun.activity || begun.own ? 'when' : 'what');
   const [everyone, setEveryone] = useState(false);
   const [chosen, setChosen] = useState(begun.chosen);
+  const [linkChosen, setLinkChosen] = useState(false);
   /** One start, or several times to vote on. "Now" is always on its own. */
   const [start, setStart] = useState<'now' | number[]>([]);
   const [added, setAdded] = useState<number[]>([]);
@@ -63,6 +64,8 @@ function Once({ begun, onRegular }: { begun: Begun; onRegular: (values: Begun) =
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  /** No friend is asked, only whoever gets the link. Without friends there is no other way. */
+  const onlyLink = linkChosen || !people.length;
   const names = people.filter((person) => chosen.includes(person.id)).map((person) => displayName(person.name));
   const times = start === 'now' ? [] : start;
   const voting = times.length > 1;
@@ -70,9 +73,9 @@ function Once({ begun, onRegular }: { begun: Begun; onRegular: (values: Begun) =
   const filled: Record<Part, string> = {
     what: displayTitle(own) || (activity ? activityTitle(activity) : ''),
     when: start === 'now' ? copy.create.now : voting ? copy.create.choice(times.length) : times.length ? today(times[0]) ? copy.create.today(clock(times[0])) : inSentence(times[0], opened) : '',
-    who: everyone ? copy.create.withWhom(copy.create.everyoneIn) : names.length ? copy.create.withWhom(names.length > 2 ? copy.create.andMore(names[0], names.length - 1) : nameList(names)) : '',
+    who: onlyLink ? copy.create.byLink : everyone ? copy.create.withWhom(copy.create.everyoneIn) : names.length ? copy.create.withWhom(names.length > 2 ? copy.create.andMore(names[0], names.length - 1) : nameList(names)) : '',
   };
-  const ready = Boolean(filled.what && filled.when && (filled.who || !people.length));
+  const ready = Boolean(filled.what && filled.when && filled.who);
   const next = (['what', 'when', 'who'] as Part[]).find((item) => item !== part && !filled[item]);
 
   const close = () => router.canGoBack() ? router.back() : router.replace('/');
@@ -83,9 +86,9 @@ function Once({ begun, onRegular }: { begun: Begun; onRegular: (values: Begun) =
       const id = await addRoom({
         activity: own.trim() ? 'custom' : activity ?? 'custom', title: filled.what, times: stillAhead(times), length: hours * hour,
         locationMode: link ? 'online' : where.trim() ? 'in_person' : 'undecided', placeName: link ? undefined : where.trim() || undefined, onlineDetails: link ?? undefined,
-        audience: everyone || !people.length ? 'everyone' : 'people', profileIds: chosen,
+        audience: everyone || !people.length ? 'everyone' : 'people', profileIds: onlyLink ? [me.id] : chosen,
       });
-      router.replace({ pathname: '/room/[id]', params: { id, sent: '1' } });
+      router.replace({ pathname: '/room/[id]', params: { id, sent: onlyLink ? 'link' : 'friends' } });
     } catch { setFailed(true); setBusy(false); }
   };
 
@@ -93,7 +96,7 @@ function Once({ begun, onRegular }: { begun: Begun; onRegular: (values: Begun) =
   const toggle = (time: number) => setStart(times.includes(time) ? times.filter((item) => item !== time) : [...times, time]);
   const offered = [...new Set([...suggestStartTimes(new Date(opened)), ...[12, 18, 20].map(tomorrow), ...added])].sort((a, b) => a - b);
   const days = [...new Set([copy.time.today, ...offered.map((time) => day(time, opened))])];
-  const label = !people.length ? copy.create.create : everyone ? voting ? copy.create.voteEveryone : copy.create.askEveryone : names.length > 2 ? (voting ? copy.create.voteCount : copy.create.askCount)(names.length) : (voting ? copy.create.vote : copy.create.ask)(nameList(names));
+  const label = onlyLink ? copy.create.create : everyone ? voting ? copy.create.voteEveryone : copy.create.askEveryone : names.length > 2 ? (voting ? copy.create.voteCount : copy.create.askCount)(names.length) : (voting ? copy.create.vote : copy.create.ask)(nameList(names));
   const colors = openPage(own.trim() ? activityColors.custom : activity ? activityColors[activity] : newColor);
 
   return <Colored page colors={colors}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.flex, { backgroundColor: colors.page, paddingTop: insets.top }]}>
@@ -119,8 +122,10 @@ function Once({ begun, onRegular }: { begun: Begun; onRegular: (values: Begun) =
         <LengthPicker title={times.length === 1 || start === 'now' ? copy.create.ends(clock((start === 'now' ? opened : times[0]) + hours * hour)) : copy.create.lasts(copy.create.hours(hours))} detail={times.length === 1 || start === 'now' ? copy.create.hours(hours) : undefined} hours={hours} onChange={setHours} />
         <Field accessibilityLabel={copy.create.where} value={where} onChangeText={setWhere} maxLength={200} placeholder={copy.create.where} />
       </> : null}
-      {part === 'who' ? <PeopleAndGroups everyone={everyone} chosen={chosen} onChange={(ids, all) => { setChosen(ids); setEveryone(all); }} /> : null}
-      {!people.length && ready ? <YText>{copy.create.noFriends}</YText> : null}
+      {part === 'who' ? <PeopleAndGroups everyone={everyone} chosen={chosen} onChange={(ids, all) => { setChosen(ids); setEveryone(all); setLinkChosen(false); }}>
+        {remoteActive ? <Chip label={copy.create.onlyLink} selected={linkChosen} onPress={() => { setChosen([]); setEveryone(false); setLinkChosen(!linkChosen); }} /> : null}
+      </PeopleAndGroups> : null}
+      {onlyLink && ready ? <YText>{copy.create.linkNext}</YText> : null}
     </ScrollView>
     <Footer><ErrorText>{failed ? copy.failed : ''}</ErrorText>{ready ? <Button label={busy ? copy.busy : label} disabled={busy} onPress={() => void create()} /> : <Button label={copy.next} disabled={!filled[part] || !next} onPress={() => { if (next) setPart(next); }} />}</Footer>
   </KeyboardAvoidingView>

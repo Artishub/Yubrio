@@ -43,8 +43,8 @@ const de = {
   create: {
     label: 'Neues Treffen', what: 'Was?', when: 'Wann?', who: 'Mit wem?', withWhom: (names: string) => `mit ${names}`, everyoneIn: 'allen Freunden', andMore: (name: string, count: number) => `${name} und ${count} weiteren`,
     now: 'jetzt', today: (clock: string) => `heute um ${clock}`, choice: (count: number) => `${count} Zeiten zur Wahl`,
-    own: 'Oder schreib was Eigenes', everyone: 'Alle',
-    noFriends: 'Du bekommst gleich einen Link für eure Gruppe. Antworten geht ohne App.',
+    own: 'Oder schreib was Eigenes', everyone: 'Alle', onlyLink: 'Nur per Link', byLink: 'per Link',
+    linkNext: 'Du bekommst gleich einen Link zum Verschicken. Antworten geht ohne App.',
     whenHint: 'Tipp ruhig mehrere an, dann stimmt ihr ab.', other: 'Andere Zeit', take: (when: string) => `${when} dazunehmen`, time: 'Uhrzeit',
     ends: (clock: string) => `Geht bis ${clock}`, lasts: (hours: string) => `Dauert ${hours}`, hours: (count: number) => count === 1 ? '1 Stunde' : `${count} Stunden`, shorter: 'Kürzer', longer: 'Länger',
     where: 'Ort oder Link, wenn du magst',
@@ -52,7 +52,7 @@ const de = {
     vote: (names: string) => `${names} abstimmen lassen`, voteEveryone: 'Alle abstimmen lassen', voteCount: (count: number) => `${count} Leute abstimmen lassen`,
     sentTo: (names: string, plural: boolean) => `Ist raus! ${names} ${plural ? 'sehen' : 'sieht'} es in der App.`,
     sentToEveryone: 'Ist raus! Deine Freunde sehen es in der App.',
-    sentAlone: 'Schick jetzt den Link in eure Gruppe. Antworten geht ohne App.',
+    sentAlone: 'Wer den Link bekommt, kann antworten, auch ohne App.',
   },
   round: {
     once: 'Einmal', regular: 'Immer wieder', label: 'Neue Runde', change: 'Runde ändern',
@@ -224,8 +224,8 @@ const en: typeof de = {
   create: {
     label: 'New plan', what: 'What?', when: 'When?', who: 'With whom?', withWhom: (names) => `with ${names}`, everyoneIn: 'all friends', andMore: (name, count) => `${name} and ${count} more`,
     now: 'now', today: (clock) => `today at ${clock}`, choice: (count) => `${count} times to choose from`,
-    own: 'Or write your own', everyone: 'Everyone',
-    noFriends: 'You’ll get a link for your group next. They can answer without the app.',
+    own: 'Or write your own', everyone: 'Everyone', onlyLink: 'Only by link', byLink: 'by link',
+    linkNext: 'You’ll get a link to send next. They can answer without the app.',
     whenHint: 'Tap more than one and everyone can vote.', other: 'Another time', take: (when) => `Add ${when}`, time: 'Time',
     ends: (clock) => `Ends at ${clock}`, lasts: (hours) => `Lasts ${hours}`, hours: (count) => count === 1 ? '1 hour' : `${count} hours`, shorter: 'Shorter', longer: 'Longer',
     where: 'A place or link, if you like',
@@ -233,7 +233,7 @@ const en: typeof de = {
     vote: (names) => `Let ${names} vote`, voteEveryone: 'Let everyone vote', voteCount: (count) => `Let ${count} people vote`,
     sentTo: (names) => `It’s out! ${names} will see it in the app.`,
     sentToEveryone: 'It’s out! Your friends will see it in the app.',
-    sentAlone: 'Now send the link to your group. They can answer without the app.',
+    sentAlone: 'Whoever gets the link can answer, even without the app.',
   },
   round: {
     once: 'Once', regular: 'Regularly', label: 'New regular plan', change: 'Change regular plan',

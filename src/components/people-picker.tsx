@@ -26,14 +26,15 @@ export function PeoplePicker({ people, selected, onChange }: { people: Person[];
   })}</View>;
 }
 
-/** Groups as a shortcut, and below them everyone, those who have time first. */
-export function PeopleAndGroups({ everyone, chosen, onChange }: { everyone: boolean; chosen: string[]; onChange: (ids: string[], everyone: boolean) => void }) {
+/** Groups as a shortcut, and below them everyone, those who have time first. `children` are more shortcuts. */
+export function PeopleAndGroups({ everyone, chosen, onChange, children }: { everyone: boolean; chosen: string[]; onChange: (ids: string[], everyone: boolean) => void; children?: React.ReactNode }) {
   const { people, circles, availability } = useDemo();
   const groups = circles.filter((circle) => circle.memberIds.length);
   const inGroup = (ids: string[]) => !everyone && ids.every((id) => chosen.includes(id));
   const isFree = (id: string) => Number(availability.some((item) => item.personId === id));
   return <>
     <Chips><Chip label={copy.create.everyone} selected={everyone} onPress={() => onChange(everyone ? [] : people.map((person) => person.id), !everyone)} />
+      {children}
       {groups.map((group) => <Chip key={group.id} label={group.name} selected={inGroup(group.memberIds)} onPress={() => onChange(inGroup(group.memberIds) ? chosen.filter((id) => !group.memberIds.includes(id)) : [...new Set([...(everyone ? [] : chosen), ...group.memberIds])], false)} />)}</Chips>
     <PeoplePicker people={[...people].sort((a, b) => isFree(b.id) - isFree(a.id))} selected={chosen} onChange={(ids) => onChange(ids, false)} />
   </>;

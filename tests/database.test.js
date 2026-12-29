@@ -482,6 +482,23 @@ test('friends hear about a new room in their own language and time, and nobody e
   assert.deepEqual(await pushed(), [], 'a deleted room tells nobody that somebody left');
 });
 
+test('a meetup only by link stays hidden from friends, and whoever gets the link can answer', async () => {
+  await forgetPushes();
+  const start = days(1, 17);
+  const room = await ask(eva, 'Nur per Link', start, [eva]);
+  const [{ id: vote }] = await as(eva, `select id from create_room_with_times('food', 'Abstimmen per Link', $1, interval '2 hours', 'undecided', null, null, 'people', $2)`, [[start, days(2, 17)], [eva]]);
+  assert.deepEqual(await pushed(), []);
+  for (const id of [room, vote]) {
+    assert.equal((await as(eva, 'select 1 from rooms where id = $1', [id])).length, 1);
+    assert.deepEqual(await as(finn, 'select 1 from rooms where id = $1', [id]), []);
+    await assert.rejects(as(finn, 'insert into room_members (room_id, profile_id) values ($1, $2)', [id, finn]), /row-level security/);
+  }
+  assert.equal((await reply(await makeLink(eva, room), 'Kim', 'in')).status, 303);
+  assert.deepEqual(await as(eva, 'select name, answer from room_guests where room_id = $1', [room]), [{ name: 'Kim', answer: 'in' }]);
+  await asServer('delete from public.rooms where id = any($1)', [[room, vote]]);
+  await forgetPushes();
+});
+
 test('only the people who were asked hear about it', async () => {
   await asServer(`insert into friendships (requester_id, addressee_id, status) values ($1, $2, 'accepted')`, [eva, hugo]);
   await forgetPushes();

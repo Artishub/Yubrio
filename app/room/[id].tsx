@@ -38,7 +38,7 @@ export default function RoomScreen() {
   const remote = useQuery({ queryKey: ['room', id], queryFn: () => fetchRoomById(id, me.id), enabled: remoteActive, staleTime: 15_000 });
   const room = remote.data ?? [...rooms, ...roomArchive].find((item) => item.id === id);
   const back = () => router.canGoBack() ? router.back() : router.replace('/');
-  if (room) return <RoomPage room={room} arrived={sent === '1' ? 'sent' : joined === '1' ? 'joined' : undefined} chatOpen={chat === '1'} onClose={back} />;
+  if (room) return <RoomPage room={room} arrived={sent === 'link' || sent === 'friends' ? sent : joined === '1' ? 'joined' : undefined} chatOpen={chat === '1'} onClose={back} />;
   if (remoteLoading || remote.isLoading) return <LoadingPage />;
   if (remote.isError) return <Question title={copy.room.failedTitle} onClose={back} footer={<Button label={copy.again} onPress={() => void remote.refetch()} />} />;
   return <Question title={copy.room.goneTitle} hint={copy.room.goneText} onClose={back} footer={<Button label={copy.room.toHome} onPress={() => router.replace('/')} />} />;
@@ -47,7 +47,7 @@ export default function RoomScreen() {
 type Panels = { name: 'who' | 'chat' | 'late' | 'items' | 'time' | 'bring' | 'link' | 'leave' | 'place' } | { name: 'person'; person: Person; message?: Message };
 
 /** A question in full color. Once you are in and not alone, the page turns dark and only the ring keeps the color. */
-function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 'joined' | 'sent'; chatOpen: boolean; onClose: () => void }) {
+function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 'joined' | 'link' | 'friends'; chatOpen: boolean; onClose: () => void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -71,7 +71,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
   const guestsAndMembers = [...others, ...coming];
   const names = guestsAndMembers.map((person) => displayName(person.name));
   const asked = silentPeople(room, people, me, round).map((person) => displayName(person.name));
-  const [notice, setNotice] = useState(arrived !== 'sent' || !people.length ? '' : asked.length ? copy.create.sentTo(nameList(asked), asked.length > 1) : copy.create.sentToEveryone);
+  const [notice, setNotice] = useState(arrived !== 'friends' ? '' : asked.length ? copy.create.sentTo(nameList(asked), asked.length > 1) : copy.create.sentToEveryone);
   const [written, setWritten] = useState<Message[]>([]);
   // Coming back to this page later must not celebrate again.
   useEffect(() => { if (arrived || chatOpen) router.setParams({ joined: undefined, sent: undefined, chat: undefined }); }, [arrived, chatOpen, router]);
