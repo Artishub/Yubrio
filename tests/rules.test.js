@@ -5,6 +5,7 @@ const {
   bestTime,
   canInviteToRoom,
   canSetOut,
+  clashing,
   daysAway,
   filterInvitableFriendIds,
   freeUntilRange,
@@ -137,4 +138,14 @@ test('a tapped notification only leads to rooms, rounds, friends and Today', () 
   assert.deepEqual(notificationTarget({ kind: 'friend' }), { page: 'friends' });
   assert.deepEqual(notificationTarget({ kind: 'free' }), { page: 'today' });
   for (const data of [undefined, {}, { route: '/you' }, { kind: 'x' }, { kind: 'ask', room: '../../you' }, { kind: 'added', round: '../you' }, { kind: 'ask', room: 7 }, { kind: 'friend', room: 'https://example.com' }]) assert.equal(notificationTarget(data), null);
+});
+
+test('a plan clashes when it runs at the same time, not when it only follows', () => {
+  const plan = { startsAt: 10 * hour, endAt: 12 * hour };
+  assert.equal(clashing([plan], [9 * hour], 2 * hour), plan);
+  assert.equal(clashing([plan], [11 * hour], 5 * hour), plan);
+  assert.equal(clashing([plan], [3 * hour, 11 * hour], hour), plan, 'one of several times is enough');
+  assert.equal(clashing([plan], [8 * hour], 2 * hour), undefined);
+  assert.equal(clashing([plan], [12 * hour], hour), undefined);
+  assert.equal(clashing([plan], [], hour), undefined);
 });

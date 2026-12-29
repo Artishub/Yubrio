@@ -26,6 +26,7 @@ import { fetchRoomById, fetchRoomMessages, inviteFriendsToRoom, removeRoomGuest,
 import { canInviteToRoom, canSetOut, filterInvitableFriendIds, nextHalfHour, openTimes, parseLink } from '@/lib/validation/rules';
 import { useDemo } from '@/stores/demo-store';
 import { Guest, Message, Person, Progress, Room } from '@/types';
+import { clashText } from '@/utils/clash';
 import { displayName, displayTitle, nameList } from '@/utils/names';
 import { askedOn, rhythm, roundNews, roundQuestion } from '@/utils/rounds';
 import { answerSeats, arrivalSeats, comingGuests, creatorName, isSettled, otherMembers, silentPeople } from '@/utils/seats';
@@ -52,7 +53,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const standard = useColors();
-  const { me, people, rounds, now, remoteActive, joinRoom, declineRoom, callOffRoom, voteTimes, pickTime, setProgress, addItem } = useDemo();
+  const { me, people, rooms, rounds, now, remoteActive, joinRoom, declineRoom, callOffRoom, voteTimes, pickTime, setProgress, addItem } = useDemo();
   const canChat = room.chatEnabled && (room.joined || (room.endAt <= now && remoteActive));
   const [panel, setPanel] = useState<Panels | null>(chatOpen && canChat ? { name: 'chat' } : null);
   /** What just happened, for the confetti once it is settled and the one question about notifications. */
@@ -139,6 +140,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
     : going && names.length ? progress ? <>{progress === 'there' ? null : <Button label={busy ? copy.busy : copy.room.arrive} disabled={busy} onPress={() => void run(() => setProgress(room.id, 'there'))} />}<Button kind="plain" label={progress === 'there' ? copy.room.notThere : copy.room.notGone} disabled={busy} onPress={() => void run(() => setProgress(room.id, progress === 'there' ? 'on_the_way' : null))} /></> : <Button label={busy ? copy.busy : copy.room.go} disabled={busy} onPress={() => void run(() => setProgress(room.id, 'on_the_way'), () => setMoment(undefined))} />
     : null;
   const colors = off ? { ...standard, main: color } : openPage(color);
+  const clash = over || off || declined ? '' : clashText({ rooms, rounds, me: me.id, times: voting ? chosen : room.joined ? [] : [room.startsAt], length: room.endAt - room.startsAt, room });
   const whoOrNext = off && round ? copy.round.nextTime(`${day(round.nextAt, now)} ${clock(round.nextAt)}`) : off ? mine ? copy.room.youCalledOff : copy.room.calledOff(creator) : whoIsIn;
   const who = <YText kind="strong" center selectable={Boolean(notice)} accessibilityLiveRegion="polite" color={notice ? colors.link : undefined}>{notice || whoOrNext}</YText>;
   return <Colored page colors={colors}><View style={[styles.flex, { backgroundColor: colors.page, paddingTop: insets.top }]}>
@@ -178,7 +180,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
         </> : null}
       </Panel> : null}
     </ScrollView>
-    {footer || (failed && !panel) ? <Footer><ErrorText>{failed && !panel ? copy.failed : ''}</ErrorText>{footer}</Footer> : null}
+    {footer || (failed && !panel) ? <Footer><ErrorText>{failed && !panel ? copy.failed : ''}</ErrorText>{clash ? <YText center accessibilityLiveRegion="polite">{clash}</YText> : null}{footer}</Footer> : null}
     {moment && settled ? <Confetti /> : null}
 
     {panel?.name === 'who' ? <Sheet onClose={close}><Who room={room} others={others} onOpen={(person) => open({ name: 'person', person })} /></Sheet> : null}

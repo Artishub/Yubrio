@@ -102,6 +102,11 @@ export function roundState(round: { minimum: number; answerBy?: number; calledOf
   return coming >= round.minimum || !round.answerBy ? 'on' as const : round.minimum - coming;
 }
 
+/** The first plan that is not over before one of these times, and starts before it ends. */
+export function clashing<Plan extends { startsAt: number; endAt: number }>(plans: Plan[], times: number[], length: number) {
+  return plans.find((plan) => times.some((time) => plan.startsAt < time + length && plan.endAt > time));
+}
+
 /** How far "I’m free until" reaches: midnight, or six hours when it is already late. */
 export function freeUntilRange(now: Date) {
   const min = nextHalfHour(now);

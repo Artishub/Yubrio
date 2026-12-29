@@ -12,6 +12,7 @@ import { copy } from '@/design/copy';
 import { activityColors, ActivityType, maxWidth, newColor, openPage, spacing } from '@/design/tokens';
 import { nextHalfHour, parseLink, suggestStartTimes } from '@/lib/validation/rules';
 import { useDemo } from '@/stores/demo-store';
+import { clashText } from '@/utils/clash';
 import { activityTitle, displayName, displayTitle, nameList, wishActivity } from '@/utils/names';
 import { clock, day, inSentence } from '@/utils/when';
 
@@ -47,7 +48,7 @@ export default function NewScreen() {
 function Once({ begun, onRegular }: { begun: Begun; onRegular: (values: Begun) => void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { people, addRoom } = useDemo();
+  const { me, people, rooms, rounds, addRoom } = useDemo();
   const [opened] = useState(Date.now);
   const [activity, setActivity] = useState(begun.activity);
   const [own, setOwn] = useState(begun.own);
@@ -94,6 +95,7 @@ function Once({ begun, onRegular }: { begun: Begun; onRegular: (values: Begun) =
   const offered = [...new Set([...suggestStartTimes(new Date(opened)), ...[12, 18, 20].map(tomorrow), ...added])].sort((a, b) => a - b);
   const days = [...new Set([copy.time.today, ...offered.map((time) => day(time, opened))])];
   const label = !people.length ? copy.create.create : everyone ? voting ? copy.create.voteEveryone : copy.create.askEveryone : names.length > 2 ? (voting ? copy.create.voteCount : copy.create.askCount)(names.length) : (voting ? copy.create.vote : copy.create.ask)(nameList(names));
+  const clash = clashText({ rooms, rounds, me: me.id, times: start === 'now' ? [opened] : times, length: hours * hour });
   const colors = openPage(own.trim() ? activityColors.custom : activity ? activityColors[activity] : newColor);
 
   return <Colored page colors={colors}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.flex, { backgroundColor: colors.page, paddingTop: insets.top }]}>
@@ -122,7 +124,7 @@ function Once({ begun, onRegular }: { begun: Begun; onRegular: (values: Begun) =
       {part === 'who' ? <PeopleAndGroups everyone={everyone} chosen={chosen} onChange={(ids, all) => { setChosen(ids); setEveryone(all); }} /> : null}
       {!people.length && ready ? <YText>{copy.create.noFriends}</YText> : null}
     </ScrollView>
-    <Footer><ErrorText>{failed ? copy.failed : ''}</ErrorText>{ready ? <Button label={busy ? copy.busy : label} disabled={busy} onPress={() => void create()} /> : <Button label={copy.next} disabled={!filled[part] || !next} onPress={() => { if (next) setPart(next); }} />}</Footer>
+    <Footer><ErrorText>{failed ? copy.failed : ''}</ErrorText>{clash ? <YText center accessibilityLiveRegion="polite">{clash}</YText> : null}{ready ? <Button label={busy ? copy.busy : label} disabled={busy} onPress={() => void create()} /> : <Button label={copy.next} disabled={!filled[part] || !next} onPress={() => { if (next) setPart(next); }} />}</Footer>
   </KeyboardAvoidingView>
   {adding ? <OtherTime title={copy.create.other} opened={opened} soonest={nextHalfHour(new Date(opened))} first={tomorrow(19)} days={[0, 1, 2, 3, 4, 5, 6, 7]} take={copy.create.take} onClose={() => setAdding(false)} onTake={(time) => { setAdding(false); setAdded([...added, time]); if (!times.includes(time)) toggle(time); }} /> : null}</Colored>;
 }
