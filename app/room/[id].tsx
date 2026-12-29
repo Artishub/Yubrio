@@ -55,7 +55,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
   const { me, people, rounds, now, remoteActive, joinRoom, declineRoom, callOffRoom, voteTimes, pickTime, setProgress, addItem } = useDemo();
   const canChat = room.chatEnabled && (room.joined || (room.endAt <= now && remoteActive));
   const [panel, setPanel] = useState<Panels | null>(chatOpen && canChat ? { name: 'chat' } : null);
-  /** What just happened, for the falling confetti and the one question about notifications. */
+  /** What just happened, for the confetti once it is settled and the one question about notifications. */
   const [moment, setMoment] = useState(arrived);
   /** Times tapped but not saved yet. */
   const [tapped, setTapped] = useState<number[] | null>(null);
@@ -93,7 +93,8 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
   const running = !voting && !over && room.startsAt <= now;
   const settled = over || isSettled(room);
   const missing = room.items.filter((item) => !item.by).length;
-  const lonely = mine && !room.round && remoteActive && !over && !names.length;
+  /** Nobody could be asked in the app, so only the link brings people in. */
+  const onlyLink = mine && !room.round && remoteActive && !over && !off && !people.length && !names.length;
   /** Whoever asked picks the place, also later. In a round without a fixed place it is someone else each time, and the creator may step in. */
   const host = over || off || !round ? undefined : round.members.find((member) => member.id === room.round?.hostId);
   const picks = !over && !off && (host?.id === me.id || mine);
@@ -134,7 +135,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
     : !room.joined ? declined ? yes : <>{yes}<Button key="not" kind="plain" label={copy.home.decline} disabled={busy} onPress={() => void run(() => declineRoom(room.id), onClose)} /></>
     : voting && changed ? <Button label={busy ? copy.busy : copy.room.changeTimes} disabled={busy || !chosen.length} onPress={answer} />
     : voting && mine && names.length ? <Button label={copy.room.setTime} onPress={() => open({ name: 'time' })} />
-    : lonely ? <Button label={busy ? copy.busy : copy.room.link} disabled={busy} onPress={shareLink} />
+    : onlyLink ? <Button label={busy ? copy.busy : copy.room.link} disabled={busy} onPress={shareLink} />
     : going && names.length ? progress ? <>{progress === 'there' ? null : <Button label={busy ? copy.busy : copy.room.arrive} disabled={busy} onPress={() => void run(() => setProgress(room.id, 'there'))} />}<Button kind="plain" label={progress === 'there' ? copy.room.notThere : copy.room.notGone} disabled={busy} onPress={() => void run(() => setProgress(room.id, progress === 'there' ? 'on_the_way' : null))} /></> : <Button label={busy ? copy.busy : copy.room.go} disabled={busy} onPress={() => void run(() => setProgress(room.id, 'on_the_way'), () => setMoment(undefined))} />
     : null;
   const colors = off ? { ...standard, main: color } : settled ? settledPage(color) : openPage(color);
@@ -161,7 +162,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
       </View>
       {link && !off ? <Button kind="quiet" label={copy.room.openLink} onPress={() => void Linking.openURL(link)} /> : null}
       {host?.id === me.id && !place && room.joined ? <Button kind="quiet" label={copy.round.pick} onPress={() => open({ name: 'place' })} /> : null}
-      {lonely ? <YText center>{copy.create.sentAlone}</YText> : null}
+      {onlyLink ? <YText center>{copy.create.sentAlone}</YText> : null}
       {moment && remoteActive && people.length ? <PushOffer text={moment === 'joined' ? copy.push.offerChanges : asked.length ? copy.push.offerAnswer(nameList(asked), asked.length > 1) : copy.push.offerAnyone} /> : null}
       {canChat || room.joined || round ? <Panel>
         {canChat ? <Row first title={copy.room.chat} detail={last ? `${last.author.id === me.id ? copy.you : displayName(last.author.name)}: ${last.body}` : copy.room.chatEmpty} onPress={() => open({ name: 'chat' })} /> : null}
@@ -172,13 +173,13 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
           {!voting && room.locationMode !== 'online' ? <Row first={!canChat && !round && !settled} title={copy.room.items} detail={!room.items.length ? copy.room.itemsNone : missing ? copy.room.itemsMissing(missing) : copy.room.itemsDone} onPress={() => open({ name: 'items' })} /> : null}
           {!voting && progress !== 'there' ? <Row title={copy.room.late} detail={arrival ? copy.room.lateSet(clock(arrival)) : undefined} onPress={() => open({ name: 'late' })} /> : null}
           {canInviteToRoom(room.creatorId ?? '', me.id, room.participantsCanInvite) && people.length ? <Row title={copy.room.bring} onPress={() => open({ name: 'bring' })} /> : null}
-          {mine && remoteActive ? <Row title={copy.room.link} onPress={() => open({ name: 'link' })} /> : null}
+          {mine && remoteActive && !onlyLink ? <Row title={copy.room.link} onPress={() => open({ name: 'link' })} /> : null}
           <Row title={mine && !round ? copy.room.callOff : copy.room.leave} onPress={() => open({ name: 'leave' })} />
         </> : null}
       </Panel> : null}
     </ScrollView>
     {footer || (failed && !panel) ? <Footer><ErrorText>{failed && !panel ? copy.failed : ''}</ErrorText>{footer}</Footer> : null}
-    {moment && !off ? <Confetti key={moment} /> : null}
+    {moment && settled ? <Confetti /> : null}
 
     {panel?.name === 'who' ? <Sheet onClose={close}><Who room={room} others={others} onOpen={(person) => open({ name: 'person', person })} /></Sheet> : null}
     {panel?.name === 'person' ? <Sheet onClose={close}><PersonDetails person={panel.person} message={panel.message} onClose={close} /></Sheet> : null}

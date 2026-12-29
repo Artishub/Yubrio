@@ -102,7 +102,7 @@ export default function HomeScreen() {
       const asked = silentPeople(alone, people, me, round).map((item) => displayName(item.name));
       return { room: alone, card: <MomentCard key={alone.id} colors={openPage(activityColors[alone.activity])} label={alone.round ? displayTitle(alone.title) : copy.room.yours} title={round ? roundQuestion(alone, round, now) : plain(alone)} text={alone.round ? `${roundNews(alone, now)}.` : `${day(alone.startsAt, now)}. ${asked.length ? copy.room.asked(nameList(asked), asked.length > 1) : copy.room.onlyYou}.`} onOpen={() => open(alone)}
         picture={(size) => <Ring seats={seatsOf(alone)} size={size}><RingTime size={size} time={clock(alone.startsAt)} /></Ring>}>
-        {remoteActive && !alone.round && !asked.length ? <Button label={copy.room.link} onPress={() => open(alone)} /> : null}
+        {remoteActive && !alone.round && !people.length ? <Button label={copy.room.link} onPress={() => open(alone)} /> : null}
       </MomentCard> };
     }
     return { card: on.length > declined.length || later.length ? null : <MomentCard colors={openPage(newColor)} title={copy.home.quietTitle} text={copy.home.quietText} picture={(size) => <Ring seats={emptySeats(me)} size={size}><Icon name="plus" size={34} color={fixed.ink} /></Ring>}><Button label={copy.home.askSomeone} onPress={() => router.push('/new')} /></MomentCard> };

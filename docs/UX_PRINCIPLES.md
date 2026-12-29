@@ -2,7 +2,7 @@
 
 1. **One thing at a time.** Today shows the one question that matters now and the answers to it.
 2. **Low pressure by design.** Joining is immediate. Saying “not this time” takes one tap, and only the people it concerns see it. No RSVP language, public counts, or embarrassment states.
-3. **Color means open.** A question fills the page with color, a settled meetup is dark. Confetti only when someone says yes or a meetup goes out.
+3. **Color means open.** A question fills the page with color, a settled meetup is dark. Confetti only at the moment a meetup is settled, not when it is only asked.
 4. **Progressive disclosure.** A meetup needs what, who and when. Everything else has a sensible default.
 5. **Mutual privacy.** Visibility and messageability are audience decisions, enforced by the backend.
 6. **Context over inbox.** Messages belong to an active availability or room; there is no messages tab.

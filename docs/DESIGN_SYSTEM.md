@@ -38,7 +38,7 @@ A green circle around a face means “has time right now”; the same is always 
 - `sheet.tsx`: everything that opens from the bottom. One `Sheet` per screen whose content changes; iOS cannot swap two modals reliably.
 - `time-dial.tsx`: choosing a time in half hours by turning. `people-picker.tsx`: choosing people. `activity-grid.tsx`: choosing what.
 - `room-times.tsx`: offered times with votes. `room-items.tsx`: who brings what. `line-input.tsx`: one line with a send button.
-- `confetti.tsx`: only when you say yes or a meetup goes out.
+- `confetti.tsx`: only when a meetup is settled while you look at its page.
 
 `main` is the one main button, `quiet` the other answer, `plain` the rare way out.
 
@@ -48,7 +48,7 @@ Gabarito for headlines, buttons and times, Figtree for everything else, sizes in
 
 ## Motion
 
-The ring closes when you say yes, a handful of confetti falls, buttons press down. Nothing moves when the device asks for reduced motion.
+The ring closes when you say yes, a handful of confetti falls once the meetup is settled, buttons press down. Nothing moves when the device asks for reduced motion.
 
 ## Accessibility
 
