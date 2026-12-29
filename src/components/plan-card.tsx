@@ -26,10 +26,10 @@ export function PlanCard({ room }: { room: Room }) {
   const time = room.calledOff ? room.round ? copy.round.off : copy.room.off : round && waits ? roundQuestion(room, round, now) : room.times.length ? copy.time.open : startLabel(room, now);
   const when = room.joined || room.round || room.calledOff || room.creatorId === me.id ? time : copy.home.asksWhen(creatorName(room, people), time);
   const colors = waits ? openPage(activityColors[room.activity]) : softCard(activityColors[room.activity], dark);
-  return <Colored colors={colors}><Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${when}. ${copy.home.count(filled)}`} onPress={() => { tap(); router.push({ pathname: '/room/[id]', params: { id: room.id } }); }} style={({ pressed }) => [styles.card, { backgroundColor: colors.page }, pressed && styles.pressed]}>
+  return <Colored colors={colors}><Pressable accessibilityRole="button" accessibilityLabel={room.calledOff ? `${title}, ${when}` : `${title}, ${when}. ${copy.home.count(filled)}`} onPress={() => { tap(); router.push({ pathname: '/room/[id]', params: { id: room.id } }); }} style={({ pressed }) => [styles.card, { backgroundColor: colors.page }, pressed && styles.pressed]}>
     <ActivityIcon activity={room.activity} size={54} />
     <View style={styles.text}><YText kind="strong" numberOfLines={2}>{title}</YText><YText kind="heading" numberOfLines={2}>{when}</YText></View>
-    <SmallRing filled={filled} of={seats.length} size={48} />
+    {room.calledOff ? null : <SmallRing filled={filled} of={seats.length} size={48} />}
   </Pressable></Colored>;
 }
 

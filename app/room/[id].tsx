@@ -127,7 +127,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
   const title = displayTitle(room.title);
   const plain = title.replace(/[?!.…\s]+$/, '');
   const hero = off ? round ? copy.round.offTitle : copy.room.offTitle : over ? copy.room.over : round && !settled ? roundQuestion(room, round, now) : !room.joined ? `${plain}?` : !settled ? plain : running ? copy.room.running : travelling && room.startsAt - now < 60 * 60 * 1000 ? copy.room.soon : copy.room.isSet(day(room.startsAt, now));
-  const label = settled || round ? title : mine ? copy.room.yours : copy.home.asks(creator);
+  const label = settled || round || off ? title : mine ? copy.room.yours : copy.home.asks(creator);
   const size = Math.round(Math.max(232, Math.min(332, width - 58, height * 0.4)));
   const yes = <Button key="in" label={busy ? copy.busy : voting ? copy.room.suits : copy.home.join} disabled={busy || (voting && !chosen.length)} onPress={answer} />;
   const again = people.filter((person) => room.people.includes(person.id)).map((person) => person.id);
@@ -139,7 +139,8 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
     : onlyLink ? <Button label={busy ? copy.busy : copy.room.link} disabled={busy} onPress={shareLink} />
     : going && names.length ? progress ? <>{progress === 'there' ? null : <Button label={busy ? copy.busy : copy.room.arrive} disabled={busy} onPress={() => void run(() => setProgress(room.id, 'there'))} />}<Button kind="plain" label={progress === 'there' ? copy.room.notThere : copy.room.notGone} disabled={busy} onPress={() => void run(() => setProgress(room.id, progress === 'there' ? 'on_the_way' : null))} /></> : <Button label={busy ? copy.busy : copy.room.go} disabled={busy} onPress={() => void run(() => setProgress(room.id, 'on_the_way'), () => setMoment(undefined))} />
     : null;
-  const colors = off ? { ...standard, main: color } : openPage(color);
+  const colors = off ? standard : openPage(color);
+  const seats = answerSeats(room, people, me, round);
   const clash = over || off || declined ? '' : clashText({ rooms, rounds, me: me.id, times: voting ? chosen : room.joined ? [] : [room.startsAt], length: room.endAt - room.startsAt, room });
   const whoOrNext = off && round ? copy.round.nextTime(`${day(round.nextAt, now)} ${clock(round.nextAt)}`) : off ? mine ? copy.room.youCalledOff : copy.room.calledOff(creator) : whoIsIn;
   const who = <YText kind="strong" center selectable={Boolean(notice)} accessibilityLiveRegion="polite" color={notice ? colors.link : undefined}>{notice || whoOrNext}</YText>;
@@ -148,9 +149,9 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.page}>
       <BigText letters={Math.min(width, maxWidth) / 29}>{hero}</BigText>
       {voting ? <View style={styles.times}><YText kind="strong">{copy.room.times}</YText><Times times={times} all={guestsAndMembers.length + (room.joined || chosen.length ? 1 : 0)} chosen={chosen} onChange={setTapped} /></View>
-      : <Pressable accessibilityRole="button" accessibilityLabel={`${rangeLabel(room, now)}. ${whoIsIn}`} accessibilityHint={copy.room.who} disabled={!names.length} onPress={() => { tap(); open({ name: 'who' }); }} style={({ pressed }) => [styles.ring, pressed && styles.pressed]}>
-        <Ring key={travelling ? 'arrivals' : 'answers'} seats={travelling ? arrivalSeats(room, people, me) : answerSeats(room, people, me, round)} size={size} closing={arrived === 'joined'}>
-          <RingTime size={size} time={clock(running ? room.endAt : room.startsAt)} activity={settled ? undefined : room.activity} above={running ? copy.time.runningUntil : undefined} below={over || off || running || !settled ? undefined : countdown(room.startsAt, now)} />
+      : <Pressable accessibilityRole="button" accessibilityLabel={`${rangeLabel(room, now)}. ${off ? copy.room.off : whoIsIn}`} accessibilityHint={copy.room.who} disabled={!names.length} onPress={() => { tap(); open({ name: 'who' }); }} style={({ pressed }) => [styles.ring, pressed && styles.pressed]}>
+        <Ring key={travelling ? 'arrivals' : 'answers'} seats={travelling ? arrivalSeats(room, people, me) : off ? seats.map((seat) => ({ ...seat, filled: false, faded: true })) : seats} size={size} closing={arrived === 'joined'}>
+          <RingTime size={size} time={clock(running ? room.endAt : room.startsAt)} activity={settled || off ? undefined : room.activity} above={running ? copy.time.runningUntil : undefined} below={over || off || running || !settled ? undefined : countdown(room.startsAt, now)} />
         </Ring>
       </Pressable>}
       <View style={styles.lines}>
