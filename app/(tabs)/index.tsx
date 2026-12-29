@@ -121,8 +121,9 @@ export default function HomeScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel={mine ? `${copy.home.iAmFree} ${copy.time.until(clock(mine.expiresAt))}` : copy.home.iAmFree} onPress={() => { tap(); router.push('/free'); }} style={[styles.person, styles.own]}>{mine ? <Face person={me} size={70} free /> : <View style={[styles.add, { backgroundColor: freeColor }]}><Icon name="plus" size={28} color={fixed.ink} /></View>}<YText kind="heading" center numberOfLines={1} style={styles.name}>{mine ? copy.you : copy.home.iAmFree}</YText>{mine ? <YText kind="small" center>{copy.time.until(clock(mine.expiresAt))}</YText> : null}</Pressable>
         {free.map((item) => { const name = displayName(item.person.name); const until = copy.time.until(clock(item.expiresAt)); return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${name}, ${copy.friends.free} ${until}`} onPress={() => { tap(); setOpenPerson(item.person); }} style={styles.person}><Face person={item.person} size={70} free /><YText kind="heading" center numberOfLines={1} style={styles.name}>{name}</YText><YText kind="small" center>{until}</YText></Pressable>; })}
       </Chips> : null}
-      {free.length > 1 ? <Colored colors={softCard(freeColor, dark)}><View style={[styles.together, { backgroundColor: softCard(freeColor, dark).page }]}><YText kind="strong" style={styles.words}>{copy.home.allFree(free.length, clock(Math.min(...free.map((item) => item.expiresAt))))}</YText><Button small label={copy.home.askAllFree} onPress={() => router.push({ pathname: '/new', params: { with: free.map((item) => item.personId).join() } })} /></View></Colored> : null}
-      <View style={styles.cards}>{card}<ErrorText>{failed ? copy.failed : ''}</ErrorText></View>
+      <View style={styles.cards}>{card}<ErrorText>{failed ? copy.failed : ''}</ErrorText>
+        {free.length > 1 ? <Colored colors={softCard(freeColor, dark)}><View style={[styles.together, { backgroundColor: softCard(freeColor, dark).page }]}><YText kind="strong" style={styles.words}>{copy.home.allFree(free.length, clock(Math.min(...free.map((item) => item.expiresAt))))}</YText><Button small label={copy.home.askAllFree} onPress={() => router.push({ pathname: '/new', params: { with: free.map((item) => item.personId).join() } })} /></View></Colored> : null}
+      </View>
       {days.map(({ title, cards }) => <View key={title} style={styles.cards}><YText kind="label" style={styles.heading}>{title}</YText>{cards}</View>)}
       {declined.length ? <View style={styles.cards}><YText kind="label" style={styles.heading}>{copy.home.declined}</YText>{declined.map((room) => <PlanCard key={room.id} room={room} />)}</View> : null}
     </>}
@@ -134,6 +135,6 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   me: { borderRadius: 999 }, offline: { padding: spacing.xl, gap: spacing.lg }, buttons: { gap: spacing.sm },
   person: { width: 78, alignItems: 'center' }, own: { width: 96, marginLeft: -spacing.sm }, name: { marginTop: spacing.sm, width: '100%' }, add: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center' },
-  together: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginHorizontal: -spacing.md, borderRadius: radius.panel, paddingLeft: spacing.lg + 2, paddingRight: spacing.md, paddingVertical: spacing.md }, words: { flex: 1 },
+  together: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.panel, paddingLeft: spacing.lg + 2, paddingRight: spacing.md, paddingVertical: spacing.md }, words: { flex: 1 },
   cards: { gap: spacing.sm, marginHorizontal: -spacing.md }, heading: { marginHorizontal: spacing.md, marginBottom: spacing.xs },
 });

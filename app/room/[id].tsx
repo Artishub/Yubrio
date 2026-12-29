@@ -194,7 +194,7 @@ function RoomPage({ room, arrived, chatOpen, onClose }: { room: Room; arrived?: 
     {panel?.name === 'link' ? <Sheet onClose={close}><RoomLink roomId={room.id} /></Sheet> : null}
     {panel?.name === 'place' ? <PickPlace room={room} onClose={close} /> : null}
     {panel?.name === 'leave' && mine && !round ? <Sheet onClose={close}>
-      <YText kind="title">{copy.room.callOffTitle}</YText><YText>{copy.room.callOffText}</YText>
+      <YText kind="title">{names.length ? copy.room.callOffTitle : copy.room.callOff}</YText><YText>{copy.room.callOffText}</YText>
       {coming.length ? <YText>{copy.room.callOffGuests(nameList(coming.map((guest) => displayName(guest.name))), coming.length > 1)}</YText> : null}
       <View style={styles.choices}>
         <Button label={busy ? copy.busy : copy.room.callOffAll} disabled={busy} onPress={() => void run(() => callOffRoom(room.id), close)} />
