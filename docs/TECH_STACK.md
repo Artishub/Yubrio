@@ -18,6 +18,7 @@ The web build and the answer page are hosted together on Vercel (`vercel.json`).
 - `api/push.ts`: sends waiting notifications, reminds, deletes what is over.
 - `api/friend/[token].ts`: who is behind a friend link, before signing in.
 - `api/add/[token].ts`: the light page behind a friend link in a browser. `api/_lib/page.ts` is the look it shares with the answer page.
+- `api/legal/[page].ts`: imprint and privacy page, only once `EXPO_PUBLIC_IMPRINT` and `EXPO_PUBLIC_CONTACT_EMAIL` are set. When the app starts to store or pass on something new, change the privacy page too.
 
 ## Widget and live activity
 

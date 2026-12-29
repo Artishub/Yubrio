@@ -1,4 +1,5 @@
 // What the pages for people without the app look like: plain HTML, so they open fast on slow phones.
+import { operator } from './operator.js';
 import { escape } from './ring.js';
 
 // The colors, sizes and type of the app (src/design/tokens.ts).
@@ -24,6 +25,7 @@ fieldset{border:0;padding:0;display:grid;gap:8px}legend{padding:0 0 10px}
 section{background:var(--field);border-radius:28px;padding:18px 20px;display:grid;gap:4px}.open section{background:var(--quiet)}ul{padding:0;list-style:none}li{display:flex;align-items:center;gap:12px;min-height:64px;border-top:1px solid var(--line)}li:first-child{border:0}li>span{flex:1}li button{min-height:44px;font-size:17px;border-radius:22px;padding:0 16px}
 summary{min-height:52px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:17px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"";width:8px;height:8px;margin-top:-5px;border:solid;border-width:0 3px 3px 0;rotate:45deg}details[open] summary::after{rotate:225deg;margin-top:5px}details .answer{padding-top:8px}
 .problem{font-family:Gabarito,Figtree,system-ui,sans-serif;font-weight:800;font-size:18px;line-height:1.3;padding:14px 20px;border-radius:22px;background:var(--field);text-align:center}
+footer{display:flex;justify-content:center;gap:24px;font-size:15px}footer a{color:var(--soft);padding:12px 0}
 :focus-visible,.time:has(:focus-visible){outline:3px solid var(--text);outline-offset:3px}
 @media (prefers-reduced-motion:no-preference){.settled .own{stroke-dasharray:1;animation:close .65s .25s cubic-bezier(.2,.7,.3,1) backwards}@keyframes close{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}
 `;
@@ -31,10 +33,13 @@ summary{min-height:52px;display:flex;align-items:center;justify-content:center;g
 export function page(locale: string, status: number, body: string, look?: { page: string; settled: boolean }, preview?: { title: string; description: string; picture?: string }) {
   const title = escape(preview?.title ?? 'Yubrio');
   const social = preview ? `<meta property="og:title" content="${title}"><meta property="og:description" content="${escape(preview.description)}"><meta property="og:site_name" content="Yubrio">${preview.picture ? `<meta property="og:image" content="${escape(preview.picture)}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ''}` : '';
+  const { address, email } = operator();
+  const german = locale.startsWith('de');
+  const legal = address.length && email ? `<footer><a href="/datenschutz">${german ? 'Datenschutz' : 'Privacy'}</a><a href="/impressum">${german ? 'Impressum' : 'Imprint'}</a></footer>` : '';
   return new Response(`<!DOCTYPE html>
 <html lang="${locale.slice(0, 2)}"${look ? ` class="open${look.settled ? ' settled' : ''}" style="--page:${look.page}"` : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title>${social}<meta name="robots" content="noindex">${look ? `<meta name="theme-color" content="${look.page}">` : ''}
-<style>${style}</style></head><body><main>${body}</main></body></html>`, {
+<style>${style}</style></head><body><main>${body}${legal}</main></body></html>`, {
     status,
     headers: {
       'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff',

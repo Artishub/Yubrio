@@ -8,6 +8,7 @@
   "rewrites": [
     { "source": "/r/:token", "destination": "/api/r/:token" },
     { "source": "/add/:token([0-9a-f]{36})", "missing": [{ "type": "query", "key": "open" }], "destination": "/api/add/:token" },
+    { "source": "/:page(impressum|datenschutz)", "destination": "/api/legal/:page" },
     { "source": "/api/auth/(.*)", "destination": "/api/auth" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]

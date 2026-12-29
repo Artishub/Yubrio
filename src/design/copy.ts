@@ -160,7 +160,7 @@ const de = {
     leave: 'Doch nicht dabei', leaveQuestion: 'Doch nicht dabei? Du kannst jederzeit wieder zusagen.',
   },
   profile: {
-    figure: 'Kopf ändern', name: 'Name', signOut: 'Abmelden', blocked: 'Blockierte Leute', unblock: 'Freigeben',
+    privacy: 'Datenschutz', imprint: 'Impressum', figure: 'Kopf ändern', name: 'Name', signOut: 'Abmelden', blocked: 'Blockierte Leute', unblock: 'Freigeben',
     remove: 'Konto löschen', removeQuestion: 'Dein Name, deine Freunde, Treffen und Nachrichten sind sofort weg. Das geht nicht rückgängig.', removeConfirm: 'Endgültig löschen',
     removeFailed: 'Das Konto wurde nicht gelöscht. Versuch es nochmal.',
   },
@@ -347,7 +347,7 @@ const en: typeof de = {
     leave: 'Not coming after all', leaveQuestion: 'Not coming after all? You can say yes again anytime.',
   },
   profile: {
-    figure: 'Change your head', name: 'Name', signOut: 'Sign out', blocked: 'Blocked people', unblock: 'Unblock',
+    privacy: 'Privacy', imprint: 'Imprint', figure: 'Change your head', name: 'Name', signOut: 'Sign out', blocked: 'Blocked people', unblock: 'Unblock',
     remove: 'Delete account', removeQuestion: 'Your name, friends, plans and messages are gone right away. This can’t be undone.', removeConfirm: 'Delete for good',
     removeFailed: 'Your account was not deleted. Try again.',
   },

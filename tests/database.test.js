@@ -1012,3 +1012,16 @@ test('a friend link in a browser says who is asking, and nothing more', async ()
   for (const wrong of ['0'.repeat(36), 'quatsch']) assert.equal((await visitLink(wrong)).status, 404);
   await asServer(`update profiles set display_name = 'Eva', figure = null where id = $1`, [eva]);
 });
+
+test('imprint and privacy page exist once it is known who is behind Yubrio', async () => {
+  const legalPage = require('../.test-build/legal/[page].js');
+  const open = async (name) => { const response = await legalPage.GET(new Request(`https://yubrio.test/${name}`)); return { status: response.status, html: await response.text() }; };
+  assert.equal((await open('impressum')).status, 404);
+  assert.doesNotMatch((await visit('0'.repeat(36))).html, /datenschutz/, 'no link to a page that does not exist');
+  Object.assign(process.env, { EXPO_PUBLIC_IMPRINT: 'Erika Muster; Weg 1; 12345 Ort', EXPO_PUBLIC_CONTACT_EMAIL: 'hallo@example.com' });
+  try {
+    assert.match((await open('impressum')).html, /Erika Muster<br>Weg 1<br>12345 Ort/);
+    assert.match((await open('datenschutz')).html, /<h1>Datenschutz<\/h1>/);
+    assert.match((await visit('0'.repeat(36))).html, /href="\/datenschutz"/);
+  } finally { delete process.env.EXPO_PUBLIC_IMPRINT; delete process.env.EXPO_PUBLIC_CONTACT_EMAIL; }
+});
