@@ -35,10 +35,10 @@ A green circle around a face means “has time right now”; the same is always 
 
 - `ui.tsx`: `YText`, `BigText` (a headline that shrinks before a word breaks), `Button`, `ButtonPair`, `Row`, `Panel`, `Chip`, `Field`, `Page` (the two main pages), `Question` (one question per screen), `TopBar`, `Footer`, `Colored`.
 - `moment-card.tsx`: the one big card on Today. `plan-card.tsx`: a meetup in a list.
-- `sheet.tsx`: everything that opens from the bottom. One `Sheet` per screen whose content changes; iOS cannot swap two modals reliably.
+- `sheet.tsx`: everything that opens from the bottom. One `Sheet` per screen whose content changes; iOS cannot swap two modals reliably. Put it into `Sheets`, so that it slides away instead of vanishing. A pull downwards closes it.
 - `time-dial.tsx`: choosing a time in quarter hours by turning, or typing any minute. `people-picker.tsx`: choosing people. `activity-grid.tsx`: choosing what.
 - `room-times.tsx`: offered times with votes. `room-items.tsx`: who brings what. `line-input.tsx`: one line with a send button.
-- `confetti.tsx`: only when a meetup is settled while you look at its page.
+- `motion.tsx`: how pages, headlines and lists move. Open pages in color with `useGoTo`, close them with `useClosePage`.
 
 `main` is the one main button, `quiet` the other answer, `plain` the rare way out.
 
@@ -48,7 +48,15 @@ Gabarito for headlines, buttons and times, Figtree for everything else, sizes in
 
 ## Motion
 
-The ring closes when you say yes, a handful of confetti falls once the meetup is settled, buttons press down. Nothing moves when the device asks for reduced motion.
+Movement shows where something comes from and what changed. It never waits for its own sake, never loops, and makes no sound.
+
+- **Color comes from the finger.** A page in color grows out of the spot that was touched and shrinks back to it. The ring on the card flies to its place on the page.
+- **The ring closes.** When a meetup is settled, the line closes first, then everyone jumps once and the headline changes. On phones there is one short vibration. Whoever says yes while you look pops up in the ring.
+- **The sentence writes itself.** The picture of the activity flies into the line, new words push the old ones out, and the page takes on the new color.
+- **Cards and sheets follow you.** A card you put away slides out and the next one comes in. Everything below glides to its new place.
+- The page behind a link does the same in CSS (`api/_lib/page.ts`): faces come in on the first visit, the ring closes right after an answer.
+
+Nothing moves when the device asks for reduced motion.
 
 ## Accessibility
 

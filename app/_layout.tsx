@@ -15,6 +15,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/lib/query/client';
 import { AuthProvider, useAuth } from '@/stores/auth-store';
 import { AuthScreen } from '@/components/auth-screen';
+import { ColorPages } from '@/components/motion';
 import { takeFriendLink } from '@/lib/friend-link';
 import { NameScreen } from '@/components/name-screen';
 import { connectDevice } from '@/lib/notifications/device';
@@ -56,10 +57,13 @@ function RootNavigator({ ready }: { ready: boolean }) {
   if (!demoMode && !session && !publicRoute) return <AuthScreen />;
   if (needsName) return <NameScreen />;
   // Not a native modal: these open from sheets, and iOS cannot close one modal while it opens the next.
-  const fromBelow = { animation: 'slide_from_bottom', gestureEnabled: false } as const;
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}>
+  // Their color grows out of the finger instead (src/components/motion.tsx).
+  const inColor = { animation: 'none' } as const;
+  const toFillIn = { ...inColor, gestureEnabled: false } as const;
+  return <ColorPages><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}>
     {/* First, because a new account starts on the first one listed here. */}
     <Stack.Screen name="(tabs)" />
-    <Stack.Screen name="new" options={fromBelow} /><Stack.Screen name="free" options={fromBelow} /><Stack.Screen name="figure" options={fromBelow} />
-  </Stack>;
+    <Stack.Screen name="room/[id]" options={inColor} /><Stack.Screen name="round/[id]" options={inColor} />
+    <Stack.Screen name="new" options={toFillIn} /><Stack.Screen name="free" options={toFillIn} /><Stack.Screen name="figure" options={toFillIn} />
+  </Stack></ColorPages>;
 }

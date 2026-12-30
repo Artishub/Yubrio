@@ -32,7 +32,7 @@ export async function GET(request: Request) {
     const name = person.display_name.trim().replace(/^./u, (first) => first.toUpperCase()) || text.someone;
     const color = colorOf(person);
     const title = text.title(name);
-    return page(text.locale, 200, `<h1>${escape(title)}</h1><p>${text.text}</p>${face(name, person.figure, color)}<a class="button main" href="?open=1">${text.button}</a><p class="small center">${text.hint}</p>`, { page: color, settled: false }, { title, description: text.text });
+    return page(text.locale, 200, `<h1>${escape(title)}</h1><p>${text.text}</p>${face(name, person.figure, color)}<a class="button main" href="?open=1">${text.button}</a><p class="small center">${text.hint}</p>`, { page: color, first: true }, { title, description: text.text });
   } catch (error) {
     console.error('Friend page failed:', error instanceof Error ? error.message : error);
     return page(text.locale, 503, `${sign}<h1>${text.failedTitle}</h1><p>${text.failed}</p><a class="button main" href="">${text.retry}</a>`);

@@ -2,13 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Confetti } from '@/components/confetti';
 import { Face } from '@/components/figure';
+import { FadeAway, Rise, useClosePage, useGoTo } from '@/components/motion';
 import { PushOffer } from '@/components/notifications-sheet';
 import { OtherTime } from '@/components/other-time';
 import { PlanCard } from '@/components/plan-card';
 import { SmallRing } from '@/components/ring';
-import { Sheet } from '@/components/sheet';
+import { Sheet, Sheets } from '@/components/sheet';
 import { BigText, Button, ButtonPair, Chips, Colored, ErrorText, LoadingPage, Panel, Question, Row, TopBar, YText } from '@/components/ui';
 import { copy, locale } from '@/design/copy';
 import { activityColors, maxWidth, openPage, radius, spacing, useColors } from '@/design/tokens';
@@ -28,14 +28,15 @@ export default function RoundScreen() {
   const { rounds, rooms, now, remoteLoading } = useDemo();
   const round = rounds.find((item) => item.id === id);
   const back = () => router.canGoBack() ? router.back() : router.replace('/');
-  if (round) return <RoundPage key={round.id} round={round} open={rooms.find((room) => room.round?.id === id && !room.calledOff && room.endAt > now)} started={started === '1'} onClose={back} />;
+  if (round) return <RoundPage key={round.id} round={round} open={rooms.find((room) => room.round?.id === id && !room.calledOff && room.endAt > now)} started={started === '1'} />;
   if (remoteLoading) return <LoadingPage />;
   return <Question title={copy.round.goneTitle} hint={copy.round.goneText} onClose={back} footer={<Button label={copy.room.toHome} onPress={() => router.replace('/')} />} />;
 }
 
 /** Who is in it, whose turn it is, when it is next, and how it went so far. `open` is the meetup people are answering now. */
-function RoundPage({ round, open, started, onClose }: { round: Round; open?: Room; started: boolean; onClose: () => void }) {
+function RoundPage({ round, open, started }: { round: Round; open?: Room; started: boolean }) {
   const router = useRouter();
+  const goTo = useGoTo();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const width = Math.min(useWindowDimensions().width, maxWidth);
@@ -44,7 +45,7 @@ function RoundPage({ round, open, started, onClose }: { round: Round; open?: Roo
   const [fresh] = useState(started);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  // Coming back to this page later must not celebrate again.
+  // Coming back to this page later must not say it again.
   useEffect(() => { if (started) router.setParams({ started: undefined }); }, [router, started]);
 
   const mine = round.creatorId === me.id;
@@ -54,6 +55,7 @@ function RoundPage({ round, open, started, onClose }: { round: Round; open?: Roo
   const leads = mine || turn?.id === me.id;
   const color = activityColors[round.activity];
   const head = openPage(color);
+  const onClose = useClosePage(color);
   const took = round.history.filter((meetup) => !meetup.calledOff).length;
   const most = Math.max(round.members.length, ...round.history.map((meetup) => meetup.coming));
   const month = (time: number) => new Date(time).toLocaleDateString(locale, { month: 'long' });
@@ -71,15 +73,16 @@ function RoundPage({ round, open, started, onClose }: { round: Round; open?: Roo
   </Sheet>;
 
   return <View style={[styles.flex, { backgroundColor: colors.page }]}>
+    <FadeAway color={color} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }}>
       <Colored colors={head}><View style={[styles.head, { backgroundColor: color, paddingTop: insets.top }]}><View style={styles.column}>
         <TopBar label={copy.round.yours} onClose={onClose} />
-        <View style={styles.words}>
+        <Rise style={styles.words}>
           <BigText letters={width / 29}>{displayTitle(round.title)}</BigText>
           <View><YText>{rhythm(round.regularAt, round.weeks)}</YText><YText>{copy.round.takes(round.minimum)}</YText></View>
           {place ? <YText selectable>{copy.round.always(place)}</YText> : null}
-        </View>
-        <View style={styles.people}><Chips>{round.members.map((member) => {
+        </Rise>
+        <Rise order={2} style={styles.people}><Chips>{round.members.map((member) => {
           const name = member.id === me.id ? copy.you : displayName(member.name);
           const isTurn = member.id === turn?.id;
           return <View key={member.id} accessible accessibilityLabel={[name, isTurn ? copy.round.now : '', member.joined ? '' : copy.round.waiting].filter(Boolean).join(', ')} style={styles.person}>
@@ -87,9 +90,9 @@ function RoundPage({ round, open, started, onClose }: { round: Round; open?: Roo
             <YText kind="heading" center numberOfLines={1} style={styles.name}>{name}</YText>
             {isTurn ? <YText kind="small" center>{copy.round.now}</YText> : null}
           </View>;
-        })}</Chips></View>
+        })}</Chips></Rise>
       </View></View></Colored>
-      <View style={[styles.column, styles.body]}>
+      <Rise order={4} style={[styles.column, styles.body]}>
         {fresh ? <YText kind="strong" accessibilityLiveRegion="polite">{open ? copy.round.startedNow : copy.round.started(onDay(askedOn(round), now))}</YText> : null}
         {open ? <View style={styles.wide}><PlanCard room={open} /></View> : <Panel style={styles.next}><YText>{copy.round.next}</YText><YText kind="strong">{`${day(round.nextAt, now)} ${clock(round.nextAt)}`}</YText><YText>{copy.home.question(onDay(askedOn(round), now))}</YText></Panel>}
         {fresh && remoteActive ? <PushOffer text={copy.push.offerAnyone} /> : null}
@@ -99,16 +102,17 @@ function RoundPage({ round, open, started, onClose }: { round: Round; open?: Roo
         </View>
         <Panel>
           {leads ? <><Row first title={copy.round.otherTime} onPress={() => show('move')} /><Row title={copy.round.skip} onPress={() => show('skip')} /></> : null}
-          {mine ? <Row title={copy.round.change} onPress={() => router.push({ pathname: '/new', params: { round: round.id } })} /> : null}
+          {mine ? <Row title={copy.round.change} onPress={() => goTo(color, { pathname: '/new', params: { round: round.id } })} /> : null}
           <Row first={!leads} title={mine ? copy.round.end : copy.round.leave} onPress={() => show('end')} />
         </Panel>
-      </View>
+      </Rise>
     </ScrollView>
-    {fresh ? <Confetti /> : null}
 
-    {panel === 'move' ? <Move round={round} open={open} onClose={() => show(null)} /> : null}
-    {panel === 'skip' ? question(copy.round.skip, copy.round.skipQuestion, copy.round.skipConfirm, () => skipRound(round.id), () => show(null)) : null}
-    {panel === 'end' ? question(mine ? copy.round.end : copy.round.leave, mine ? copy.round.endQuestion : copy.round.leaveQuestion, mine ? copy.round.endConfirm : copy.round.leaveConfirm, () => mine ? endRound(round.id) : leaveRound(round.id), onClose) : null}
+    <Sheets open={panel}>{(panel) => <>
+      {panel === 'move' ? <Move round={round} open={open} onClose={() => show(null)} /> : null}
+      {panel === 'skip' ? question(copy.round.skip, copy.round.skipQuestion, copy.round.skipConfirm, () => skipRound(round.id), () => show(null)) : null}
+      {panel === 'end' ? question(mine ? copy.round.end : copy.round.leave, mine ? copy.round.endQuestion : copy.round.leaveQuestion, mine ? copy.round.endConfirm : copy.round.leaveConfirm, () => mine ? endRound(round.id) : leaveRound(round.id), onClose) : null}
+    </>}</Sheets>
   </View>;
 }
 

@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { Face } from '@/components/figure';
+import { useGoTo } from '@/components/motion';
 import { Sheet } from '@/components/sheet';
 import { Button, ButtonPair, ErrorText, Row, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
-import { spacing, useColors } from '@/design/tokens';
+import { planColor, spacing, useColors } from '@/design/tokens';
 import { reportPerson } from '@/lib/backend/repositories';
 import { useDemo } from '@/stores/demo-store';
 import { Person, ReportReason } from '@/types';
-import { displayName, wishName } from '@/utils/names';
+import { displayName, wishActivity, wishName } from '@/utils/names';
 import { clock } from '@/utils/when';
 
 type Step = 'start' | 'more' | 'remove' | 'block' | 'report' | 'reported';
@@ -20,7 +20,7 @@ export function PersonSheet({ person, onClose }: { person: Person; onClose: () =
 
 /** Everything you can do with one person. Opened from a chat message, a report includes that message. */
 export function PersonDetails({ person, message, onClose }: { person: Person; message?: { id: string; body: string }; onClose: () => void }) {
-  const router = useRouter();
+  const goTo = useGoTo();
   const colors = useColors();
   const { people, availability, remoteActive, removeFriend, blockPerson } = useDemo();
   const isFriend = people.some((item) => item.id === person.id);
@@ -35,7 +35,7 @@ export function PersonDetails({ person, message, onClose }: { person: Person; me
     try { await action(); done(); } catch { setFailed(true); } finally { setBusy(false); }
   };
   const go = (next: Step) => { setFailed(false); setStep(next); };
-  const ask = () => { onClose(); router.push({ pathname: '/new', params: { with: person.id, what: free?.note ?? '' } }); };
+  const ask = () => { const what = free?.note ?? ''; onClose(); goTo(planColor(wishActivity(what), what), { pathname: '/new', params: { with: person.id, what } }); };
   const question = (text: string, confirm: string, action: () => Promise<void>, onCancel: () => void) => <><YText center>{text}</YText><ButtonPair>{[<Button key="yes" label={busy ? copy.busy : confirm} disabled={busy} onPress={() => void run(action, onClose)} />, <Button key="no" kind="quiet" label={copy.cancel} disabled={busy} onPress={onCancel} />]}</ButtonPair></>;
 
   return <>

@@ -1,41 +1,60 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Face } from '@/components/figure';
 import { ActivityIcon, Icon } from '@/components/icons';
 import { InviteSheet } from '@/components/invite-sheet';
 import { MomentCard } from '@/components/moment-card';
+import { Glide, soft, useGoTo } from '@/components/motion';
 import { PersonSheet } from '@/components/person-sheet';
 import { PlanCard, RoundCard } from '@/components/plan-card';
 import { Ring, RingTime } from '@/components/ring';
+import { Sheets } from '@/components/sheet';
 import { Button, ButtonPair, Chips, Colored, ErrorText, Loading, Page, Panel, refreshing, tap, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
-import { activityColors, brand, fixed, freeColor, newColor, openPage, radius, softCard, spacing, useColors, useDark } from '@/design/tokens';
+import { activityColors, brand, fixed, freeColor, newColor, openPage, planColor, radius, softCard, spacing, useColors, useDark } from '@/design/tokens';
 import { bestTime, canSetOut, daysAway, openTimes } from '@/lib/validation/rules';
 import { useDemo } from '@/stores/demo-store';
 import { Person, Room } from '@/types';
-import { displayName, displayTitle, nameList, wishName } from '@/utils/names';
+import { displayName, displayTitle, nameList, wishActivity, wishName } from '@/utils/names';
 import { roundNews, roundQuestion } from '@/utils/rounds';
 import { answerSeats, arrivalSeats, comingSoFar, creatorName, emptySeats, isSettled, silentPeople } from '@/utils/seats';
 import { clock, countdown, day } from '@/utils/when';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const goTo = useGoTo();
+  const still = useReducedMotion();
   const colors = useColors();
   const dark = useDark();
-  const { me, people, rooms, rounds, availability, now, dismissed, dismiss, remoteActive, remoteLoading, remoteError, retryHome, joinRoom, declineRoom } = useDemo();
+  const { me, people, rooms: latest, rounds, availability, now, dismissed, dismiss, remoteActive, remoteLoading, remoteError, retryHome, joinRoom, declineRoom } = useDemo();
   const [inviting, setInviting] = useState(false);
   const [openPerson, setOpenPerson] = useState<Person | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pulled, setPulled] = useState(false);
+  /** After a yes, everything stays as it was until the page of the meetup covers it. */
+  const [held, setHeld] = useState<Room[]>();
+  useFocusEffect(useCallback(() => () => setHeld(undefined), []));
+  const rooms = held ?? latest;
+  /** The big card that slides away right now, by its key. */
+  const [leaving, setLeaving] = useState<string | null>(null);
   const refresh = async () => { setPulled(true); await retryHome(); setPulled(false); };
-  const open = (room: Room, more: { joined?: '1'; chat?: '1' } = {}) => router.push({ pathname: '/room/[id]', params: { id: room.id, ...more } });
+  const open = (room: Room, more: { joined?: '1'; chat?: '1' } = {}) => goTo(activityColors[room.activity], { pathname: '/room/[id]', params: { id: room.id, ...more } }, !room.times.length);
   const answer = async (action: () => Promise<void>) => {
     setBusy(true); setFailed(false);
     try { await action(); } catch { setFailed(true); } finally { setBusy(false); }
   };
-  const join = (room: Room) => answer(async () => { await joinRoom(room.id); open(room, { joined: '1' }); });
+  const join = (room: Room) => answer(async () => {
+    setHeld(latest);
+    try { await joinRoom(room.id); open(room, { joined: '1' }); } catch (error) { setHeld(undefined); throw error; }
+  });
+  /** The card slides out first, then the next one comes in. */
+  const putAway = (key: string, action: () => Promise<void> | void) => answer(async () => {
+    if (!still) { setLeaving(key); await new Promise((done) => setTimeout(done, 240)); }
+    try { await action(); } finally { setLeaving(null); }
+  });
 
   const mine = availability.find((item) => item.personId === me.id);
   const free = availability.flatMap((item) => { const person = people.find((entry) => entry.id === item.personId); return person ? [{ ...item, person }] : []; });
@@ -46,9 +65,9 @@ export default function HomeScreen() {
   const later = rounds.filter((round) => !on.some((room) => room.round?.id === round.id));
 
   /** What matters most now, as one big card. `room` is then left out of the list below. */
-  const moment = (): { room?: Room; card: React.ReactNode } => {
+  const moment = (): { room?: Room; card: React.ReactElement | null } => {
     const plain = (room: Room) => displayTitle(room.title).replace(/[?!.…\s]+$/, '');
-    const notNow = (id: string) => <Button key="not" kind="quiet" label={copy.notNow} disabled={busy} onPress={() => dismiss(id)} />;
+    const notNow = (id: string) => <Button key="not" kind="quiet" label={copy.notNow} disabled={busy} onPress={() => void putAway(id, () => dismiss(id))} />;
     const question = on.find((room) => !room.joined && !declined.includes(room));
     if (question) {
       const seats = seatsOf(question);
@@ -60,7 +79,7 @@ export default function HomeScreen() {
       return { room: question, card: <MomentCard key={question.id} colors={openPage(activityColors[question.activity])} label={round ? displayTitle(question.title) : copy.home.asks(creator)} title={round ? roundQuestion(question, round, now) : `${plain(question)}?`} onOpen={() => open(question)}
         text={voting ? copy.home.whenOpen : question.round ? `${roundNews(question, now)}.` : `${running ? copy.room.running : `${day(question.startsAt, now)}.`} ${comingSoFar(question, people, others)}.`}
         picture={(size) => voting ? <ActivityIcon activity={question.activity} size={size * 0.8} /> : <Ring seats={seats} size={size}><RingTime size={size} time={clock(running ? question.endAt : question.startsAt)} above={running ? copy.time.runningUntil : undefined} /></Ring>}>
-        <ButtonPair>{[voting ? <Button key="times" label={copy.home.seeTimes} onPress={() => open(question)} /> : <Button key="in" label={busy ? copy.busy : copy.home.join} disabled={busy} onPress={() => void join(question)} />, <Button key="not" kind="quiet" label={copy.home.decline} disabled={busy} onPress={() => void answer(() => declineRoom(question.id))} />]}</ButtonPair>
+        <ButtonPair>{[voting ? <Button key="times" label={copy.home.seeTimes} onPress={() => open(question)} /> : <Button key="in" label={held ? copy.busy : copy.home.join} disabled={busy} onPress={() => void join(question)} />, <Button key="not" kind="quiet" label={copy.home.decline} disabled={busy} onPress={() => void putAway(question.id, () => declineRoom(question.id))} />]}</ButtonPair>
       </MomentCard> };
     }
     // Asked again with every new answer, not only once.
@@ -73,7 +92,7 @@ export default function HomeScreen() {
       </MomentCard> };
     }
     if (!people.length && !rooms.length) return { card: <MomentCard colors={openPage(brand)} title={copy.home.emptyTitle} text={copy.home.emptyText} picture={(size) => <Ring seats={emptySeats(me)} size={size}><Icon name="plus" size={34} color={fixed.ink} /></Ring>}>
-      <View style={styles.buttons}><Button label={copy.home.inviteFriends} onPress={() => setInviting(true)} /><Button kind="quiet" label={copy.home.planWithLink} onPress={() => router.push('/new')} /></View>
+      <View style={styles.buttons}><Button label={copy.home.inviteFriends} onPress={() => setInviting(true)} /><Button kind="quiet" label={copy.home.planWithLink} onPress={() => goTo(newColor, '/new')} /></View>
     </MomentCard> };
     // Someone who wants the same as you comes before the next meetup, anyone else who has time after it.
     const waiting = free.filter((item) => !dismissed.includes(item.id));
@@ -93,7 +112,7 @@ export default function HomeScreen() {
     if (person) {
       const name = displayName(person.person.name);
       return { card: <MomentCard key={person.id} colors={openPage(freeColor)} title={copy.home.hasTime(name)} text={copy.home.until(clock(person.expiresAt), wishName(person.note))} onOpen={() => setOpenPerson(person.person)} picture={(size) => <Face person={person.person} size={size * 0.78} />}>
-        <ButtonPair>{[<Button key="ask" label={copy.home.ask(name)} onPress={() => router.push({ pathname: '/new', params: { with: person.personId, what: person.note } })} />, notNow(person.id)]}</ButtonPair>
+        <ButtonPair>{[<Button key="ask" label={copy.home.ask(name)} onPress={() => goTo(planColor(wishActivity(person.note), person.note), { pathname: '/new', params: { with: person.personId, what: person.note } })} />, notNow(person.id)]}</ButtonPair>
       </MomentCard> };
     }
     const alone = on.find((room) => room.joined && (room.round || room.creatorId === me.id) && !room.times.length && !isSettled(room));
@@ -105,7 +124,7 @@ export default function HomeScreen() {
         {remoteActive && !alone.round && (!people.length || alone.onlyLink) ? <Button label={copy.room.link} onPress={() => open(alone)} /> : null}
       </MomentCard> };
     }
-    return { card: on.length > declined.length || later.length ? null : <MomentCard colors={openPage(newColor)} title={copy.home.quietTitle} text={copy.home.quietText} picture={(size) => <Ring seats={emptySeats(me)} size={size}><Icon name="plus" size={34} color={fixed.ink} /></Ring>}><Button label={copy.home.askSomeone} onPress={() => router.push('/new')} /></MomentCard> };
+    return { card: on.length > declined.length || later.length ? null : <MomentCard colors={openPage(newColor)} title={copy.home.quietTitle} text={copy.home.quietText} picture={(size) => <Ring seats={emptySeats(me)} size={size}><Icon name="plus" size={34} color={fixed.ink} /></Ring>}><Button label={copy.home.askSomeone} onPress={() => goTo(newColor, '/new')} /></MomentCard> };
   };
   const { room: shown, card } = moment();
   /** Everything else by day, rounds that have not asked yet among the meetups. */
@@ -118,18 +137,27 @@ export default function HomeScreen() {
   return <><Page title={copy.tabs.home} action={<Pressable accessibilityRole="button" accessibilityLabel={copy.tabs.you} onPress={() => { tap(); router.push('/you'); }} style={styles.me}><Face person={me} size={46} /></Pressable>} refresh={remoteActive ? refreshing(pulled, () => void refresh(), colors.text) : undefined}>
     {remoteLoading ? <Loading /> : remoteError ? <Panel style={styles.offline}><YText center>{copy.home.offline}</YText><Button label={copy.again} onPress={() => void retryHome()} /></Panel> : <>
       {people.length ? <Chips>
-        <Pressable accessibilityRole="button" accessibilityLabel={mine ? `${copy.home.iAmFree} ${copy.time.until(clock(mine.expiresAt))}` : copy.home.iAmFree} onPress={() => { tap(); router.push('/free'); }} style={[styles.person, styles.own]}>{mine ? <Face person={me} size={70} free /> : <View style={[styles.add, { backgroundColor: freeColor }]}><Icon name="plus" size={28} color={fixed.ink} /></View>}<YText kind="heading" center numberOfLines={1} style={styles.name}>{mine ? copy.you : copy.home.iAmFree}</YText>{mine ? <YText kind="small" center>{copy.time.until(clock(mine.expiresAt))}</YText> : null}</Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={mine ? `${copy.home.iAmFree} ${copy.time.until(clock(mine.expiresAt))}` : copy.home.iAmFree} onPress={() => { tap(); goTo(freeColor, '/free'); }} style={[styles.person, styles.own]}>{mine ? <Face person={me} size={70} free /> : <View style={[styles.add, { backgroundColor: freeColor }]}><Icon name="plus" size={28} color={fixed.ink} /></View>}<YText kind="heading" center numberOfLines={1} style={styles.name}>{mine ? copy.you : copy.home.iAmFree}</YText>{mine ? <YText kind="small" center>{copy.time.until(clock(mine.expiresAt))}</YText> : null}</Pressable>
         {free.map((item) => { const name = displayName(item.person.name); const until = copy.time.until(clock(item.expiresAt)); return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${name}, ${copy.friends.free} ${until}`} onPress={() => { tap(); setOpenPerson(item.person); }} style={styles.person}><Face person={item.person} size={70} free /><YText kind="heading" center numberOfLines={1} style={styles.name}>{name}</YText><YText kind="small" center>{until}</YText></Pressable>; })}
       </Chips> : null}
-      <View style={styles.cards}>{card}<ErrorText>{failed ? copy.failed : ''}</ErrorText>
-        {free.length > 1 ? <Colored colors={softCard(freeColor, dark)}><View style={[styles.together, { backgroundColor: softCard(freeColor, dark).page }]}><YText kind="strong" style={styles.words}>{copy.home.allFree(free.length, clock(Math.min(...free.map((item) => item.expiresAt))))}</YText><Button small label={copy.home.askAllFree} onPress={() => router.push({ pathname: '/new', params: { with: free.map((item) => item.personId).join() } })} /></View></Colored> : null}
+      <View style={styles.cards}>{card ? <BigCard key={card.key} leaving={leaving === card.key}>{card}</BigCard> : null}<ErrorText>{failed ? copy.failed : ''}</ErrorText>
+        {free.length > 1 ? <Glide><Colored colors={softCard(freeColor, dark)}><View style={[styles.together, { backgroundColor: softCard(freeColor, dark).page }]}><YText kind="strong" style={styles.words}>{copy.home.allFree(free.length, clock(Math.min(...free.map((item) => item.expiresAt))))}</YText><Button small label={copy.home.askAllFree} onPress={() => goTo(newColor, { pathname: '/new', params: { with: free.map((item) => item.personId).join() } })} /></View></Colored></Glide> : null}
       </View>
-      {days.map(({ title, cards }) => <View key={title} style={styles.cards}><YText kind="label" style={styles.heading}>{title}</YText>{cards}</View>)}
-      {declined.length ? <View style={styles.cards}><YText kind="label" style={styles.heading}>{copy.home.declined}</YText>{declined.map((room) => <PlanCard key={room.id} room={room} />)}</View> : null}
+      {days.map(({ title, cards }) => <View key={title} style={styles.cards}><Glide><YText kind="label" style={styles.heading}>{title}</YText></Glide>{cards.map((item) => <Glide key={item.key}>{item}</Glide>)}</View>)}
+      {declined.length ? <View style={styles.cards}><Glide><YText kind="label" style={styles.heading}>{copy.home.declined}</YText></Glide>{declined.map((room) => <Glide key={room.id}><PlanCard room={room} /></Glide>)}</View> : null}
     </>}
   </Page>
-  {inviting ? <InviteSheet onClose={() => setInviting(false)} /> : null}
-  {openPerson ? <PersonSheet person={openPerson} onClose={() => setOpenPerson(null)} /> : null}</>;
+  <Sheets open={inviting}>{() => <InviteSheet onClose={() => setInviting(false)} />}</Sheets>
+  <Sheets open={openPerson}>{(person) => <PersonSheet person={person} onClose={() => setOpenPerson(null)} />}</Sheets></>;
+}
+
+/** Moves the big card: out to the left when it is put away, and the next one in from below. */
+function BigCard({ leaving, children }: { leaving: boolean; children: React.ReactNode }) {
+  const still = useReducedMotion();
+  const { width } = useWindowDimensions();
+  return <Animated.View style={{ transform: [{ translateX: leaving ? -width : 0 }, { rotate: leaving ? '-6deg' : '0deg' }], transitionProperty: 'transform', transitionDuration: still ? '0ms' : '260ms', transitionTimingFunction: 'ease-in' }}>
+    <Animated.View style={still ? null : { animationName: { from: { opacity: 0, transform: [{ translateY: 40 }, { scale: 0.94 }] }, to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] } }, animationDuration: '440ms', animationTimingFunction: soft }}>{children}</Animated.View>
+  </Animated.View>;
 }
 
 const styles = StyleSheet.create({

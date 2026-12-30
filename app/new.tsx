@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityGrid } from '@/components/activity-grid';
+import { PageFill, Rise, useClosePage } from '@/components/motion';
 import { OtherTime } from '@/components/other-time';
 import { PeopleAndGroups } from '@/components/people-picker';
 import { OnceOrRegular, RoundForm } from '@/components/round-form';
 import { Blank, LengthPicker, Sentence, Tile, Tiles } from '@/components/sentence';
+import { Sheets } from '@/components/sheet';
 import { Button, Chip, Colored, ErrorText, Field, Footer, LoadingPage, TopBar, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
-import { activityColors, ActivityType, maxWidth, newColor, openPage, spacing } from '@/design/tokens';
+import { ActivityType, maxWidth, openPage, planColor, spacing } from '@/design/tokens';
 import { parseLink, suggestStartTimes } from '@/lib/validation/rules';
 import { useDemo } from '@/stores/demo-store';
 import { clashText } from '@/utils/clash';
@@ -89,7 +91,8 @@ function Once({ begun, onRegular }: { begun: Begun; onRegular: (values: Begun) =
     if (!off && next) setPart(next);
   };
 
-  const close = () => router.canGoBack() ? router.back() : router.replace('/');
+  const color = planColor(activity, own);
+  const close = useClosePage(color);
   const create = async () => {
     setBusy(true); setFailed(false);
     const link = parseLink(where);
@@ -109,43 +112,46 @@ function Once({ begun, onRegular }: { begun: Begun; onRegular: (values: Begun) =
   const days = [...new Set([copy.time.today, ...offered.map((time) => day(time, opened))])];
   const label = onlyLink ? copy.create.create : everyone ? voting ? copy.create.voteEveryone : copy.create.askEveryone : names.length > 2 ? (voting ? copy.create.voteCount : copy.create.askCount)(names.length) : (voting ? copy.create.vote : copy.create.ask)(nameList(names));
   const clash = clashText({ rooms, rounds, me: me.id, times: start === 'now' ? [opened] : times, length: hours * hour });
-  const colors = openPage(activity ? activityColors[activity] : own.trim() ? activityColors.custom : newColor);
+  const colors = openPage(color);
 
-  return <Colored page colors={colors}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.flex, { backgroundColor: colors.page, paddingTop: insets.top }]}>
+  return <Colored page colors={colors}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.flex, { paddingTop: insets.top }]}>
+    <PageFill color={color} />
     <TopBar label={copy.create.label} onClose={close} />
     <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.flex} contentContainerStyle={styles.content}>
-      {people.length ? <OnceOrRegular regular={false} onChange={() => onRegular({ activity, own: untouched ? '' : own, chosen })} /> : null}
-      <Sentence>
-        <Blank text={filled.what} question={copy.create.what} active={part === 'what'} onPress={() => setPart('what')} />
+      {people.length ? <Rise><OnceOrRegular regular={false} onChange={() => onRegular({ activity, own: untouched ? '' : own, chosen })} /></Rise> : null}
+      <Rise order={1}><Sentence>
+        <Blank picture={activity} text={filled.what} question={copy.create.what} active={part === 'what'} onPress={() => setPart('what')} />
         <Blank text={filled.when} question={copy.create.when} active={part === 'when'} onPress={() => setPart('when')} />
         {people.length ? <Blank text={filled.who} question={copy.create.who} active={part === 'who'} onPress={() => setPart('who')} /> : null}
-      </Sentence>
+      </Sentence></Rise>
       {part === 'what' ? <>
         <ActivityGrid selected={activity} onSelect={choose} />
-        <Field accessibilityLabel={activity ? copy.create.change : copy.create.own} value={own} onChangeText={setOwn} maxLength={60} returnKeyType="next" onSubmitEditing={() => { if (own.trim() && next) setPart(next); }} placeholder={copy.create.own} />
+        <Rise order={6}><Field accessibilityLabel={activity ? copy.create.change : copy.create.own} value={own} onChangeText={setOwn} maxLength={60} returnKeyType="next" onSubmitEditing={() => { if (own.trim() && next) setPart(next); }} placeholder={copy.create.own} /></Rise>
       </> : null}
       {part === 'when' ? <>
-        <YText>{copy.create.whenHint}</YText>
-        {days.map((name) => <View key={name} style={styles.section}><YText kind="label">{name}</YText><Tiles>
+        <Rise wait={120}><YText>{copy.create.whenHint}</YText></Rise>
+        {days.map((name, index) => <Rise key={name} wait={120} order={index + 1} style={styles.section}><YText kind="label">{name}</YText><Tiles>
           {name === copy.time.today ? <Tile label={copy.time.now} selected={start === 'now'} onPress={() => setStart(start === 'now' ? [] : 'now')} /> : null}
           {offered.filter((time) => day(time, opened) === name).map((time) => <Tile key={time} label={clock(time)} selected={times.includes(time)} disabled={!times.includes(time) && times.length >= maxTimes} onPress={() => toggle(time)} />)}
-        </Tiles></View>)}
-        {times.length < maxTimes ? <Button kind="quiet" label={copy.create.other} onPress={() => setAdding(true)} /> : null}
-        <LengthPicker title={times.length === 1 || start === 'now' ? copy.create.ends(clock((start === 'now' ? opened : times[0]) + hours * hour)) : copy.create.lasts(copy.create.hours(hours))} detail={times.length === 1 || start === 'now' ? copy.create.hours(hours) : undefined} hours={hours} onChange={setHours} />
-        <Field accessibilityLabel={copy.create.where} value={where} onChangeText={setWhere} maxLength={200} placeholder={copy.create.where} />
+        </Tiles></Rise>)}
+        <Rise wait={120} order={3} style={styles.more}>
+          {times.length < maxTimes ? <Button kind="quiet" label={copy.create.other} onPress={() => setAdding(true)} /> : null}
+          <LengthPicker title={times.length === 1 || start === 'now' ? copy.create.ends(clock((start === 'now' ? opened : times[0]) + hours * hour)) : copy.create.lasts(copy.create.hours(hours))} detail={times.length === 1 || start === 'now' ? copy.create.hours(hours) : undefined} hours={hours} onChange={setHours} />
+          <Field accessibilityLabel={copy.create.where} value={where} onChangeText={setWhere} maxLength={200} placeholder={copy.create.where} />
+        </Rise>
       </> : null}
-      {part === 'who' ? <PeopleAndGroups everyone={everyone} chosen={chosen} onChange={(ids, all) => { setChosen(ids); setEveryone(all); setLinkChosen(false); }}>
+      {part === 'who' ? <Rise wait={120} style={styles.more}><PeopleAndGroups everyone={everyone} chosen={chosen} onChange={(ids, all) => { setChosen(ids); setEveryone(all); setLinkChosen(false); }}>
         {remoteActive ? <Chip label={copy.create.onlyLink} selected={linkChosen} onPress={() => { setChosen([]); setEveryone(false); setLinkChosen(!linkChosen); }} /> : null}
-      </PeopleAndGroups> : null}
+      </PeopleAndGroups></Rise> : null}
       {onlyLink && ready ? <YText>{copy.create.linkNext}</YText> : null}
     </ScrollView>
     <Footer><ErrorText>{failed ? copy.failed : ''}</ErrorText>{clash ? <YText center accessibilityLiveRegion="polite">{clash}</YText> : null}{ready ? <Button label={busy ? copy.busy : label} disabled={busy} onPress={() => void create()} /> : <Button label={copy.next} disabled={!filled[part] || !next} onPress={() => { if (next) setPart(next); }} />}</Footer>
   </KeyboardAvoidingView>
-  {adding ? <OtherTime title={copy.create.other} opened={opened} min={opened} first={tomorrow(19)} days={[0, 1, 2, 3, 4, 5, 6, 7]} take={copy.create.take} onClose={() => setAdding(false)} onTake={(time) => { setAdding(false); setAdded([...added, time]); if (!times.includes(time)) toggle(time); }} /> : null}</Colored>;
+  <Sheets open={adding}>{() => <OtherTime title={copy.create.other} opened={opened} min={opened} first={tomorrow(19)} days={[0, 1, 2, 3, 4, 5, 6, 7]} take={copy.create.take} onClose={() => setAdding(false)} onTake={(time) => { setAdding(false); setAdded([...added, time]); if (!times.includes(time)) toggle(time); }} />}</Sheets></Colored>;
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { width: '100%', maxWidth, alignSelf: 'center', paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.lg },
-  section: { gap: spacing.sm },
+  section: { gap: spacing.sm }, more: { gap: spacing.lg },
 });

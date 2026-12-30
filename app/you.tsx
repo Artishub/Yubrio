@@ -3,10 +3,11 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Face } from '@/components/figure';
+import { Face, faceColor } from '@/components/figure';
 import { LegalLinks } from '@/components/legal-links';
+import { useGoTo } from '@/components/motion';
 import { NotificationsSheet, usePushStatus } from '@/components/notifications-sheet';
-import { Sheet } from '@/components/sheet';
+import { Sheet, Sheets } from '@/components/sheet';
 import { Button, ErrorText, Field, Panel, Row, tap, TopBar, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
 import { maxWidth, radius, spacing, useColors } from '@/design/tokens';
@@ -19,6 +20,7 @@ import { displayName } from '@/utils/names';
 
 export default function YouScreen() {
   const router = useRouter();
+  const goTo = useGoTo();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { me, remoteActive } = useDemo();
@@ -33,7 +35,7 @@ export default function YouScreen() {
   const back = () => router.canGoBack() ? router.back() : router.replace('/');
 
   return <><View style={[styles.page, { backgroundColor: colors.page, paddingTop: insets.top }]}><TopBar onClose={back} /><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-    <Pressable accessibilityRole="button" accessibilityLabel={copy.profile.figure} onPress={() => { tap(); router.push('/figure'); }} style={styles.self}><Face person={me} size={148} /><YText kind="title" center style={styles.name}>{displayName(me.name)}</YText><View style={[styles.change, { backgroundColor: colors.quiet }]}><YText kind="heading">{copy.profile.figure}</YText></View></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={copy.profile.figure} onPress={() => { tap(); goTo(faceColor(me), '/figure'); }} style={styles.self}><Face person={me} size={148} /><YText kind="title" center style={styles.name}>{displayName(me.name)}</YText><View style={[styles.change, { backgroundColor: colors.quiet }]}><YText kind="heading">{copy.profile.figure}</YText></View></Pressable>
     <Panel>
       <Row first title={copy.profile.name} detail={displayName(me.name)} onPress={() => setSheet('name')} />
       {push !== 'unavailable' ? <Row title={copy.push.title} detail={push === 'on' ? copy.push.on : copy.push.off} onPress={() => setSheet('push')} /> : null}
@@ -43,10 +45,12 @@ export default function YouScreen() {
     <LegalLinks />
     <ErrorText>{failed ? copy.failed : ''}</ErrorText>
   </ScrollView></View>
-  {sheet === 'name' ? <NameSheet onClose={close} /> : null}
-  {sheet === 'push' ? <NotificationsSheet onClose={close} /> : null}
-  {sheet === 'blocked' ? <BlockedSheet people={blocked.data ?? []} onUnblock={async (person) => { await unblockPerson(person.id); await blocked.refetch(); }} onClose={close} /> : null}
-  {sheet === 'delete' ? <DeleteSheet onClose={close} /> : null}</>;
+  <Sheets open={sheet}>{(sheet) => <>
+    {sheet === 'name' ? <NameSheet onClose={close} /> : null}
+    {sheet === 'push' ? <NotificationsSheet onClose={close} /> : null}
+    {sheet === 'blocked' ? <BlockedSheet people={blocked.data ?? []} onUnblock={async (person) => { await unblockPerson(person.id); await blocked.refetch(); }} onClose={close} /> : null}
+    {sheet === 'delete' ? <DeleteSheet onClose={close} /> : null}
+  </>}</Sheets></>;
 }
 
 function NameSheet({ onClose }: { onClose: () => void }) {

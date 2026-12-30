@@ -3,12 +3,13 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityGrid } from '@/components/activity-grid';
+import { PageFill, Rise, useClosePage } from '@/components/motion';
 import { PeopleAndGroups } from '@/components/people-picker';
 import { Blank, LengthPicker, Sentence, Tile, Tiles } from '@/components/sentence';
 import { TimeDial } from '@/components/time-dial';
 import { Button, Chip, Chips, Colored, ErrorText, Field, Footer, TopBar, YText } from '@/components/ui';
 import { copy, locale } from '@/design/copy';
-import { activityColors, ActivityType, maxWidth, newColor, openPage, spacing } from '@/design/tokens';
+import { ActivityType, maxWidth, openPage, planColor, spacing } from '@/design/tokens';
 import { nextOn, parseLink, usualMinimum } from '@/lib/validation/rules';
 import { useDemo } from '@/stores/demo-store';
 import { Round } from '@/types';
@@ -67,9 +68,10 @@ export function RoundForm({ begun, round, onOnce }: { begun: Begun; round?: Roun
   };
   const next = (['what', 'when', 'who'] as Part[]).find((item) => item !== part && !filled[item]);
   const ready = Boolean(filled.what && filled.when && filled.who);
-  const colors = openPage(activity ? activityColors[activity] : own.trim() ? activityColors.custom : newColor);
+  const color = planColor(activity, own);
+  const colors = openPage(color);
 
-  const close = () => router.canGoBack() ? router.back() : router.replace('/');
+  const close = useClosePage(color);
   const save = async () => {
     setBusy(true); setFailed(false);
     const link = parseLink(where);
@@ -82,21 +84,22 @@ export function RoundForm({ begun, round, onOnce }: { begun: Begun; round?: Roun
     } catch { setFailed(true); setBusy(false); }
   };
 
-  return <Colored page colors={colors}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.flex, { backgroundColor: colors.page, paddingTop: insets.top }]}>
+  return <Colored page colors={colors}><KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.flex, { paddingTop: insets.top }]}>
+    <PageFill color={color} />
     <TopBar label={round ? copy.round.change : copy.round.label} onClose={close} />
     <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.flex} contentContainerStyle={styles.content}>
-      {onOnce ? <OnceOrRegular regular onChange={() => onOnce({ activity, own, chosen })} /> : null}
-      <Sentence>
-        <Blank text={filled.what} question={copy.create.what} active={part === 'what'} onPress={() => setPart('what')} />
+      {onOnce ? <Rise><OnceOrRegular regular onChange={() => onOnce({ activity, own, chosen })} /></Rise> : null}
+      <Rise order={1}><Sentence>
+        <Blank picture={activity} text={filled.what} question={copy.create.what} active={part === 'what'} onPress={() => setPart('what')} />
         <Blank text={filled.when} question={copy.create.when} active={part === 'when'} onPress={() => setPart('when')} />
         <Blank text={filled.who} question={copy.create.who} active={part === 'who'} onPress={() => setPart('who')} />
         {filled.minimum ? <Blank text={filled.minimum} question={copy.round.minimum} active={part === 'minimum'} onPress={() => setPart('minimum')} /> : null}
-      </Sentence>
+      </Sentence></Rise>
       {part === 'what' ? <>
         <ActivityGrid selected={activity} onSelect={(value) => { setActivity(value); if (next) setPart(next); }} />
-        <Field accessibilityLabel={copy.round.name} value={own} onChangeText={setOwn} maxLength={60} returnKeyType="next" onSubmitEditing={() => { if (own.trim() && next) setPart(next); }} placeholder={copy.round.name} />
+        <Rise order={6}><Field accessibilityLabel={copy.round.name} value={own} onChangeText={setOwn} maxLength={60} returnKeyType="next" onSubmitEditing={() => { if (own.trim() && next) setPart(next); }} placeholder={copy.round.name} /></Rise>
       </> : null}
-      {part === 'when' ? <>
+      {part === 'when' ? <Rise wait={120} style={styles.part}>
         <YText kind="label">{copy.round.weekday}</YText>
         <Tiles>{weekdays.map((value) => <Tile key={value} inRow={4} label={weekdayName(value, 'short')} name={weekdayName(value, 'long')} selected={weekday === value} onPress={() => setWeekday(value)} />)}</Tiles>
         {weekday === undefined ? null : <>
@@ -105,12 +108,12 @@ export function RoundForm({ begun, round, onOnce }: { begun: Begun; round?: Roun
           <LengthPicker title={copy.create.lasts(copy.create.hours(hours))} hours={hours} onChange={setHours} />
           <View style={styles.place}><YText>{copy.round.place}</YText><Field accessibilityLabel={copy.round.placeField} value={where} onChangeText={setWhere} maxLength={200} placeholder={copy.round.placeField} /></View>
         </>}
-      </> : null}
-      {part === 'who' ? <PeopleAndGroups everyone={names.length === people.length} chosen={chosen} onChange={(ids) => setChosen(ids)} /> : null}
-      {part === 'minimum' ? <>
+      </Rise> : null}
+      {part === 'who' ? <Rise wait={120} style={styles.part}><PeopleAndGroups everyone={names.length === people.length} chosen={chosen} onChange={(ids) => setChosen(ids)} /></Rise> : null}
+      {part === 'minimum' ? <Rise wait={120} style={styles.part}>
         <YText kind="label">{copy.round.minimumTitle}</YText>
         <Tiles>{Array.from({ length: Math.min(mostNumbers, everyone - 1) }, (_, index) => index + 2).map((value) => <Tile key={value} inRow={4} label={String(value)} selected={minimum === value} onPress={() => setLeast(value)} />)}</Tiles>
-      </> : null}
+      </Rise> : null}
       {ready && !round ? <YText>{copy.round.first(inSentence(startsAt, opened))} {copy.round.asks}</YText> : null}
     </ScrollView>
     <Footer><ErrorText>{failed ? copy.failed : ''}</ErrorText>{ready ? <Button label={busy ? copy.busy : round ? copy.round.save : copy.round.start} disabled={busy} onPress={() => void save()} /> : <Button label={copy.next} disabled={!filled[part] || !next} onPress={() => { if (next) setPart(next); }} />}</Footer>
@@ -120,5 +123,5 @@ export function RoundForm({ begun, round, onOnce }: { begun: Begun; round?: Roun
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { width: '100%', maxWidth, alignSelf: 'center', paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.lg },
-  place: { gap: spacing.md },
+  part: { gap: spacing.lg }, place: { gap: spacing.md },
 });

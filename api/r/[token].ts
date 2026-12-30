@@ -110,7 +110,7 @@ export async function POST(request: Request) {
     }
     waitUntil(deliver());
     // The cookie only works for this one link. It keeps the answer changeable and is gone two days after the last answer.
-    return new Response(null, { status: 303, headers: { location: `/r/${token}`, 'cache-control': 'no-store', 'set-cookie': `guest=${key}; Path=/r/${token}; Max-Age=172800; HttpOnly; Secure; SameSite=Lax` } });
+    return new Response(null, { status: 303, headers: { location: `/r/${token}#${form.has('answer') ? 'answered' : ''}`, 'cache-control': 'no-store', 'set-cookie': `guest=${key}; Path=/r/${token}; Max-Age=172800; HttpOnly; Secure; SameSite=Lax` } });
   } catch { return failedPage(text); }
 }
 
@@ -185,7 +185,7 @@ function roomPage(text: Copy, room: RoomView, url: URL, problem?: Problem) {
   const alert = problem ? `<p class="problem" role="alert">${escape(problem.message)}</p>` : '';
   const lacking = missing ? `<p>${text.missing(missing, day(new Date(room.round!.answerBy!)), clock(new Date(room.round!.answerBy!)))}</p>` : '';
   const head = (label: string, headline: string) => `<p class="label">${escape(label)}</p><h1>${escape(headline)}</h1>`;
-  const show = (body: string) => page(text.locale, problem ? 422 : 200, body, { page: color, settled }, preview);
+  const show = (body: string) => page(text.locale, problem ? 422 : 200, body, { page: color, settled, first: !room.answer && !problem }, preview);
 
   if (!going) return show(`${room.answer ? head(title, text.done.no(name)) : head(text.asks(room.host), question)}${ring}<div class="lines${open ? ' left' : ''}">${room.answer ? `<p class="strong">${escape(text.told(room.host))}</p><p>${text.stillPossible}</p>` : `<p class="strong">${text.coming(room.people.length)}</p>`}${lacking}</div>${alert}${form}<p class="small">${room.answer ? '' : `${text.hint} `}${text.privacy}</p>`);
 

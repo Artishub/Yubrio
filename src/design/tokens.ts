@@ -65,4 +65,6 @@ export const activityColors = {
   drinks: brand, coffee: '#6FB6FF', food: '#B9A2FF', gaming: '#FFC933', gym: '#5FD6C0', walk: '#B7DD4F', custom: '#FF9CCB',
 };
 export type ActivityType = keyof typeof activityColors;
+/** The page of a new meetup or round, by what is chosen so far. `own` are words of your own. */
+export function planColor(activity?: ActivityType, own = '') { return activity ? activityColors[activity] : own.trim() ? activityColors.custom : newColor; }
 export const activityChoices = ['drinks', 'coffee', 'food', 'gaming', 'gym', 'walk'] as const;

@@ -37,7 +37,8 @@ export function drawRing({ seats, size, colors, middle, picture }: { seats: Seat
     const diameter = index ? face : own;
     const x = center + line * Math.cos(turn / 4 + index * step);
     const y = center + line * Math.sin(turn / 4 + index * step);
-    return `<circle cx="${round(x)}" cy="${round(y)}" r="${round(diameter / 2 + cut)}" fill="${colors.page}"/>${content(x, y, diameter)}`;
+    // The styles are for the movement in page.ts: whose turn it is, and the way away from the middle.
+    return `<g class="seat" style="--turn:${index};--x:${round((x - center) * 0.12)}px;--y:${round((y - center) * 0.12)}px"><circle cx="${round(x)}" cy="${round(y)}" r="${round(diameter / 2 + cut)}" fill="${colors.page}"/>${content(x, y, diameter)}</g>`;
   };
   const disc = (x: number, y: number, diameter: number, color: string, more = '') => `<circle cx="${round(x)}" cy="${round(y)}" r="${round(diameter / 2)}" fill="${color}"${more}/>`;
   const word = (x: number, y: number, diameter: number, text: string, color = ink) => `<text x="${round(x)}" y="${round(y + diameter * 0.155)}" font-size="${round(diameter * (text.length > 1 ? 0.36 : 0.44))}" fill="${color}">${escape(text)}</text>`;

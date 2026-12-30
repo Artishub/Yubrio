@@ -7,7 +7,7 @@ import { InviteSheet } from '@/components/invite-sheet';
 import { PeoplePicker } from '@/components/people-picker';
 import { PersonSheet } from '@/components/person-sheet';
 import { Ring } from '@/components/ring';
-import { Sheet } from '@/components/sheet';
+import { Sheet, Sheets } from '@/components/sheet';
 import { Button, ButtonPair, ErrorText, Field, IconButton, Loading, Page, Panel, Row, tap, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
 import { PageColors, spacing, useColors } from '@/design/tokens';
@@ -42,9 +42,9 @@ export default function FriendsScreen() {
       </Panel></View>
     </>}
   </Page>
-  {inviting ? <InviteSheet onClose={() => setInviting(false)} /> : null}
-  {openPerson ? <PersonSheet person={openPerson} onClose={() => setOpenPerson(null)} /> : null}
-  {openGroup ? <GroupSheet circle={openGroup} onClose={() => setOpenGroup(null)} /> : null}</>;
+  <Sheets open={inviting}>{() => <InviteSheet onClose={() => setInviting(false)} />}</Sheets>
+  <Sheets open={openPerson}>{(person) => <PersonSheet person={person} onClose={() => setOpenPerson(null)} />}</Sheets>
+  <Sheets open={openGroup}>{(circle) => <GroupSheet circle={circle} onClose={() => setOpenGroup(null)} />}</Sheets></>;
 }
 
 function Requests({ onOpen }: { onOpen: (person: Person) => void }) {

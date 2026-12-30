@@ -5,11 +5,17 @@ import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from '@/components/icons';
+import { PageFill } from '@/components/motion';
 import { copy } from '@/design/copy';
 import { Colors, fixed, maxWidth, PageColors, radius, spacing, type, useColors } from '@/design/tokens';
 
 export function tap() {
   if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+}
+
+/** For the one moment that is worth more than a tap: the ring closes. */
+export function success() {
+  if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 }
 
 const colorsInFront: { color: string }[] = [];
@@ -128,7 +134,8 @@ export function Page({ title, action, refresh, children }: { title: string; acti
 export function Question({ label, title, hint, onClose, footer, children }: { label?: string; title: string; hint?: string; onClose?: () => void; footer: React.ReactNode; children?: React.ReactNode }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.flex, { backgroundColor: colors.page, paddingTop: insets.top }]}>
+  return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.flex, { paddingTop: insets.top }]}>
+    <PageFill color={colors.page} />
     <TopBar label={label} onClose={onClose} />
     <ScrollView key={title} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.flex} contentContainerStyle={styles.questionContent}>
       <View style={styles.questionTitle}><BigText letters={13}>{title}</BigText>{hint ? <YText>{hint}</YText> : null}</View>

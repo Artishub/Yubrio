@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { ActivityIcon } from '@/components/icons';
+import { useGoTo } from '@/components/motion';
 import { SmallRing } from '@/components/ring';
 import { Colored, tap, YText } from '@/components/ui';
 import { copy } from '@/design/copy';
@@ -15,7 +15,7 @@ import { clock, day, onDay, startLabel } from '@/utils/when';
 
 /** One meetup in a list. It is only in full color while it waits for your answer. */
 export function PlanCard({ room }: { room: Room }) {
-  const router = useRouter();
+  const goTo = useGoTo();
   const dark = useDark();
   const { me, people, rounds, now } = useDemo();
   const round = rounds.find((item) => item.id === room.round?.id);
@@ -26,7 +26,7 @@ export function PlanCard({ room }: { room: Room }) {
   const time = room.calledOff ? room.round ? copy.round.off : copy.room.off : round && waits ? roundQuestion(room, round, now) : room.times.length ? copy.time.open : startLabel(room, now);
   const when = room.joined || room.round || room.calledOff || room.creatorId === me.id ? time : copy.home.asksWhen(creatorName(room, people), time);
   const colors = waits ? openPage(activityColors[room.activity]) : softCard(activityColors[room.activity], dark);
-  return <Colored colors={colors}><Pressable accessibilityRole="button" accessibilityLabel={room.calledOff ? `${title}, ${when}` : `${title}, ${when}. ${copy.home.count(filled)}`} onPress={() => { tap(); router.push({ pathname: '/room/[id]', params: { id: room.id } }); }} style={({ pressed }) => [styles.card, { backgroundColor: colors.page }, pressed && styles.pressed]}>
+  return <Colored colors={colors}><Pressable accessibilityRole="button" accessibilityLabel={room.calledOff ? `${title}, ${when}` : `${title}, ${when}. ${copy.home.count(filled)}`} onPress={() => { tap(); goTo(activityColors[room.activity], { pathname: '/room/[id]', params: { id: room.id } }); }} style={({ pressed }) => [styles.card, { backgroundColor: colors.page }, pressed && styles.pressed]}>
     <ActivityIcon activity={room.activity} size={54} />
     <View style={styles.text}><YText kind="strong" numberOfLines={2}>{title}</YText><YText kind="heading" numberOfLines={2}>{when}</YText></View>
     {room.calledOff ? null : <SmallRing filled={filled} of={seats.length} size={48} />}
@@ -35,11 +35,11 @@ export function PlanCard({ room }: { room: Room }) {
 
 /** A round nobody has been asked about yet. */
 export function RoundCard({ round }: { round: Round }) {
-  const router = useRouter();
+  const goTo = useGoTo();
   const { now } = useDemo();
   const colors = softCard(activityColors[round.activity], useDark());
   const lines = [displayTitle(round.title), `${day(round.nextAt, now)} ${clock(round.nextAt)}`, copy.home.question(onDay(askedOn(round), now))];
-  return <Colored colors={colors}><Pressable accessibilityRole="button" accessibilityLabel={lines.join('. ')} onPress={() => { tap(); router.push({ pathname: '/round/[id]', params: { id: round.id } }); }} style={({ pressed }) => [styles.card, { backgroundColor: colors.page }, pressed && styles.pressed]}>
+  return <Colored colors={colors}><Pressable accessibilityRole="button" accessibilityLabel={lines.join('. ')} onPress={() => { tap(); goTo(activityColors[round.activity], { pathname: '/round/[id]', params: { id: round.id } }); }} style={({ pressed }) => [styles.card, { backgroundColor: colors.page }, pressed && styles.pressed]}>
     <ActivityIcon activity={round.activity} size={54} />
     <View style={styles.text}><YText kind="strong" numberOfLines={2}>{lines[0]}</YText><YText kind="heading">{lines[1]}</YText><YText kind="small">{lines[2]}</YText></View>
   </Pressable></Colored>;
